@@ -1,12 +1,24 @@
 /** Messages for authentication failures that never reveal whether an account exists. */
-export function authErrorMessage(code: string | undefined): string {
+export function authErrorMessage(
+  code: string | undefined,
+  method: "email" | "phone" = "email",
+): string {
   switch (code) {
     case "invalid_credentials":
-      return "Email or password is incorrect.";
+      return method === "phone"
+        ? "Phone number or password is incorrect."
+        : "Email or password is incorrect.";
     case "email_not_confirmed":
       return "Confirm your email address first. Check your inbox for the link.";
+    case "otp_expired":
+      return "That code is incorrect or has expired.";
+    case "sms_send_failed":
+    case "phone_provider_disabled":
+    case "otp_disabled":
+      return "We could not send a text message. Use an email address or try again later.";
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
+    case "over_sms_send_rate_limit":
       return "Too many attempts. Wait a few minutes and try again.";
     case "weak_password":
       return "Choose a stronger password.";

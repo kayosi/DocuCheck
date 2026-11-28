@@ -39,5 +39,11 @@
       "double_confirm_changes": true,
       "secure_password_change": true,
     },
+    // Phone sign-in needs an SMS provider. To use it, configure one here (and in
+    // the hosted dashboard), enable sign-ups and set PHONE_AUTH_ENABLED=true.
+    "sms": {
+      "enable_signup": false,
+      "enable_confirmations": true,
+    },
   },
 }

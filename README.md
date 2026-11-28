@@ -3,9 +3,10 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 1 (foundation).** Sign-up, sign-in, password reset, profiles,
-role-protected dashboards and the database are in place. Ordering, uploads,
-payments, booking, delivery, claims and notifications are not built yet.
+**Status: Phase 2 (accounts and seller management).** Accounts, password reset
+and change, seller applications, rate approval, suspension and check types are in
+place. Ordering, uploads, payments, booking, delivery, claims and notifications
+are not built yet.
 
 ## Stack
 
@@ -73,6 +74,11 @@ Change two email templates so links also work when opened on another device:
 <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a>
 ```
 
+**Phone sign-in (optional, off by default).** Configure an SMS provider under
+Authentication > Providers > Phone, turn phone confirmations on, use six-digit
+codes, then set `PHONE_AUTH_ENABLED=true`. This adds phone registration, sign-in
+and password reset by text message. Test it with a real number before launch.
+
 Supabase's built-in email sender is heavily rate limited. Configure your own SMTP
 provider before real users sign up.
 
@@ -113,6 +119,21 @@ for your Supabase account.
 In development, `/dev/design-system` shows every interface component. It returns
 404 in production.
 
+### 6. Open seller applications
+
+1. Sign in as the administrator and add at least one check type under
+   **Check types**. Applicants propose a rate for each type, so applications stay
+   closed until one exists.
+2. A person registers, then applies under **Become a checker**. They need an
+   account with no orders or credit.
+3. Review the application under **Sellers**. Approval turns the account into a
+   checker account.
+4. Open the checker and approve or set their rates.
+
+### Updating an existing installation
+
+Run `npx supabase@3.4.0 db push` before deploying new application code.
+
 ### Database tests
 
 `test:db` creates a temporary database on a **local** PostgreSQL server, applies a
@@ -139,7 +160,7 @@ src/
   app/              Routes: public pages, auth, buyer/, seller/, admin/
   components/       Design system (ui/), layout and navigation, form helpers
   features/         One folder per area: auth, account, orders, payments,
-                    sellers, earnings, claims, notifications, audit
+                    sellers, catalog, earnings, claims, notifications, audit
   lib/              Environment, Supabase clients, validation, errors, logging
   proxy.ts          Session refresh and signed-out redirects
 supabase/

@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  BadgeCheck,
+  Banknote,
   ClipboardList,
   FileText,
   LayoutDashboard,
+  ListChecks,
   ScrollText,
   ShieldAlert,
   UserRound,
@@ -27,6 +30,9 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   claims: ShieldAlert,
   audit: ScrollText,
   account: UserRound,
+  apply: BadgeCheck,
+  rates: Banknote,
+  checkTypes: ListChecks,
 };
 
 export function NavLinks({

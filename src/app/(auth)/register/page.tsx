@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
+import { phoneAuthEnabled } from "@/features/auth/config";
 
 import { redirectIfSignedIn } from "../redirect-if-signed-in";
 
@@ -25,7 +26,7 @@ export default async function RegisterPage() {
         </p>
       }
     >
-      <SignUpForm />
+      <SignUpForm allowPhone={phoneAuthEnabled()} />
     </AuthCard>
   );
 }

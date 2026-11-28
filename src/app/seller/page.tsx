@@ -1,6 +1,9 @@
+import Link from "next/link";
+
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SummaryStrip } from "@/components/ui/summary-strip";
@@ -8,9 +11,10 @@ import { requireRole } from "@/features/auth/session";
 import { SellerJobsTable } from "@/features/orders/components/seller-jobs-table";
 import { countActiveSellerJobs, listSellerJobs } from "@/features/orders/queries";
 import { MAX_ACTIVE_JOBS_PER_SELLER } from "@/features/orders/status";
-import { getSellerProfile } from "@/features/sellers/queries";
+import { sellerPermissions } from "@/features/sellers/permissions";
+import { getSellerProfile, listSellerRates } from "@/features/sellers/queries";
 import { SELLER_STATUS } from "@/features/sellers/status";
-import { formatMinutes } from "@/lib/dates";
+import { formatDateTime, formatMinutes } from "@/lib/dates";
 
 import type { Metadata } from "next";
 
@@ -18,24 +22,44 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function SellerOverviewPage() {
   const viewer = await requireRole("seller");
-  const [profile, activeJobs, recent] = await Promise.all([
+  const [profile, rates, activeJobs, recent] = await Promise.all([
     getSellerProfile(viewer.id),
+    listSellerRates(viewer.id),
     countActiveSellerJobs(viewer.id),
     listSellerJobs(viewer.id, 5),
   ]);
+  const title = viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview";
+
+  if (!profile) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={title} />
+        <Alert tone="warning" title="You are not approved as a checker">
+          There is no approval on record for this account, so checker features are closed. Contact
+          the administrator.
+        </Alert>
+      </div>
+    );
+  }
+
+  const approved = rates.filter((rate) => rate.status === "approved").length;
+  const waiting = rates.filter((rate) => rate.status === "proposed").length;
+  const permissions = sellerPermissions({
+    status: profile.status,
+    deliveryMinutes: profile.delivery_minutes,
+    approvedRates: approved,
+  });
 
   return (
     <div className="space-y-6">
-      <PageHeader title={viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview"} />
+      <PageHeader title={title} />
 
-      {!profile ? (
-        <Alert tone="warning" title="Checker setup is incomplete">
-          Your checker record has not been created. Contact the administrator.
-        </Alert>
-      ) : profile.status === "suspended" ? (
+      {profile.status === "suspended" ? (
         <Alert tone="danger" title="Your checker account is suspended">
-          {profile.suspension_reason} You cannot book files or open documents until the
-          administrator lifts the suspension.
+          <p className="whitespace-pre-line">{profile.suspension_reason}</p>
+          {profile.suspended_at ? (
+            <p className="mt-1">Suspended {formatDateTime(profile.suspended_at)} EAT.</p>
+          ) : null}
         </Alert>
       ) : null}
 
@@ -43,12 +67,18 @@ export default async function SellerOverviewPage() {
         items={[
           {
             label: "Checker status",
-            value: profile ? <StatusBadge status={SELLER_STATUS[profile.status]} /> : "Not set up",
+            value: <StatusBadge status={SELLER_STATUS[profile.status]} />,
+            hint: `Approved ${formatDateTime(profile.approved_at)} EAT`,
           },
           { label: "Active jobs", value: `${activeJobs} of ${MAX_ACTIVE_JOBS_PER_SELLER}` },
           {
+            label: "Approved rates",
+            value: approved,
+            hint: waiting > 0 ? `${waiting} awaiting approval` : undefined,
+          },
+          {
             label: "Delivery time",
-            value: profile?.delivery_minutes
+            value: profile.delivery_minutes
               ? formatMinutes(profile.delivery_minutes)
               : "Not set",
           },
@@ -56,14 +86,35 @@ export default async function SellerOverviewPage() {
       />
 
       <Card>
-        <CardHeader title="Work pool" />
-        <EmptyState
-          title="The work pool is not open yet"
-          description="Paid files that you are eligible to book will be listed here."
+        <CardHeader
+          title="What you can do now"
+          action={
+            profile.status === "active" ? (
+              <Link href="/seller/rates" className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                Manage rates
+              </Link>
+            ) : null
+          }
         />
+        <ul className="divide-y divide-line">
+          {permissions.map((permission) => (
+            <li
+              key={permission.label}
+              className="flex items-start justify-between gap-4 px-4 py-3 sm:px-6"
+            >
+              <div>
+                <p className="font-semibold">{permission.label}</p>
+                <p className="text-sm text-ink-muted">{permission.detail}</p>
+              </div>
+              <Badge tone={permission.allowed ? "success" : "neutral"}>
+                {permission.allowed ? "Allowed" : "Not yet"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       </Card>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Recent jobs" />
         <SellerJobsTable jobs={recent} />
       </Card>

@@ -18,3 +18,13 @@ export const SELLER_STATUS: Record<
   active: { label: "Active", tone: "success" },
   suspended: { label: "Suspended", tone: "danger" },
 };
+
+export const RATE_STATUS: Record<
+  Database["public"]["Enums"]["rate_status"],
+  StatusPresentation
+> = {
+  proposed: { label: "Awaiting approval", tone: "warning" },
+  approved: { label: "Approved", tone: "success" },
+  rejected: { label: "Rejected", tone: "danger" },
+  superseded: { label: "Replaced", tone: "neutral" },
+};

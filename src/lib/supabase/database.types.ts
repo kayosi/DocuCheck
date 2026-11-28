@@ -889,6 +889,7 @@ export type Database = {
       seller_applications: {
         Row: {
           created_at: string
+          delivery_minutes: number | null
           experience: string
           id: string
           phone: string
@@ -904,6 +905,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          delivery_minutes?: number | null
           experience: string
           id?: string
           phone: string
@@ -918,6 +920,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          delivery_minutes?: number | null
           experience?: string
           id?: string
           phone?: string
@@ -1118,6 +1121,7 @@ export type Database = {
           created_at: string
           decided_at: string | null
           decided_by: string | null
+          decision_note: string | null
           id: string
           rate_kes_cents: number
           seller_id: string
@@ -1130,6 +1134,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          decision_note?: string | null
           id?: string
           rate_kes_cents: number
           seller_id: string
@@ -1141,6 +1146,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          decision_note?: string | null
           id?: string
           rate_kes_cents?: number
           seller_id?: string
@@ -1226,7 +1232,74 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      admin_account_contact: {
+        Args: { p_user_id: string }
+        Returns: {
+          email: string
+          phone: string
+        }[]
+      }
+      create_check_type: {
+        Args: {
+          p_code: string
+          p_description: string
+          p_name: string
+          p_required_report_kinds: Database["public"]["Enums"]["report_kind"][]
+        }
+        Returns: string
+      }
+      decide_seller_rate: {
+        Args: { p_approve: boolean; p_note: string; p_rate_id: string }
+        Returns: string
+      }
+      propose_seller_rate: {
+        Args: { p_rate_kes_cents: number; p_service_type_id: string }
+        Returns: string
+      }
+      reinstate_seller: {
+        Args: { p_note: string; p_seller_id: string }
+        Returns: undefined
+      }
+      review_seller_application: {
+        Args: { p_application_id: string; p_approve: boolean; p_note: string }
+        Returns: string
+      }
+      set_check_type_active: {
+        Args: { p_active: boolean; p_service_type_id: string }
+        Returns: undefined
+      }
+      set_delivery_time: {
+        Args: { p_delivery_minutes: number }
+        Returns: undefined
+      }
+      set_seller_rate: {
+        Args: {
+          p_note: string
+          p_rate_kes_cents: number
+          p_seller_id: string
+          p_service_type_id: string
+        }
+        Returns: string
+      }
+      submit_seller_application: {
+        Args: {
+          p_delivery_minutes: number
+          p_experience: string
+          p_phone: string
+          p_rates: Json
+          p_telegram_username: string
+          p_tools_description: string
+        }
+        Returns: string
+      }
+      suspend_seller: {
+        Args: { p_reason: string; p_seller_id: string }
+        Returns: undefined
+      }
+      withdraw_seller_application: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       access_basis: "verified_payment" | "pay_later" | "website_credit"

@@ -63,6 +63,26 @@ suspended account can read only its own profile.
 | Sensitive changes audited | triggers |
 | Accounts do not switch between buying and selling once active | trigger |
 
+## Functions signed-in users may call
+
+Each checks the caller itself. Nothing else is executable by signed-in users.
+
+| Function | Caller |
+| --- | --- |
+| `submit_seller_application`, `withdraw_seller_application` | active buyer, own application |
+| `propose_seller_rate`, `set_delivery_time` | approved, unsuspended checker |
+| `review_seller_application`, `decide_seller_rate`, `set_seller_rate` | administrator |
+| `suspend_seller`, `reinstate_seller` | administrator |
+| `create_check_type`, `set_check_type_active` | administrator |
+| `admin_account_contact` | administrator |
+
+Every administrator decision writes a named audit entry (for example
+`seller.suspended`) with the reason, in the same transaction. Row triggers also
+record the changed rows.
+
+Limits: three applications and 20 rate or delivery time changes per account in 24
+hours; rates from KES 1 to KES 100,000.
+
 ## Left to the workflow phases
 
 These need timing, background jobs or decisions not yet built:
@@ -70,7 +90,8 @@ These need timing, background jobs or decisions not yet built:
 - Checking that a payment's time and payer are acceptable, using a provider adapter.
 - First-time buyers paying first, pay-later approval, due times, reminders and
   automatic suspension.
-- Matching a seller's delivery time to the deadline, and using the approved rate.
+- Matching a seller's delivery time to the deadline, and requiring and using the
+  approved rate when booking.
 - Reopening missed uploads, cancelling at the deadline and issuing credit.
 - Releasing the assignment when an order is reopened or cancelled.
 - Completing delivered orders, which also ends the seller's file access.

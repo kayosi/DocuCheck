@@ -76,6 +76,12 @@ describe("route protection", () => {
     }
   });
 
+  it.each(["jobs", "rates"])("opens seller %s only to an approved, active checker", (page) => {
+    expect(readFileSync(join(APP, "seller", page, "page.tsx"), "utf8")).toContain(
+      "await requireActiveChecker(viewer.id)",
+    );
+  });
+
   it.each(ROLES)("links the %s navigation only to existing pages of that role", (role) => {
     const existing = pagesUnder(join(APP, role)).map(
       (page) => `/${relative(APP, page).split(sep).slice(0, -1).join("/")}`,

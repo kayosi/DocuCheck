@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { requireRole } = await import("@/features/auth/session");
+const { requireActiveChecker } = await import("@/features/sellers/gate");
 
 const profile = (role: string, status = "active") => ({
   data: { id: "user-1", role, status, full_name: "Fixture", phone: null },
@@ -52,5 +53,20 @@ describe("requireRole", () => {
   it("fails closed when the profile cannot be read", async () => {
     maybeSingle.mockResolvedValue({ data: null, error: { code: "XX000", message: "boom" } });
     await expect(requireRole("buyer")).rejects.toMatchObject({ code: "INTERNAL" });
+  });
+});
+
+describe("requireActiveChecker", () => {
+  it.each([
+    ["no approval record", null],
+    ["a suspended checker", { status: "suspended" }],
+  ])("turns away %s", async (_, data) => {
+    maybeSingle.mockResolvedValue({ data, error: null });
+    await expect(requireActiveChecker("user-1")).rejects.toThrow("redirect:/seller");
+  });
+
+  it("admits an active checker", async () => {
+    maybeSingle.mockResolvedValue({ data: { status: "active" }, error: null });
+    await expect(requireActiveChecker("user-1")).resolves.toEqual({ status: "active" });
   });
 });

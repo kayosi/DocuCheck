@@ -81,6 +81,9 @@ export async function createTestDatabase() {
     asUser: <T>(userId: string, run: (c: Client) => Promise<T>) =>
       transaction("authenticated", userId, false, run),
     asAnon: <T>(run: (c: Client) => Promise<T>) => transaction("anon", null, false, run),
+    /** Runs as a signed-in user and commits, like a real request. */
+    asUserCommit: <T>(userId: string, run: (c: Client) => Promise<T>) =>
+      transaction("authenticated", userId, true, run),
     /** Runs as the application server and commits. */
     asService: <T>(run: (c: Client) => Promise<T>) => transaction("service_role", null, true, run),
   };

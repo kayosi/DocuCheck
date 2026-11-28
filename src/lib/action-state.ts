@@ -7,6 +7,8 @@ export type ActionState = {
   fieldErrors?: FieldErrors;
   /** Submitted values to refill the form. Never include passwords. */
   values?: Record<string, string>;
+  /** A phone number that has been sent a one-time code. */
+  awaitingCode?: string;
 };
 
 export const idleState: ActionState = { status: "idle" };

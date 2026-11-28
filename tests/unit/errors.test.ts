@@ -16,6 +16,18 @@ describe("errors", () => {
     expect(mapped.publicMessage).not.toContain("a@b.test");
   });
 
+  it("shows messages written by our own database functions", () => {
+    const mapped = fromDatabaseError("rpc", {
+      code: "DC409",
+      message: "This checker is already suspended",
+    });
+    expect(mapped).toMatchObject({
+      code: "CONFLICT",
+      publicMessage: "This checker is already suspended",
+    });
+    expect(fromDatabaseError("rpc", { code: "DC403", message: "No" }).code).toBe("FORBIDDEN");
+  });
+
   it("returns data or throws", () => {
     expect(unwrap("read", { data: 1, error: null })).toBe(1);
     expect(() => unwrap("read", { data: null, error: { code: "42501" } })).toThrow(AppError);

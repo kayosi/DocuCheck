@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
+import { phoneAuthEnabled } from "@/features/auth/config";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 import { redirectIfSignedIn } from "../redirect-if-signed-in";
@@ -35,7 +36,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </Alert>
         </div>
       ) : null}
-      <SignInForm next={safeRedirectPath(next)} />
+      <SignInForm next={safeRedirectPath(next)} allowPhone={phoneAuthEnabled()} />
     </AuthCard>
   );
 }

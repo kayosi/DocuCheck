@@ -10,7 +10,7 @@ import { countFailedNotifications } from "@/features/notifications/queries";
 import { AdminOrdersTable } from "@/features/orders/components/admin-orders-table";
 import { countOrdersWithStatus, listAllOrders } from "@/features/orders/queries";
 import { countPendingPayments } from "@/features/payments/queries";
-import { countPendingApplications } from "@/features/sellers/queries";
+import { countPendingApplications, countPendingRates } from "@/features/sellers/queries";
 
 import type { Metadata } from "next";
 
@@ -18,8 +18,9 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function AdminOverviewPage() {
   await requireRole("admin");
-  const [applications, waiting, payments, claims, failures, recent] = await Promise.all([
+  const [applications, rates, waiting, payments, claims, failures, recent] = await Promise.all([
     countPendingApplications(),
+    countPendingRates(),
     countOrdersWithStatus("available"),
     countPendingPayments(),
     countUnresolvedClaims(),
@@ -33,6 +34,7 @@ export default async function AdminOverviewPage() {
       <SummaryStrip
         items={[
           { label: "Applications to review", value: applications },
+          { label: "Rates to approve", value: rates },
           { label: "Orders waiting for a checker", value: waiting },
           { label: "Payments to verify", value: payments },
           { label: "Unresolved claims", value: claims },

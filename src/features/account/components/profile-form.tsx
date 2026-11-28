@@ -23,7 +23,7 @@ export function ProfileForm({ fullName, phone }: { fullName: string; phone: stri
         errors={state.fieldErrors?.fullName}
       />
       <TextField
-        label="Phone number (optional)"
+        label="Contact phone number (optional)"
         name="phone"
         type="tel"
         autoComplete="tel"

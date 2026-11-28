@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -8,6 +9,7 @@ import { requireRole } from "@/features/auth/session";
 import { BuyerOrdersTable } from "@/features/orders/components/buyer-orders-table";
 import { countOpenBuyerOrders, listBuyerOrders } from "@/features/orders/queries";
 import { getBuyerCreditBalance, getPayLaterStatus } from "@/features/payments/queries";
+import { getLatestApplication } from "@/features/sellers/queries";
 import { formatKes } from "@/lib/money";
 
 import type { Metadata } from "next";
@@ -22,16 +24,31 @@ const PAY_LATER_LABELS = {
 
 export default async function BuyerOverviewPage() {
   const viewer = await requireRole("buyer");
-  const [openOrders, credit, payLater, recent] = await Promise.all([
+  const [openOrders, credit, payLater, recent, application] = await Promise.all([
     countOpenBuyerOrders(viewer.id),
     getBuyerCreditBalance(viewer.id),
     getPayLaterStatus(viewer.id),
     listBuyerOrders(viewer.id, 5),
+    getLatestApplication(viewer.id),
   ]);
 
   return (
     <div className="space-y-6">
       <PageHeader title={viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview"} />
+      {application?.status === "pending" || application?.status === "rejected" ? (
+        <Alert
+          tone={application.status === "pending" ? "info" : "warning"}
+          title={
+            application.status === "pending"
+              ? "Your checker application is awaiting review"
+              : "Your checker application was not approved"
+          }
+        >
+          <Link href="/buyer/apply" className="font-semibold underline">
+            View your application
+          </Link>
+        </Alert>
+      ) : null}
       <SummaryStrip
         items={[
           { label: "Open orders", value: openOrders },

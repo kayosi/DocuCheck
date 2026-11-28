@@ -75,6 +75,30 @@ describe("database privileges and shared rules", () => {
     }
   });
 
+  it("exposes only the reviewed functions to signed-in users", async () => {
+    expect(
+      await rows(`select p.proname from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+          and has_function_privilege('authenticated', p.oid, 'execute')
+        order by 1`),
+    ).toEqual(
+      [
+        "admin_account_contact",
+        "create_check_type",
+        "decide_seller_rate",
+        "propose_seller_rate",
+        "reinstate_seller",
+        "review_seller_application",
+        "set_check_type_active",
+        "set_delivery_time",
+        "set_seller_rate",
+        "submit_seller_application",
+        "suspend_seller",
+        "withdraw_seller_application",
+      ].map((proname) => ({ proname })),
+    );
+  });
+
   it("pins the search path of every security definer function", async () => {
     expect(
       await rows(`select p.proname from pg_proc p

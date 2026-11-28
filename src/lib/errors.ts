@@ -38,9 +38,20 @@ export function publicMessageFor(error: unknown): string {
 
 type DatabaseFailure = { code?: string; message?: string };
 
+const OWN_CODES: Partial<Record<string, ErrorCode>> = {
+  DC403: "FORBIDDEN",
+  DC404: "NOT_FOUND",
+  DC409: "CONFLICT",
+  DC422: "VALIDATION",
+  DC429: "RATE_LIMITED",
+};
+
 /** Converts a PostgreSQL / PostgREST failure into an AppError without leaking details. */
 export function fromDatabaseError(operation: string, error: DatabaseFailure): AppError {
   const cause = new Error(`${operation}: ${error.code ?? "?"} ${error.message ?? ""}`.trim());
+  // Raised deliberately by our own database functions with a message for users.
+  const own = error.code ? OWN_CODES[error.code] : undefined;
+  if (own) return new AppError(own, error.message, { cause });
   switch (error.code) {
     case "23505": // unique_violation
     case "23514": // check_violation

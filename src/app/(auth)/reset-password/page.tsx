@@ -21,11 +21,12 @@ export default async function ResetPasswordPage() {
       ) : (
         <>
           <Alert tone="warning">
-            To change your password, open a fresh reset link from your email.
+            To reset your password, request a new link or code. If you know your current
+            password, change it from your account page.
           </Alert>
           <p className="mt-4 text-sm">
             <Link href="/forgot-password" className={textLinkStyles}>
-              Request a reset link
+              Request a password reset
             </Link>
           </p>
         </>

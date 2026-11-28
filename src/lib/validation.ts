@@ -15,27 +15,42 @@ export const fullNameSchema = z
   .min(2, "Enter your full name")
   .max(120, "Use 120 characters or fewer");
 
+const PHONE_MESSAGE = "Enter a number like 0712 345 678 or +254712345678";
+
 /**
- * Optional phone number. Accepts international format (+254712345678) and local
- * Kenyan format (0712 345 678). Stored in international format, or null.
+ * Accepts international format (+254712345678) and local Kenyan format
+ * (0712 345 678). Returns international format, or null if it is neither.
  */
+export function normalisePhone(raw: string): string | null {
+  const compact = raw.replace(/[\s()-]/g, "");
+  const international = /^0[17]\d{8}$/.test(compact) ? `+254${compact.slice(1)}` : compact;
+  return /^\+[1-9]\d{7,14}$/.test(international) ? international : null;
+}
+
+export const phoneSchema = z
+  .string({ error: "Enter your phone number" })
+  .trim()
+  .min(1, "Enter your phone number")
+  .max(30, "That phone number is too long")
+  .transform((raw, context) => {
+    const phone = normalisePhone(raw);
+    if (phone) return phone;
+    context.addIssue({ code: "custom", message: PHONE_MESSAGE });
+    return z.NEVER;
+  });
+
+/** As phoneSchema, but blank is allowed and stored as null. */
 export const optionalPhoneSchema = z
   .string()
   .trim()
   .max(30, "That phone number is too long")
   .optional()
   .transform((raw, context) => {
-    const compact = (raw ?? "").replace(/[\s()-]/g, "");
-    if (compact === "") return null;
-    const international = /^0[17]\d{8}$/.test(compact) ? `+254${compact.slice(1)}` : compact;
-    if (!/^\+[1-9]\d{7,14}$/.test(international)) {
-      context.addIssue({
-        code: "custom",
-        message: "Enter a number like 0712 345 678 or +254712345678",
-      });
-      return z.NEVER;
-    }
-    return international;
+    if ((raw ?? "").replace(/[\s()-]/g, "") === "") return null;
+    const phone = normalisePhone(raw!);
+    if (phone) return phone;
+    context.addIssue({ code: "custom", message: PHONE_MESSAGE });
+    return z.NEVER;
   });
 
 /** String fields of a form. Files and framework-internal fields are ignored. */

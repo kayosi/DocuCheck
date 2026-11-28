@@ -42,3 +42,13 @@ export function kesCentsToUsdt(kesCents: number, kesPerUsdt: string): string {
   const usdtCents = numerator / scaledRate + (numerator % scaledRate > 0n ? 1n : 0n);
   return `${usdtCents / 100n}.${(usdtCents % 100n).toString().padStart(2, "0")}`;
 }
+
+/**
+ * Reads a typed KES amount such as "150", "1,250" or "99.50" into cents,
+ * without floating point arithmetic. Returns null if it is not an amount.
+ */
+export function parseKesToCents(input: string): number | null {
+  const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(input.replace(/[\s,]/g, ""));
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}

@@ -9,7 +9,10 @@ export type NavIcon =
   | "sellers"
   | "claims"
   | "audit"
-  | "account";
+  | "account"
+  | "apply"
+  | "rates"
+  | "checkTypes";
 
 export type NavItem = { href: Route; label: string; icon: NavIcon };
 
@@ -17,11 +20,13 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
   buyer: [
     { href: "/buyer", label: "Overview", icon: "overview" },
     { href: "/buyer/orders", label: "Orders", icon: "orders" },
+    { href: "/buyer/apply", label: "Become a checker", icon: "apply" },
     { href: "/buyer/account", label: "Account", icon: "account" },
   ],
   seller: [
     { href: "/seller", label: "Overview", icon: "overview" },
     { href: "/seller/jobs", label: "My jobs", icon: "jobs" },
+    { href: "/seller/rates", label: "Rates", icon: "rates" },
     { href: "/seller/earnings", label: "Earnings", icon: "earnings" },
     { href: "/seller/account", label: "Account", icon: "account" },
   ],
@@ -29,6 +34,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { href: "/admin", label: "Overview", icon: "overview" },
     { href: "/admin/orders", label: "Orders", icon: "orders" },
     { href: "/admin/sellers", label: "Sellers", icon: "sellers" },
+    { href: "/admin/check-types", label: "Check types", icon: "checkTypes" },
     { href: "/admin/claims", label: "Claims", icon: "claims" },
     { href: "/admin/audit", label: "Audit log", icon: "audit" },
     { href: "/admin/account", label: "Account", icon: "account" },

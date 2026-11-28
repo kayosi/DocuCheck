@@ -9,10 +9,15 @@ import { idleState } from "@/lib/action-state";
 
 import { signUpAction } from "../actions";
 import { PASSWORD_MIN_LENGTH } from "../schemas";
+import { IdentifierField } from "./identifier-field";
+import { PhoneCodeForm } from "./phone-code-form";
 
-export function SignUpForm() {
+export function SignUpForm({ allowPhone }: { allowPhone: boolean }) {
   const [state, action] = useActionState(signUpAction, idleState);
 
+  if (state.awaitingCode) {
+    return <PhoneCodeForm phone={state.awaitingCode} purpose="signup" message={state.message} />;
+  }
   if (state.status === "success") return <FormMessage state={state} />;
 
   return (
@@ -26,15 +31,7 @@ export function SignUpForm() {
         defaultValue={state.values?.fullName}
         errors={state.fieldErrors?.fullName}
       />
-      <TextField
-        label="Email address"
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        defaultValue={state.values?.email}
-        errors={state.fieldErrors?.email}
-      />
+      <IdentifierField allowPhone={allowPhone} state={state} />
       <TextField
         label="Password"
         name="password"

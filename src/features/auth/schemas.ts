@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { emailSchema, fullNameSchema } from "@/lib/validation";
+import { emailSchema, fullNameSchema, normalisePhone, phoneSchema } from "@/lib/validation";
 
 export const PASSWORD_MIN_LENGTH = 10;
 
@@ -15,23 +15,77 @@ export const newPasswordSchema = z
     "Include at least one letter and one number",
   );
 
-export const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string({ error: "Enter your password" }).min(1, "Enter your password").max(200),
-  next: z.string().optional(),
+const existingPassword = (message: string) =>
+  z.string({ error: message }).min(1, message).max(200);
+
+/** What someone signs in with. */
+export type Identifier = { email: string } | { phone: string };
+
+export function identifierSchema(allowPhone: boolean) {
+  const message = allowPhone
+    ? "Enter a valid email address or phone number"
+    : "Enter a valid email address";
+  return z
+    .string({ error: message })
+    .trim()
+    .min(1, message)
+    .max(254, "That is too long")
+    .transform((raw, context): Identifier => {
+      const email = emailSchema.safeParse(raw);
+      if (email.success) return { email: email.data };
+      const phone = allowPhone ? normalisePhone(raw) : null;
+      if (phone) return { phone };
+      context.addIssue({ code: "custom", message });
+      return z.NEVER;
+    });
+}
+
+export function signInSchema(allowPhone: boolean) {
+  return z.object({
+    identifier: identifierSchema(allowPhone),
+    password: existingPassword("Enter your password"),
+    next: z.string().optional(),
+  });
+}
+
+export function signUpSchema(allowPhone: boolean) {
+  return z.object({
+    fullName: fullNameSchema,
+    identifier: identifierSchema(allowPhone),
+    password: newPasswordSchema,
+  });
+}
+
+export function passwordResetRequestSchema(allowPhone: boolean) {
+  return z.object({ identifier: identifierSchema(allowPhone) });
+}
+
+export const phoneCodeSchema = z.object({
+  phone: phoneSchema,
+  code: z
+    .string({ error: "Enter the code" })
+    .transform((value) => value.replace(/\s/g, ""))
+    .pipe(z.string().regex(/^\d{6,10}$/, "Enter the numbers in the text message")),
+  purpose: z.enum(["signup", "recovery"]),
 });
 
-export const signUpSchema = z.object({
-  fullName: fullNameSchema,
-  email: emailSchema,
-  password: newPasswordSchema,
-});
-
-export const passwordResetRequestSchema = z.object({ email: emailSchema });
+const passwordsMatch = {
+  path: ["confirmPassword"],
+  message: "The passwords do not match",
+};
 
 export const passwordUpdateSchema = z
   .object({ password: newPasswordSchema, confirmPassword: z.string() })
-  .refine((value) => value.password === value.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "The passwords do not match",
+  .refine((value) => value.password === value.confirmPassword, passwordsMatch);
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: existingPassword("Enter your current password"),
+    password: newPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, passwordsMatch)
+  .refine((value) => value.password !== value.currentPassword, {
+    path: ["password"],
+    message: "Choose a password that differs from your current one",
   });

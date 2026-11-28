@@ -11,7 +11,9 @@ import { decideAccess, type AccountStatus, type Role } from "./roles";
 
 export type Viewer = {
   id: string;
+  /** Empty for an account that signs in with a phone number. */
   email: string;
+  signInPhone: string | null;
   role: Role;
   status: AccountStatus;
   fullName: string;
@@ -47,6 +49,8 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return {
     id: profile.id,
     email: data.user.email ?? "",
+    // The auth server stores phone numbers without the leading "+".
+    signInPhone: data.user.phone ? `+${data.user.phone.replace(/^\+/, "")}` : null,
     role: profile.role,
     status: profile.status,
     fullName: profile.full_name,
