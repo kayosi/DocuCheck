@@ -7,7 +7,7 @@ import { requireRole } from "@/features/auth/session";
 import { listCheckTypes } from "@/features/catalog/queries";
 import { ApplicationDetails } from "@/features/sellers/components/application-details";
 import { ApplicationForm } from "@/features/sellers/components/application-form";
-import { DoneNotice } from "@/features/sellers/components/done-notice";
+import { DoneNotice } from "@/components/ui/done-notice";
 import { RatesTable } from "@/features/sellers/components/rates-table";
 import { WithdrawForm } from "@/features/sellers/components/withdraw-form";
 import { getLatestApplication, hasBuyerActivity, listSellerRates } from "@/features/sellers/queries";

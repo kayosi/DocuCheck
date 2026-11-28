@@ -3,10 +3,13 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 2 (accounts and seller management).** Accounts, password reset
-and change, seller applications, rate approval, suspension and check types are in
-place. Ordering, uploads, payments, booking, delivery, claims and notifications
-are not built yet.
+**Status: Phase 3 (buyer orders and uploads).** Accounts, seller onboarding,
+check types, buyer pricing, secure document upload, ordering, order history and
+cancellation are in place. Payment confirmation, booking, delivery, claims and
+notifications are not built yet.
+
+> **Do not take real payments yet.** Buyers can see payment instructions, but
+> nothing in the application can confirm a payment or release a file.
 
 ## Stack
 
@@ -130,6 +133,24 @@ In development, `/dev/design-system` shows every interface component. It returns
    checker account.
 4. Open the checker and approve or set their rates.
 
+### 7. Open ordering
+
+Buyers can order once all of these exist:
+
+1. An available check type (**Check types**).
+2. A buyer price for it, per delivery time (**Pricing**).
+3. The KES per USDT exchange rate (**Pricing**).
+4. At least one payment method: where buyers send money (**Pricing**).
+
+Uploads go from the browser straight to the private `documents` bucket, so the
+browser must be able to reach `NEXT_PUBLIC_SUPABASE_URL`. The Supabase project's
+global upload limit must be at least 25 MB. The server then reads each file once
+to inspect it; allow server functions enough memory and time for that.
+
+No malware scanner is connected. Every document stays **Waiting for security
+scan**, which keeps it from checkers. See
+[Architecture](docs/ARCHITECTURE.md#malware-scanning).
+
 ### Updating an existing installation
 
 Run `npx supabase@3.4.0 db push` before deploying new application code.
@@ -160,7 +181,8 @@ src/
   app/              Routes: public pages, auth, buyer/, seller/, admin/
   components/       Design system (ui/), layout and navigation, form helpers
   features/         One folder per area: auth, account, orders, payments,
-                    sellers, catalog, earnings, claims, notifications, audit
+                    documents, pricing, sellers, catalog, earnings, claims,
+                    notifications, audit
   lib/              Environment, Supabase clients, validation, errors, logging
   proxy.ts          Session refresh and signed-out redirects
 supabase/

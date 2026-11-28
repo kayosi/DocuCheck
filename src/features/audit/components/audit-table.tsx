@@ -15,7 +15,14 @@ function details(metadata: Entry["metadata"]): string {
   if (typeof metadata.rate_kes_cents === "number") {
     parts.push(formatKes(metadata.rate_kes_cents));
   }
+  if (typeof metadata.price_kes_cents === "number") {
+    parts.push(formatKes(metadata.price_kes_cents));
+  }
+  if (typeof metadata.kes_per_usdt === "number") {
+    parts.push(`KES ${metadata.kes_per_usdt} per USDT`);
+  }
   if (typeof metadata.name === "string") parts.push(metadata.name);
+  if (typeof metadata.receiver === "string") parts.push(metadata.receiver);
   if (typeof metadata.note === "string") parts.push(metadata.note);
   return parts.join(": ");
 }

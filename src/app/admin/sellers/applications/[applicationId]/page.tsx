@@ -9,7 +9,7 @@ import { textLinkStyles } from "@/features/auth/components/auth-card";
 import { requireRole } from "@/features/auth/session";
 import { ReviewApplicationForm } from "@/features/sellers/components/admin-forms";
 import { ApplicationDetails } from "@/features/sellers/components/application-details";
-import { DoneNotice } from "@/features/sellers/components/done-notice";
+import { DoneNotice } from "@/components/ui/done-notice";
 import { RatesTable } from "@/features/sellers/components/rates-table";
 import {
   getAccountContact,

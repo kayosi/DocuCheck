@@ -9,6 +9,7 @@ import {
   ListChecks,
   ScrollText,
   ShieldAlert,
+  Tags,
   UserRound,
   Users,
   Wallet,
@@ -33,6 +34,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   apply: BadgeCheck,
   rates: Banknote,
   checkTypes: ListChecks,
+  pricing: Tags,
 };
 
 export function NavLinks({

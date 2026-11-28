@@ -47,6 +47,8 @@ const admin = await import("@/features/sellers/admin-actions");
 const seller = await import("@/features/sellers/actions");
 const catalog = await import("@/features/catalog/actions");
 const accounts = await import("@/features/auth/actions");
+const ordering = await import("@/features/orders/actions");
+const pricing = await import("@/features/pricing/actions");
 
 const ID = "3f0e8c9a-5b1d-4c7e-9a2f-1d6b4e8c0a11";
 type Role = "buyer" | "seller" | "admin";
@@ -113,6 +115,28 @@ const ACTIONS: [string, Role, Action, Record<string, string>][] = [
   ["withdraw", "buyer", () => seller.withdrawApplicationAction(), {}],
   ["propose rate", "seller", seller.proposeRateAction, { serviceTypeId: ID, rate: "100" }],
   ["set delivery time", "seller", seller.setDeliveryTimeAction, { deliveryMinutes: "60" }],
+  [
+    "place order",
+    "buyer",
+    ordering.placeOrderAction,
+    { uploadId: ID, priceId: ID, exchangeRateId: "1" },
+  ],
+  ["cancel order", "buyer", ordering.cancelOrderAction, { orderId: ID }],
+  [
+    "set buyer price",
+    "admin",
+    pricing.setBuyerPriceAction,
+    { serviceTypeId: ID, turnaroundMinutes: "60", price: "300" },
+  ],
+  ["withdraw price", "admin", pricing.retireBuyerPriceAction, { priceId: ID }],
+  ["set exchange rate", "admin", pricing.setExchangeRateAction, { kesPerUsdt: "129.5" }],
+  [
+    "set payment method",
+    "admin",
+    pricing.setPaymentMethodAction,
+    { currency: "KES", name: "Fixture", receiver: "fixture-receiver" },
+  ],
+  ["remove payment method", "admin", pricing.retirePaymentMethodAction, { methodId: ID }],
 ];
 
 beforeEach(() => {
@@ -147,6 +171,33 @@ describe.each(ACTIONS)("%s", (_, required, action, fields) => {
     signedInAs(required);
     await run();
     expect(rpc).toHaveBeenCalledOnce();
+  });
+});
+
+describe("order prices", () => {
+  it("never come from the browser", async () => {
+    signedInAs("buyer");
+    await ordering
+      .placeOrderAction(
+        idleState,
+        form({
+          uploadId: ID,
+          priceId: ID,
+          exchangeRateId: "7",
+          price: "1",
+          priceKesCents: "1",
+          buyerId: "someone-else",
+          requiresScreenshot: "on",
+        }),
+      )
+      .catch(() => undefined);
+    expect(rpc).toHaveBeenCalledWith("place_order", {
+      p_upload_id: ID,
+      p_price_id: ID,
+      p_exchange_rate_id: 7,
+      p_requires_screenshot: true,
+      p_evidence_note: "",
+    });
   });
 });
 

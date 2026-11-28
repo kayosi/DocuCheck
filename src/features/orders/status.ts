@@ -33,6 +33,18 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);
 }
 
+/** Statuses in which the buyer's deadline is still running. */
+export const DEADLINE_RUNNING: readonly OrderStatus[] = [
+  "awaiting_payment",
+  "available",
+  "assigned",
+];
+
+/** One line of a buyer's order history. */
+export function timelineLabel(status: OrderStatus, isFirst: boolean): string {
+  return isFirst && status === "awaiting_payment" ? "Order placed" : ORDER_STATUS[status].label;
+}
+
 export const MAX_ACTIVE_JOBS_PER_SELLER = 2;
 
 export function orderReference(orderNumber: number): string {

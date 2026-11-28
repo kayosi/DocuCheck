@@ -246,6 +246,76 @@ export type Database = {
           },
         ]
       }
+      document_uploads: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          incoming_path: string
+          mime_type: string
+          order_id: string | null
+          original_filename: string
+          rejection_reason: string | null
+          scan_status: Database["public"]["Enums"]["scan_status"]
+          scanned_at: string | null
+          sha256: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          storage_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          incoming_path: string
+          mime_type: string
+          order_id?: string | null
+          original_filename: string
+          rejection_reason?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          incoming_path?: string
+          mime_type?: string
+          order_id?: string | null
+          original_filename?: string
+          rejection_reason?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_uploads_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_uploads_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           created_at: string
@@ -575,10 +645,13 @@ export type Database = {
           completed_at: string | null
           created_at: string
           delivered_at: string | null
+          evidence_note: string
           id: string
           order_number: number
+          requires_screenshot: boolean
           service_type_id: string
           status: Database["public"]["Enums"]["order_status"]
+          turnaround_minutes: number | null
           updated_at: string
           upload_due_at: string | null
         }
@@ -594,10 +667,13 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          evidence_note?: string
           id?: string
           order_number?: never
+          requires_screenshot?: boolean
           service_type_id: string
           status?: Database["public"]["Enums"]["order_status"]
+          turnaround_minutes?: number | null
           updated_at?: string
           upload_due_at?: string | null
         }
@@ -612,10 +688,13 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          evidence_note?: string
           id?: string
           order_number?: never
+          requires_screenshot?: boolean
           service_type_id?: string
           status?: Database["public"]["Enums"]["order_status"]
+          turnaround_minutes?: number | null
           updated_at?: string
           upload_due_at?: string | null
         }
@@ -681,6 +760,48 @@ export type Database = {
             foreignKeyName: "pay_later_accounts_buyer_id_fkey"
             columns: ["buyer_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_methods: {
+        Row: {
+          created_at: string
+          created_by: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id: string
+          instructions: string
+          name: string
+          receiver: string
+          retired_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          instructions?: string
+          name: string
+          receiver: string
+          retired_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          currency?: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          instructions?: string
+          name?: string
+          receiver?: string
+          retired_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_methods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1239,6 +1360,7 @@ export type Database = {
           phone: string
         }[]
       }
+      cancel_order: { Args: { p_order_id: string }; Returns: undefined }
       create_check_type: {
         Args: {
           p_code: string
@@ -1252,16 +1374,71 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_rate_id: string }
         Returns: string
       }
+      order_timeline: {
+        Args: { p_order_id: string }
+        Returns: {
+          created_at: string
+          to_status: Database["public"]["Enums"]["order_status"]
+        }[]
+      }
+      place_order: {
+        Args: {
+          p_evidence_note: string
+          p_exchange_rate_id: number
+          p_price_id: string
+          p_requires_screenshot: boolean
+          p_upload_id: string
+        }
+        Returns: string
+      }
       propose_seller_rate: {
         Args: { p_rate_kes_cents: number; p_service_type_id: string }
         Returns: string
+      }
+      record_document_scan: {
+        Args: {
+          p_document_id: string
+          p_status: Database["public"]["Enums"]["scan_status"]
+        }
+        Returns: undefined
+      }
+      record_upload_inspection: {
+        Args: {
+          p_accepted: boolean
+          p_reason?: string
+          p_scan_status: Database["public"]["Enums"]["scan_status"]
+          p_sha256: string
+          p_storage_path?: string
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
+      register_upload: {
+        Args: { p_filename: string; p_mime_type: string; p_size_bytes: number }
+        Returns: {
+          incoming_path: string
+          upload_id: string
+        }[]
       }
       reinstate_seller: {
         Args: { p_note: string; p_seller_id: string }
         Returns: undefined
       }
+      retire_buyer_price: { Args: { p_price_id: string }; Returns: undefined }
+      retire_payment_method: {
+        Args: { p_method_id: string }
+        Returns: undefined
+      }
       review_seller_application: {
         Args: { p_application_id: string; p_approve: boolean; p_note: string }
+        Returns: string
+      }
+      set_buyer_price: {
+        Args: {
+          p_price_kes_cents: number
+          p_service_type_id: string
+          p_turnaround_minutes: number
+        }
         Returns: string
       }
       set_check_type_active: {
@@ -1271,6 +1448,16 @@ export type Database = {
       set_delivery_time: {
         Args: { p_delivery_minutes: number }
         Returns: undefined
+      }
+      set_exchange_rate: { Args: { p_kes_per_usdt: number }; Returns: number }
+      set_payment_method: {
+        Args: {
+          p_currency: Database["public"]["Enums"]["currency_code"]
+          p_instructions: string
+          p_name: string
+          p_receiver: string
+        }
+        Returns: string
       }
       set_seller_rate: {
         Args: {
@@ -1346,6 +1533,7 @@ export type Database = {
       report_kind: "ai_report" | "similarity_report" | "screenshot"
       scan_status: "pending" | "clean" | "infected" | "failed"
       seller_status: "active" | "suspended"
+      upload_status: "awaiting" | "verified" | "rejected" | "used"
       user_role: "buyer" | "seller" | "admin"
       verification_source: "provider_record" | "admin_manual"
     }
@@ -1524,6 +1712,7 @@ export const Constants = {
       report_kind: ["ai_report", "similarity_report", "screenshot"],
       scan_status: ["pending", "clean", "infected", "failed"],
       seller_status: ["active", "suspended"],
+      upload_status: ["awaiting", "verified", "rejected", "used"],
       user_role: ["buyer", "seller", "admin"],
       verification_source: ["provider_record", "admin_manual"],
     },

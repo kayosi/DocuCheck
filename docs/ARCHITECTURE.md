@@ -35,7 +35,9 @@ Workflows follow this pattern:
 Errors the functions raise with a `DC` code carry messages that are safe to show.
 
 The service-role client (`lib/supabase/admin.ts`) bypasses row level security.
-Today it is used only to write account security audit entries.
+It is used to write account security audit entries, to reach private file storage
+and to record what the server found in an uploaded file. Each use first
+identifies the user and checks ownership.
 
 ## Seller access
 
@@ -76,14 +78,62 @@ booking lock the same row, so a booking cannot slip past a suspension.
 
 ## Files
 
-Buckets are private and have no browser policies. Later phases must check
-permission on the server and then issue short-lived signed URLs. Row level
-security on `documents` and `reports` controls who can see file records.
+Buckets are private and have no browser policies. There are no public file URLs.
+Row level security on `documents` and `reports` controls who can see file records.
+
+### Upload
+
+1. `startUploadAction` checks the buyer, name, type and size. `register_upload`
+   records the owner (20 uploads an hour) and chooses the path
+   `incoming/<buyer>/<upload>`.
+2. The server issues a signed URL that can create that one object. The browser
+   sends the file straight to storage, so it never passes through a server action.
+3. `finishUploadAction` loads the upload as its owner, then **moves** the object to
+   `vault/<upload>`, which the upload URL cannot write to. A move never replaces
+   an existing object.
+4. The server reads the stored bytes, checks size and structure, computes the
+   SHA-256, runs the scanner and records the result with
+   `record_upload_inspection` (service role only). Rejected files are removed.
+5. `place_order` turns a verified upload into the order's document in the same
+   transaction that creates the order and its charge.
+
+Content checks (`features/documents/inspect.ts`): a PDF must start and end like a
+PDF and not be encrypted; a `.docx` must be a Word archive without encryption,
+macros, unsafe paths or an extreme unpacked size. These checks are not malware
+scanning.
+
+### Download
+
+`/buyer/orders/<order>/documents/<document>` checks the signed-in buyer owns the
+document on every request, then redirects to a signed URL that lasts 60 seconds.
+Infected files are refused. Anyone holding that URL can use it until it expires.
+
+### Malware scanning
+
+`features/documents/scanner.ts` is the boundary. The built-in scanner reports
+every file as `pending`. Only `clean` documents can be read by checkers. To
+connect a scanner, implement `MalwareScanner` and return it from
+`getMalwareScanner()`. A scanner that answers later records results with the
+`record_document_scan` function; a scanner error records `failed`, which can be
+scanned again. Choose a service whose terms allow it to receive private documents.
+
+### Clean-up still needed
+
+A background job should delete objects for uploads that expired without becoming
+an order, and any stray object under `incoming/`. They are unreachable by users
+but take up space.
+
+## Orders and prices
+
+The browser sends only identifiers: the upload, the price and the exchange rate
+the buyer saw. `place_order` reads the amounts itself, refuses a price or rate
+that is no longer current, computes USDT in the database and stores a snapshot in
+`order_charges`. Submitting twice returns the same order.
 
 ## Before launch
 
 - Content Security Policy with script nonces (the current policy is partial).
-- File content validation and malware scanning adapter.
+- A connected malware scanner, and clean-up of unused uploads.
 - Multi-factor authentication for the administrator inside the app.
 - Database backups and a tested recovery procedure.
 - Terms of service, privacy policy and refund policy pages.

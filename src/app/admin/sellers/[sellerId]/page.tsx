@@ -17,7 +17,7 @@ import {
   SetRateForm,
   SuspensionForm,
 } from "@/features/sellers/components/admin-forms";
-import { DoneNotice } from "@/features/sellers/components/done-notice";
+import { DoneNotice } from "@/components/ui/done-notice";
 import { RatesTable } from "@/features/sellers/components/rates-table";
 import {
   getAccountContact,

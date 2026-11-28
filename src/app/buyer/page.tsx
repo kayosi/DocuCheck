@@ -34,7 +34,14 @@ export default async function BuyerOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview"} />
+      <PageHeader
+        title={viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview"}
+        action={
+          <Link href="/buyer/orders/new" className={buttonStyles()}>
+            New order
+          </Link>
+        }
+      />
       {application?.status === "pending" || application?.status === "rejected" ? (
         <Alert
           tone={application.status === "pending" ? "info" : "warning"}
