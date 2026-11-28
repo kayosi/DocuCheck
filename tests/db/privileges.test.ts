@@ -1,0 +1,123 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { ORDER_TRANSITIONS } from "@/features/orders/status";
+import { kesCentsToUsdt } from "@/lib/money";
+
+import { createTestDatabase, type TestDatabase } from "./harness";
+
+describe("database privileges and shared rules", () => {
+  let db: TestDatabase;
+
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(async () => {
+    await db?.drop();
+  });
+
+  const rows = async (sql: string) => (await db.pool.query(sql)).rows;
+
+  it("enables row level security on every public table", async () => {
+    expect(
+      await rows(`select c.relname from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+          and not c.relrowsecurity`),
+    ).toEqual([]);
+  });
+
+  it("gives anonymous visitors no table, column or function access", async () => {
+    expect(
+      await rows(`select c.relname from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+          and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')
+            or has_any_column_privilege('anon', c.oid, 'select, insert, update'))`),
+    ).toEqual([]);
+    expect(
+      await rows(`select p.proname from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+          and has_function_privilege('anon', p.oid, 'execute')
+          and has_schema_privilege('anon', p.pronamespace, 'usage')`),
+    ).toEqual([]);
+  });
+
+  it("limits signed-in users to reading, plus two narrow column updates", async () => {
+    expect(
+      await rows(`select c.relname from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+          and (has_table_privilege('authenticated', c.oid, 'insert, update, delete, truncate')
+            or has_any_column_privilege('authenticated', c.oid, 'insert'))`),
+    ).toEqual([]);
+    expect(
+      await rows(`select c.relname || '.' || a.attname as column
+        from pg_class c join pg_attribute a on a.attrelid = c.oid
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+          and a.attnum > 0 and not a.attisdropped
+          and has_column_privilege('authenticated', c.oid, a.attnum, 'update')
+        order by 1`),
+    ).toEqual([
+      { column: "notifications.read_at" },
+      { column: "profiles.full_name" },
+      { column: "profiles.phone" },
+    ]);
+  });
+
+  it("never lets the application delete rows or rewrite ledgers", async () => {
+    expect(
+      await rows(`select c.relname from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+          and has_table_privilege('service_role', c.oid, 'delete, truncate')`),
+    ).toEqual([]);
+    for (const table of ["audit_logs", "credit_ledger", "seller_payouts", "order_status_history"]) {
+      const [result] = await rows(
+        `select has_table_privilege('service_role', 'public.${table}', 'update') as can_update`,
+      );
+      expect(result.can_update, table).toBe(false);
+    }
+  });
+
+  it("pins the search path of every security definer function", async () => {
+    expect(
+      await rows(`select p.proname from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+          and p.prosecdef
+          and not coalesce(p.proconfig::text like '%search_path=%', false)`),
+    ).toEqual([]);
+  });
+
+  it("creates only private storage buckets with no browser policies", async () => {
+    expect(await rows("select id, public from storage.buckets order by id")).toEqual([
+      { id: "documents", public: false },
+      { id: "payment-evidence", public: false },
+      { id: "reports", public: false },
+    ]);
+  });
+
+  it("uses the same order transitions as the application", async () => {
+    const statuses = Object.keys(ORDER_TRANSITIONS);
+    for (const from of statuses) {
+      for (const to of statuses) {
+        const { rows: result } = await db.pool.query(
+          "select private.order_transition_allowed($1, $2) as allowed",
+          [from, to],
+        );
+        expect(result[0].allowed, `${from} -> ${to}`).toBe(
+          (ORDER_TRANSITIONS as Record<string, readonly string[]>)[from]!.includes(to),
+        );
+      }
+    }
+  });
+
+  it("converts KES to USDT exactly as the application does", async () => {
+    const rates = ["129.5", "129.5000", "0.0001", "100", "3", "152.3377", "99999999.9999"];
+    const amounts = [1, 99, 100, 12950, 12951, 30000, 123456789, 900719925474];
+    for (const rate of rates) {
+      for (const cents of amounts) {
+        const { rows: result } = await db.pool.query(
+          "select private.kes_cents_to_usdt($1, $2)::numeric(30, 2)::text as usdt",
+          [cents, rate],
+        );
+        expect(kesCentsToUsdt(cents, rate), `${cents} at ${rate}`).toBe(result[0].usdt);
+      }
+    }
+  });
+});

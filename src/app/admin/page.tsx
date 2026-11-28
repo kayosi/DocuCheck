@@ -1,0 +1,55 @@
+import Link from "next/link";
+
+import { buttonStyles } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { SummaryStrip } from "@/components/ui/summary-strip";
+import { requireRole } from "@/features/auth/session";
+import { countUnresolvedClaims } from "@/features/claims/queries";
+import { countFailedNotifications } from "@/features/notifications/queries";
+import { AdminOrdersTable } from "@/features/orders/components/admin-orders-table";
+import { countOrdersWithStatus, listAllOrders } from "@/features/orders/queries";
+import { countPendingPayments } from "@/features/payments/queries";
+import { countPendingApplications } from "@/features/sellers/queries";
+
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Overview" };
+
+export default async function AdminOverviewPage() {
+  await requireRole("admin");
+  const [applications, waiting, payments, claims, failures, recent] = await Promise.all([
+    countPendingApplications(),
+    countOrdersWithStatus("available"),
+    countPendingPayments(),
+    countUnresolvedClaims(),
+    countFailedNotifications(),
+    listAllOrders(10),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Overview" description="What needs your attention right now." />
+      <SummaryStrip
+        items={[
+          { label: "Applications to review", value: applications },
+          { label: "Orders waiting for a checker", value: waiting },
+          { label: "Payments to verify", value: payments },
+          { label: "Unresolved claims", value: claims },
+          { label: "Failed notifications", value: failures },
+        ]}
+      />
+      <Card className="overflow-hidden">
+        <CardHeader
+          title="Recent orders"
+          action={
+            <Link href="/admin/orders" className={buttonStyles({ variant: "secondary", size: "sm" })}>
+              View all orders
+            </Link>
+          }
+        />
+        <AdminOrdersTable orders={recent} />
+      </Card>
+    </div>
+  );
+}

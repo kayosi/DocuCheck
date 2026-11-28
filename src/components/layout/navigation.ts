@@ -1,0 +1,48 @@
+import type { Role } from "@/features/auth/roles";
+import type { Route } from "next";
+
+export type NavIcon =
+  | "overview"
+  | "orders"
+  | "jobs"
+  | "earnings"
+  | "sellers"
+  | "claims"
+  | "audit"
+  | "account";
+
+export type NavItem = { href: Route; label: string; icon: NavIcon };
+
+export const NAVIGATION: Record<Role, NavItem[]> = {
+  buyer: [
+    { href: "/buyer", label: "Overview", icon: "overview" },
+    { href: "/buyer/orders", label: "Orders", icon: "orders" },
+    { href: "/buyer/account", label: "Account", icon: "account" },
+  ],
+  seller: [
+    { href: "/seller", label: "Overview", icon: "overview" },
+    { href: "/seller/jobs", label: "My jobs", icon: "jobs" },
+    { href: "/seller/earnings", label: "Earnings", icon: "earnings" },
+    { href: "/seller/account", label: "Account", icon: "account" },
+  ],
+  admin: [
+    { href: "/admin", label: "Overview", icon: "overview" },
+    { href: "/admin/orders", label: "Orders", icon: "orders" },
+    { href: "/admin/sellers", label: "Sellers", icon: "sellers" },
+    { href: "/admin/claims", label: "Claims", icon: "claims" },
+    { href: "/admin/audit", label: "Audit log", icon: "audit" },
+    { href: "/admin/account", label: "Account", icon: "account" },
+  ],
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  buyer: "Buyer",
+  seller: "Checker",
+  admin: "Administrator",
+};
+
+/** The overview link matches only itself; others also match their sub-pages. */
+export function isActiveNavItem(pathname: string, href: string): boolean {
+  const isOverview = href.split("/").length === 2;
+  return pathname === href || (!isOverview && pathname.startsWith(`${href}/`));
+}

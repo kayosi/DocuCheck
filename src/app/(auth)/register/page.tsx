@@ -1,0 +1,31 @@
+import Link from "next/link";
+
+import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
+import { SignUpForm } from "@/features/auth/components/sign-up-form";
+
+import { redirectIfSignedIn } from "../redirect-if-signed-in";
+
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Create an account" };
+
+export default async function RegisterPage() {
+  await redirectIfSignedIn();
+
+  return (
+    <AuthCard
+      title="Create an account"
+      description="Every new account starts as a buyer account."
+      footer={
+        <p>
+          Already have an account?{" "}
+          <Link href="/login" className={textLinkStyles}>
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <SignUpForm />
+    </AuthCard>
+  );
+}

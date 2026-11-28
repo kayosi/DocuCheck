@@ -1,0 +1,90 @@
+# Database
+
+Migrations are in `supabase/migrations`. Never edit one after it has been applied
+to a shared database; add a new one.
+
+Money is stored in integer KES cents (`*_kes_cents`). USDT amounts are exact
+numerics. All times are `timestamptz`; the interface shows East Africa Time.
+
+## Tables
+
+| Area | Tables |
+| --- | --- |
+| Users and roles | `profiles` (role: buyer, seller, admin) |
+| Sellers | `seller_applications`, `seller_profiles`, `seller_rates` |
+| Pricing | `service_types`, `buyer_prices`, `exchange_rates` |
+| Orders | `orders`, `order_assignments`, `order_status_history` |
+| Files | `documents`, `reports` |
+| Buyer money | `order_charges`, `payments`, `credit_ledger`, `pay_later_accounts` |
+| Seller money | `seller_earnings`, `seller_payouts` |
+| Disputes and messages | `claims`, `notifications` |
+| Oversight | `audit_logs` |
+
+`buyer_credit_balances` is a view over `credit_ledger`.
+
+Buyer prices and seller rates are in separate tables from `orders`, because both
+sides can read an order row.
+
+## Who can read what
+
+Anonymous visitors can read nothing. The administrator can read everything. A
+suspended account can read only its own profile.
+
+| Data | Buyer | Seller |
+| --- | --- | --- |
+| Orders | own | assigned to them (assigned, delivered, completed) |
+| Documents | own | clean files, while assigned or delivered, if unsuspended |
+| Reports | own, after delivery | own, while assigned or delivered, if unsuspended |
+| Buyer prices, exchange rate | yes | no |
+| Order charges, payments, credit, pay later | own | no |
+| Seller rates, assignments, earnings, payouts | no | own |
+| Claims | own | about their work |
+| Notifications | own in-app | own in-app |
+| Status history, audit log | no | no |
+
+## Rules enforced now
+
+| Rule | How |
+| --- | --- |
+| Only listed order status changes | trigger; mirrored in `features/orders/status.ts` |
+| No file release without payment, spent credit or approved pay later | constraint and trigger |
+| At most five unpaid pay-later orders | trigger with row lock |
+| Verified payment matches amount, currency and receiver, and has a payment time | constraint |
+| Transaction id cannot back two live payments | unique index, restricted characters |
+| Verified, mismatched and rejected payments are final | trigger |
+| One seller per order; no direct reassignment | trigger and unique index |
+| Only active sellers; at most two active jobs | trigger with advisory lock |
+| No delivery with a missing or unscanned required report | trigger |
+| Every status change recorded | trigger |
+| One cancellation credit per order; balance never negative | unique index, trigger with lock |
+| Earnings match the assignment's agreed rate; paid and voided are final | triggers |
+| Financial, history and audit records cannot be deleted | privileges and triggers |
+| Ledger, payouts, exchange rates and audit log cannot be edited | privileges and triggers |
+| Sensitive changes audited | triggers |
+| Accounts do not switch between buying and selling once active | trigger |
+
+## Left to the workflow phases
+
+These need timing, background jobs or decisions not yet built:
+
+- Checking that a payment's time and payer are acceptable, using a provider adapter.
+- First-time buyers paying first, pay-later approval, due times, reminders and
+  automatic suspension.
+- Matching a seller's delivery time to the deadline, and using the approved rate.
+- Reopening missed uploads, cancelling at the deadline and issuing credit.
+- Releasing the assignment when an order is reopened or cancelled.
+- Completing delivered orders, which also ends the seller's file access.
+- The 30-minute claim and response windows, payment holds and suspensions.
+- Counting three missed deadlines in a day, and seller performance figures
+  (derivable from assignments, history and claims).
+- Chat tables.
+
+## Notes for later work
+
+- New tables are not readable by signed-in users until a migration grants access,
+  enables row level security and adds policies.
+- New functions are executable by `PUBLIC` by default in PostgreSQL: revoke that
+  in the same migration. `test:db` checks anonymous access.
+- `claims.resolution_note` and `orders.cancellation_reason` are visible to both
+  sides. Do not write prices or rates in them.
+- Seller-facing screens must not show the buyer's identity unless a feature needs it.

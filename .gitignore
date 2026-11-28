@@ -1,0 +1,26 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+
+# environment files: only the example is committed
+.env
+.env.*
+!.env.example
+
+# supabase local state
+/supabase/.temp/
+/supabase/.branches/
+
+# misc
+.DS_Store
+npm-debug.log*
+*.pem
+.vercel
