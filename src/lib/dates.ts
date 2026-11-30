@@ -15,6 +15,23 @@ export function formatDateTime(value: string | Date): string {
   return dateTimeFormatter.format(new Date(value));
 }
 
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
+
+/**
+ * Reads the value of a date-and-time input as Kenyan time (UTC+3, which has no
+ * daylight saving). Returns an ISO timestamp, or null if it is not a real date.
+ */
+export function parseNairobiDateTime(value: string): string | null {
+  const match = LOCAL_DATE_TIME.exec(value.trim());
+  if (!match) return null;
+  const [, year, month, day] = match;
+  const calendar = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  // Rejects dates such as 31 February, which would roll into the next month.
+  if (calendar.getUTCDate() !== Number(day)) return null;
+  const instant = new Date(`${match[0]}+03:00`);
+  return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
+}
+
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

@@ -59,7 +59,15 @@ export default async function BuyerOverviewPage() {
       <SummaryStrip
         items={[
           { label: "Open orders", value: openOrders },
-          { label: "Website credit", value: formatKes(credit) },
+          {
+            label: "Website credit",
+            value: formatKes(credit),
+            hint: (
+              <Link href="/buyer/payments" className="underline">
+                Payments and credit history
+              </Link>
+            ),
+          },
           {
             label: "Pay later",
             value: payLater ? PAY_LATER_LABELS[payLater] : "Not enabled",

@@ -3,13 +3,16 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 3 (buyer orders and uploads).** Accounts, seller onboarding,
-check types, buyer pricing, secure document upload, ordering, order history and
-cancellation are in place. Payment confirmation, booking, delivery, claims and
-notifications are not built yet.
+**Status: Phase 4 (payments and financial control).** Accounts, seller
+onboarding, pricing, ordering, payment submission and confirmation, website
+credit, cash-refund records and a financial ledger are in place. Booking,
+delivery, pay later, payouts, claims and notifications are not built yet.
 
-> **Do not take real payments yet.** Buyers can see payment instructions, but
-> nothing in the application can confirm a payment or release a file.
+> **Do not take real money from customers yet.** A confirmed payment releases an
+> order, but checkers cannot book or deliver it, and no job cancels orders at
+> their deadline. The Binance integration has **not been tested against the live
+> API**: keep it on `manual` until you complete the test in
+> [Payments](docs/PAYMENTS.md).
 
 ## Stack
 
@@ -140,7 +143,8 @@ Buyers can order once all of these exist:
 1. An available check type (**Check types**).
 2. A buyer price for it, per delivery time (**Pricing**).
 3. The KES per USDT exchange rate (**Pricing**).
-4. At least one payment method: where buyers send money (**Pricing**).
+4. At least one payment method: where buyers send money, and how payments to it
+   are checked (**Pricing**).
 
 Uploads go from the browser straight to the private `documents` bucket, so the
 browser must be able to reach `NEXT_PUBLIC_SUPABASE_URL`. The Supabase project's
@@ -151,9 +155,18 @@ No malware scanner is connected. Every document stays **Waiting for security
 scan**, which keeps it from checkers. See
 [Architecture](docs/ARCHITECTURE.md#malware-scanning).
 
+### 8. Confirm payments
+
+Open **Payments** to confirm, reject or resolve what buyers send. **Finance**
+shows the ledger, buyer credit and cash refunds. To check Binance Pay payments
+automatically, and to schedule the checks, follow
+[Payments](docs/PAYMENTS.md).
+
 ### Updating an existing installation
 
-Run `npx supabase@3.4.0 db push` before deploying new application code.
+Run `npx supabase@3.4.0 db push` before deploying new application code. After the
+Phase 4 migrations, existing payment methods are checked by hand until you save
+them again with another choice.
 
 ### Database tests
 
@@ -181,8 +194,8 @@ src/
   app/              Routes: public pages, auth, buyer/, seller/, admin/
   components/       Design system (ui/), layout and navigation, form helpers
   features/         One folder per area: auth, account, orders, payments,
-                    documents, pricing, sellers, catalog, earnings, claims,
-                    notifications, audit
+                    finance, documents, pricing, sellers, catalog, earnings,
+                    claims, notifications, audit
   lib/              Environment, Supabase clients, validation, errors, logging
   proxy.ts          Session refresh and signed-out redirects
 supabase/
@@ -197,4 +210,5 @@ docs/               Architecture, database and open assumptions
 
 - [Architecture and security](docs/ARCHITECTURE.md)
 - [Database](docs/DATABASE.md)
+- [Payments and the ledger](docs/PAYMENTS.md)
 - [Assumptions and open items](docs/ASSUMPTIONS.md)

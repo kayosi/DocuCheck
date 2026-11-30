@@ -11,8 +11,11 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export type Client = pg.PoolClient;
 
-/** Creates a throwaway database with the Supabase stand-in and every migration applied. */
-export async function createTestDatabase() {
+/**
+ * Creates a throwaway database with the Supabase stand-in and every migration
+ * applied. With `upTo`, stops after that file; `migrateRest` applies the others.
+ */
+export async function createTestDatabase({ upTo }: { upTo?: string } = {}) {
   const url = new URL(process.env.TEST_DATABASE_URL!);
   if (!LOCAL_HOSTS.has(url.hostname)) {
     throw new Error("TEST_DATABASE_URL must point at a local PostgreSQL server");
@@ -42,11 +45,18 @@ export async function createTestDatabase() {
     await server.end();
   }
 
-  try {
-    await pool.query(readFileSync(join(import.meta.dirname, "supabase-shim.sql"), "utf8"));
-    for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+  const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+  // Each file in its own transaction, as the Supabase CLI applies them.
+  async function migrate(selected: string[]) {
+    for (const file of selected) {
       await pool.query(`begin;\n${readFileSync(join(MIGRATIONS, file), "utf8")}\ncommit;`);
     }
+  }
+  const first = upTo ? files.filter((file) => file <= upTo) : files;
+
+  try {
+    await pool.query(readFileSync(join(import.meta.dirname, "supabase-shim.sql"), "utf8"));
+    await migrate(first);
   } catch (error) {
     await drop();
     throw error;
@@ -77,6 +87,7 @@ export async function createTestDatabase() {
   return {
     pool,
     drop,
+    migrateRest: () => migrate(files.slice(first.length)),
     /** Runs as a signed-in user; always rolled back. */
     asUser: <T>(userId: string, run: (c: Client) => Promise<T>) =>
       transaction("authenticated", userId, false, run),
@@ -157,25 +168,45 @@ export async function createFixtures(db: TestDatabase) {
   ) {
     const status = overrides.status ?? "verified";
     const verified = status === "verified";
+    const txid = overrides.txid ?? `TX-${randomUUID()}`;
+    const paidAt = new Date();
+    // A verified payment must point at a trusted record of the money.
+    let recordId: string | null = null;
+    if (verified) {
+      await db.pool.query(
+        `insert into public.provider_transactions
+           (provider, transaction_id, currency, amount, receiver, paid_at, source)
+         values ('binance_pay', $1, 'KES', 300, 'fixture-receiver', $2, 'provider_record')
+         on conflict (lower(transaction_id)) do nothing`,
+        [txid, paidAt],
+      );
+      const { rows } = await db.pool.query<{ id: string; paid_at: Date }>(
+        `select id, paid_at from public.provider_transactions
+         where lower(transaction_id) = lower($1)`,
+        [txid],
+      );
+      recordId = rows[0]!.id;
+    }
     await db.asService((c) =>
       c.query(
         `insert into public.payments
            (order_id, buyer_id, provider, provider_transaction_id, status, currency,
             expected_amount, expected_receiver, received_currency, received_amount,
-            received_by, paid_at, verification_source, verified_at)
-         values ($1, $2, 'fixture_provider', $3, $4, 'KES', 300, 'fixture-receiver',
-            $5, $6, $7, $8, $9, $10)`,
+            received_by, paid_at, verification_source, verified_at, provider_record_id)
+         values ($1, $2, 'binance_pay', $3, $4, 'KES', 300, 'fixture-receiver',
+            $5, $6, $7, $8, $9, $10, $11)`,
         [
           orderId,
           buyerId,
-          overrides.txid ?? `TX-${randomUUID()}`,
+          txid,
           status,
           verified ? "KES" : null,
           verified ? (overrides.received ?? "300") : null,
           verified ? "fixture-receiver" : null,
-          verified ? new Date() : null,
+          verified ? paidAt : null,
           verified ? "provider_record" : null,
           verified ? new Date() : null,
+          recordId,
         ],
       ),
     );

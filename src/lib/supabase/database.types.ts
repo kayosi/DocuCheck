@@ -196,6 +196,8 @@ export type Database = {
           idempotency_key: string
           note: string | null
           order_id: string | null
+          provider_record_id: string | null
+          refund_method: string | null
         }
         ComputedFields: never
         Insert: {
@@ -209,6 +211,8 @@ export type Database = {
           idempotency_key: string
           note?: string | null
           order_id?: string | null
+          provider_record_id?: string | null
+          refund_method?: string | null
         }
         Update: {
           amount_kes_cents?: number
@@ -221,6 +225,8 @@ export type Database = {
           idempotency_key?: string
           note?: string | null
           order_id?: string | null
+          provider_record_id?: string | null
+          refund_method?: string | null
         }
         Relationships: [
           {
@@ -242,6 +248,20 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "provider_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "unused_payment_records"
             referencedColumns: ["id"]
           },
         ]
@@ -403,6 +423,114 @@ export type Database = {
             columns: ["set_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ledger_journal: {
+        Row: {
+          actor_id: string | null
+          buyer_id: string | null
+          created_at: string
+          currency: string | null
+          currency_amount: number | null
+          event: Database["public"]["Enums"]["ledger_event"]
+          id: number
+          idempotency_key: string
+          order_id: string | null
+          posted_xid: unknown
+          seller_id: string | null
+          source_id: string
+          source_table: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          buyer_id?: string | null
+          created_at?: string
+          currency?: string | null
+          currency_amount?: number | null
+          event: Database["public"]["Enums"]["ledger_event"]
+          id?: never
+          idempotency_key: string
+          order_id?: string | null
+          posted_xid?: unknown
+          seller_id?: string | null
+          source_id: string
+          source_table: string
+        }
+        Update: {
+          actor_id?: string | null
+          buyer_id?: string | null
+          created_at?: string
+          currency?: string | null
+          currency_amount?: number | null
+          event?: Database["public"]["Enums"]["ledger_event"]
+          id?: never
+          idempotency_key?: string
+          order_id?: string | null
+          posted_xid?: unknown
+          seller_id?: string | null
+          source_id?: string
+          source_table?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ledger_journal_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_journal_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_journal_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_journal_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ledger_lines: {
+        Row: {
+          account: Database["public"]["Enums"]["ledger_account"]
+          amount_kes_cents: number
+          id: number
+          journal_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          account: Database["public"]["Enums"]["ledger_account"]
+          amount_kes_cents: number
+          id?: never
+          journal_id: number
+        }
+        Update: {
+          account?: Database["public"]["Enums"]["ledger_account"]
+          amount_kes_cents?: number
+          id?: never
+          journal_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ledger_lines_journal_id_fkey"
+            columns: ["journal_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_journal"
             referencedColumns: ["id"]
           },
         ]
@@ -765,6 +893,84 @@ export type Database = {
           },
         ]
       }
+      payment_evidence_uploads: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          incoming_path: string
+          mime_type: string
+          order_id: string
+          payment_id: string | null
+          rejection_reason: string | null
+          sha256: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          storage_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          incoming_path: string
+          mime_type: string
+          order_id: string
+          payment_id?: string | null
+          rejection_reason?: string | null
+          sha256?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          incoming_path?: string
+          mime_type?: string
+          order_id?: string
+          payment_id?: string | null
+          rejection_reason?: string | null
+          sha256?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_evidence_uploads_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_evidence_uploads_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_evidence_uploads_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "open_payment_mismatches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_evidence_uploads_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_methods: {
         Row: {
           created_at: string
@@ -773,6 +979,7 @@ export type Database = {
           id: string
           instructions: string
           name: string
+          provider: string
           receiver: string
           retired_at: string | null
         }
@@ -784,6 +991,7 @@ export type Database = {
           id?: string
           instructions?: string
           name: string
+          provider?: string
           receiver: string
           retired_at?: string | null
         }
@@ -794,6 +1002,7 @@ export type Database = {
           id?: string
           instructions?: string
           name?: string
+          provider?: string
           receiver?: string
           retired_at?: string | null
         }
@@ -801,6 +1010,124 @@ export type Database = {
           {
             foreignKeyName: "payment_methods_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_requests: {
+        Row: {
+          amount: number
+          buyer_id: string
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id: string
+          instructions: string
+          kes_per_usdt: number
+          method_name: string
+          order_id: string
+          payment_method_id: string
+          provider: string
+          receiver: string
+          settles_kes_cents: number
+          superseded_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          buyer_id: string
+          created_at?: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          instructions: string
+          kes_per_usdt: number
+          method_name: string
+          order_id: string
+          payment_method_id: string
+          provider: string
+          receiver: string
+          settles_kes_cents: number
+          superseded_at?: string | null
+        }
+        Update: {
+          amount?: number
+          buyer_id?: string
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency_code"]
+          id?: string
+          instructions?: string
+          kes_per_usdt?: number
+          method_name?: string
+          order_id?: string
+          payment_method_id?: string
+          provider?: string
+          receiver?: string
+          settles_kes_cents?: number
+          superseded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_reviews: {
+        Row: {
+          created_at: string
+          note: string
+          payment_id: string
+          reviewed_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note: string
+          payment_id: string
+          reviewed_by: string
+        }
+        Update: {
+          created_at?: string
+          note?: string
+          payment_id?: string
+          reviewed_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_reviews_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "open_payment_mismatches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reviews_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -820,10 +1147,12 @@ export type Database = {
           order_id: string
           paid_at: string | null
           provider: string
+          provider_record_id: string | null
           provider_transaction_id: string
           received_amount: number | null
           received_by: string | null
           received_currency: Database["public"]["Enums"]["currency_code"] | null
+          request_id: string | null
           status: Database["public"]["Enums"]["payment_status"]
           updated_at: string
           verification_source:
@@ -845,12 +1174,14 @@ export type Database = {
           order_id: string
           paid_at?: string | null
           provider: string
+          provider_record_id?: string | null
           provider_transaction_id: string
           received_amount?: number | null
           received_by?: string | null
           received_currency?:
             | Database["public"]["Enums"]["currency_code"]
             | null
+          request_id?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
           verification_source?:
@@ -871,12 +1202,14 @@ export type Database = {
           order_id?: string
           paid_at?: string | null
           provider?: string
+          provider_record_id?: string | null
           provider_transaction_id?: string
           received_amount?: number | null
           received_by?: string | null
           received_currency?:
             | Database["public"]["Enums"]["currency_code"]
             | null
+          request_id?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
           verification_source?:
@@ -898,6 +1231,27 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "provider_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "unused_payment_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "payment_requests"
             referencedColumns: ["id"]
           },
           {
@@ -939,6 +1293,149 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      provider_sync_state: {
+        Row: {
+          last_attempt_at: string | null
+          last_error: string | null
+          last_record_count: number | null
+          last_success_at: string | null
+          next_allowed_at: string
+          provider: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_record_count?: number | null
+          last_success_at?: string | null
+          next_allowed_at?: string
+          provider: string
+        }
+        Update: {
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_record_count?: number | null
+          last_success_at?: string | null
+          next_allowed_at?: string
+          provider?: string
+        }
+        Relationships: []
+      }
+      provider_transaction_uses: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          payment_id: string | null
+          record_id: string
+          used_as: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          payment_id?: string | null
+          record_id: string
+          used_as: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          payment_id?: string | null
+          record_id?: string
+          used_as?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_transaction_uses_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_transaction_uses_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "open_payment_mismatches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_transaction_uses_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_transaction_uses_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: true
+            referencedRelation: "provider_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_transaction_uses_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: true
+            referencedRelation: "unused_payment_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          note: string | null
+          paid_at: string
+          payer_name: string | null
+          provider: string
+          receiver: string
+          recorded_by: string | null
+          source: Database["public"]["Enums"]["verification_source"]
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          id?: string
+          note?: string | null
+          paid_at: string
+          payer_name?: string | null
+          provider: string
+          receiver: string
+          recorded_by?: string | null
+          source: Database["public"]["Enums"]["verification_source"]
+          transaction_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          paid_at?: string
+          payer_name?: string | null
+          provider?: string
+          receiver?: string
+          recorded_by?: string | null
+          source?: Database["public"]["Enums"]["verification_source"]
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_transactions_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reports: {
         Row: {
@@ -1351,6 +1848,200 @@ export type Database = {
           },
         ]
       }
+      ledger_balances: {
+        Row: {
+          account: Database["public"]["Enums"]["ledger_account"] | null
+          balance_kes_cents: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      open_payment_mismatches: {
+        Row: {
+          buyer_id: string | null
+          created_at: string | null
+          currency: Database["public"]["Enums"]["currency_code"] | null
+          evidence_storage_path: string | null
+          expected_amount: number | null
+          expected_receiver: string | null
+          failure_reason: string | null
+          id: string | null
+          order_id: string | null
+          paid_at: string | null
+          provider: string | null
+          provider_record_id: string | null
+          provider_transaction_id: string | null
+          received_amount: number | null
+          received_by: string | null
+          received_currency: Database["public"]["Enums"]["currency_code"] | null
+          request_id: string | null
+          status: Database["public"]["Enums"]["payment_status"] | null
+          updated_at: string | null
+          verification_source:
+            | Database["public"]["Enums"]["verification_source"]
+            | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id?: string | null
+          created_at?: string | null
+          currency?: Database["public"]["Enums"]["currency_code"] | null
+          evidence_storage_path?: string | null
+          expected_amount?: number | null
+          expected_receiver?: string | null
+          failure_reason?: string | null
+          id?: string | null
+          order_id?: string | null
+          paid_at?: string | null
+          provider?: string | null
+          provider_record_id?: string | null
+          provider_transaction_id?: string | null
+          received_amount?: number | null
+          received_by?: string | null
+          received_currency?:
+            | Database["public"]["Enums"]["currency_code"]
+            | null
+          request_id?: string | null
+          status?: Database["public"]["Enums"]["payment_status"] | null
+          updated_at?: string | null
+          verification_source?:
+            | Database["public"]["Enums"]["verification_source"]
+            | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          buyer_id?: string | null
+          created_at?: string | null
+          currency?: Database["public"]["Enums"]["currency_code"] | null
+          evidence_storage_path?: string | null
+          expected_amount?: number | null
+          expected_receiver?: string | null
+          failure_reason?: string | null
+          id?: string | null
+          order_id?: string | null
+          paid_at?: string | null
+          provider?: string | null
+          provider_record_id?: string | null
+          provider_transaction_id?: string | null
+          received_amount?: number | null
+          received_by?: string | null
+          received_currency?:
+            | Database["public"]["Enums"]["currency_code"]
+            | null
+          request_id?: string | null
+          status?: Database["public"]["Enums"]["payment_status"] | null
+          updated_at?: string | null
+          verification_source?:
+            | Database["public"]["Enums"]["verification_source"]
+            | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "provider_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_provider_record_id_fkey"
+            columns: ["provider_record_id"]
+            isOneToOne: false
+            referencedRelation: "unused_payment_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "payment_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unused_payment_records: {
+        Row: {
+          amount: number | null
+          claimed_by_pending_payment: boolean | null
+          created_at: string | null
+          currency: string | null
+          id: string | null
+          note: string | null
+          paid_at: string | null
+          payer_name: string | null
+          provider: string | null
+          receiver: string | null
+          recorded_by: string | null
+          source: Database["public"]["Enums"]["verification_source"] | null
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          claimed_by_pending_payment?: never
+          created_at?: string | null
+          currency?: string | null
+          id?: string | null
+          note?: string | null
+          paid_at?: string | null
+          payer_name?: string | null
+          provider?: string | null
+          receiver?: string | null
+          recorded_by?: string | null
+          source?: Database["public"]["Enums"]["verification_source"] | null
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          claimed_by_pending_payment?: never
+          created_at?: string | null
+          currency?: string | null
+          id?: string | null
+          note?: string | null
+          paid_at?: string | null
+          payer_name?: string | null
+          provider?: string | null
+          receiver?: string | null
+          recorded_by?: string | null
+          source?: Database["public"]["Enums"]["verification_source"] | null
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_transactions_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_account_contact: {
@@ -1360,7 +2051,103 @@ export type Database = {
           phone: string
         }[]
       }
+      admin_adjust_credit: {
+        Args: {
+          p_amount_kes_cents: number
+          p_buyer_id: string
+          p_note: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
+      admin_cancel_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: number
+      }
+      admin_confirm_payment: {
+        Args: {
+          p_amount?: number
+          p_currency?: Database["public"]["Enums"]["currency_code"]
+          p_paid_at?: string
+          p_payment_id: string
+          p_receiver?: string
+          p_record_mismatch?: boolean
+        }
+        Returns: string
+      }
+      admin_credit_notes: {
+        Args: { p_buyer_id: string }
+        Returns: {
+          entry_id: number
+          note: string
+        }[]
+      }
+      admin_credit_record: {
+        Args: { p_buyer_id: string; p_note: string; p_record_id: string }
+        Returns: number
+      }
+      admin_dismiss_mismatch: {
+        Args: { p_note: string; p_payment_id: string }
+        Returns: undefined
+      }
+      admin_find_buyers: {
+        Args: { p_search?: string }
+        Returns: {
+          balance_kes_cents: number
+          buyer_id: string
+          email: string
+          full_name: string
+          phone: string
+        }[]
+      }
+      admin_ledger_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_name: string
+          difference_count: number
+          passed: boolean
+        }[]
+      }
+      admin_quote_record_credit: {
+        Args: { p_buyer_id: string; p_record_id: string }
+        Returns: number
+      }
+      admin_record_cash_refund: {
+        Args: {
+          p_amount_kes_cents: number
+          p_buyer_id: string
+          p_external_reference: string
+          p_method: string
+          p_note: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
+      admin_record_receipt: {
+        Args: {
+          p_amount: number
+          p_buyer_id: string
+          p_currency: Database["public"]["Enums"]["currency_code"]
+          p_note: string
+          p_paid_at: string
+          p_receiver: string
+          p_transaction_id: string
+        }
+        Returns: number
+      }
+      admin_reject_payment: {
+        Args: { p_payment_id: string; p_reason: string }
+        Returns: undefined
+      }
+      apply_credit: {
+        Args: { p_amount_kes_cents: number; p_order_id: string }
+        Returns: string
+      }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
+      claim_provider_sync: {
+        Args: { p_interval_seconds: number; p_provider: string }
+        Returns: boolean
+      }
       create_check_type: {
         Args: {
           p_code: string
@@ -1373,6 +2160,15 @@ export type Database = {
       decide_seller_rate: {
         Args: { p_approve: boolean; p_note: string; p_rate_id: string }
         Returns: string
+      }
+      finish_provider_sync: {
+        Args: {
+          p_error?: string
+          p_provider: string
+          p_record_count?: number
+          p_retry_after_seconds?: number
+        }
+        Returns: undefined
       }
       order_timeline: {
         Args: { p_order_id: string }
@@ -1402,6 +2198,28 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_evidence_inspection: {
+        Args: {
+          p_accepted: boolean
+          p_reason?: string
+          p_sha256: string
+          p_storage_path?: string
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
+      record_provider_transaction: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_paid_at: string
+          p_payer_name?: string
+          p_provider: string
+          p_receiver: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
       record_upload_inspection: {
         Args: {
           p_accepted: boolean
@@ -1412,6 +2230,13 @@ export type Database = {
           p_upload_id: string
         }
         Returns: undefined
+      }
+      register_evidence_upload: {
+        Args: { p_mime_type: string; p_order_id: string; p_size_bytes: number }
+        Returns: {
+          incoming_path: string
+          upload_id: string
+        }[]
       }
       register_upload: {
         Args: { p_filename: string; p_mime_type: string; p_size_bytes: number }
@@ -1455,6 +2280,7 @@ export type Database = {
           p_currency: Database["public"]["Enums"]["currency_code"]
           p_instructions: string
           p_name: string
+          p_provider?: string
           p_receiver: string
         }
         Returns: string
@@ -1465,6 +2291,14 @@ export type Database = {
           p_rate_kes_cents: number
           p_seller_id: string
           p_service_type_id: string
+        }
+        Returns: string
+      }
+      submit_payment: {
+        Args: {
+          p_evidence_upload_id?: string
+          p_request_id: string
+          p_transaction_id: string
         }
         Returns: string
       }
@@ -1483,6 +2317,11 @@ export type Database = {
         Args: { p_reason: string; p_seller_id: string }
         Returns: undefined
       }
+      verify_pending_payment: {
+        Args: { p_payment_id: string }
+        Returns: string
+      }
+      withdraw_payment: { Args: { p_payment_id: string }; Returns: undefined }
       withdraw_seller_application: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1511,8 +2350,30 @@ export type Database = {
         | "order_spend"
         | "admin_adjustment"
         | "cash_refund"
+        | "payment_credit"
       currency_code: "KES" | "USDT"
       earning_status: "pending" | "held" | "payable" | "paid" | "voided"
+      ledger_account:
+        | "cash"
+        | "order_funds"
+        | "buyer_receivable"
+        | "buyer_credit"
+        | "seller_payable"
+        | "sales"
+        | "seller_cost"
+        | "credit_adjustments"
+      ledger_event:
+        | "payment_received"
+        | "credit_spent"
+        | "money_credited"
+        | "cancellation_credit"
+        | "credit_adjusted"
+        | "cash_refunded"
+        | "sale"
+        | "seller_earning"
+        | "seller_earning_reversed"
+        | "seller_payout"
+        | "debt_cancelled"
       notification_channel: "in_app" | "email" | "telegram"
       notification_status: "queued" | "sent" | "failed" | "cancelled"
       order_status:
@@ -1687,9 +2548,33 @@ export const Constants = {
         "order_spend",
         "admin_adjustment",
         "cash_refund",
+        "payment_credit",
       ],
       currency_code: ["KES", "USDT"],
       earning_status: ["pending", "held", "payable", "paid", "voided"],
+      ledger_account: [
+        "cash",
+        "order_funds",
+        "buyer_receivable",
+        "buyer_credit",
+        "seller_payable",
+        "sales",
+        "seller_cost",
+        "credit_adjustments",
+      ],
+      ledger_event: [
+        "payment_received",
+        "credit_spent",
+        "money_credited",
+        "cancellation_credit",
+        "credit_adjusted",
+        "cash_refunded",
+        "sale",
+        "seller_earning",
+        "seller_earning_reversed",
+        "seller_payout",
+        "debt_cancelled",
+      ],
       notification_channel: ["in_app", "email", "telegram"],
       notification_status: ["queued", "sent", "failed", "cancelled"],
       order_status: [

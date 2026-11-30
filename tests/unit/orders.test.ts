@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { orderableChecks } from "@/features/orders/ordering";
 import {
   canBuyerCancel,
-  isPaymentDue,
+  owedCents,
   toOrderView,
   toPageNumber,
 } from "@/features/orders/rules";
@@ -61,11 +61,20 @@ describe("what a buyer is offered", () => {
     expect(canBuyerCancel(order("cancelled"))).toBe(false);
   });
 
-  it("asks for money only while it is still useful", () => {
-    expect(isPaymentDue(order("awaiting_payment"))).toBe(true);
-    expect(isPaymentDue(order("awaiting_payment", [], earlier))).toBe(false);
-    expect(isPaymentDue(order("awaiting_payment", ["pending"]))).toBe(false);
-    expect(isPaymentDue(order("cancelled"))).toBe(false);
+  it("counts only what an open order still needs", () => {
+    const charge = {
+      price_kes_cents: 25_900,
+      credit_applied_kes_cents: 5_900,
+      settled_at: null as string | null,
+      voided_at: null as string | null,
+    };
+    const owed = (status: "awaiting_payment" | "cancelled", change = {}) =>
+      owedCents({ status, order_charges: { ...charge, ...change } });
+    expect(owed("awaiting_payment")).toBe(20_000);
+    expect(owed("awaiting_payment", { settled_at: earlier })).toBe(0);
+    expect(owed("awaiting_payment", { voided_at: earlier })).toBe(0);
+    expect(owed("cancelled")).toBe(0);
+    expect(owedCents({ status: "awaiting_payment", order_charges: null })).toBe(0);
   });
 
   it("lists only available, priced checks with server-side amounts", () => {

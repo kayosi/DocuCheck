@@ -16,19 +16,25 @@ import { listBuyerDocuments } from "@/features/documents/queries";
 import { formatBytes } from "@/features/documents/rules";
 import { SCAN_STATUS } from "@/features/documents/status";
 import { CancelOrder } from "@/features/orders/components/cancel-order";
-import { PaymentInstructions } from "@/features/orders/components/payment-instructions";
 import { getBuyerOrder, getOrderTimeline } from "@/features/orders/queries";
-import { canBuyerCancel, isPastDeadline, isPaymentDue } from "@/features/orders/rules";
+import { canBuyerCancel, isPastDeadline, owedCents } from "@/features/orders/rules";
 import {
   DEADLINE_RUNNING,
   ORDER_STATUS,
   orderReference,
   timelineLabel,
 } from "@/features/orders/status";
-import { listPaymentMethods } from "@/features/pricing/queries";
-import { formatRate, formatTurnaround, rateString } from "@/features/pricing/rules";
+import { PaymentHistory } from "@/features/payments/components/payment-history";
+import { PaymentPanel } from "@/features/payments/components/payment-panel";
+import {
+  getBuyerCreditBalance,
+  listBuyerPayments,
+  listPaymentRequests,
+} from "@/features/payments/queries";
+import { paymentConfig } from "@/features/payments/verification.server";
+import { formatRate, formatTurnaround } from "@/features/pricing/rules";
 import { formatDateTime } from "@/lib/dates";
-import { formatKes, formatUsdt, kesCentsToUsdt } from "@/lib/money";
+import { formatKes, formatUsdt } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation";
 
 import type { Metadata } from "next";
@@ -46,19 +52,21 @@ export default async function BuyerOrderPage({
   // The same answer for a missing order and someone else's.
   if (!order) notFound();
 
-  const paymentDue = isPaymentDue(order);
-  const [documents, timeline, methods, { done }] = await Promise.all([
+  const owed = owedCents(order);
+  const [documents, timeline, payments, requests, creditCents, { done }] = await Promise.all([
     listBuyerDocuments(viewer.id, order.id),
     getOrderTimeline(order.id),
-    paymentDue ? listPaymentMethods() : [],
+    listBuyerPayments(viewer.id, order.id),
+    owed > 0 ? listPaymentRequests(viewer.id, order.id) : [],
+    owed > 0 ? getBuyerCreditBalance(viewer.id) : 0,
     searchParams,
   ]);
+  const pending = payments.find((payment) => payment.status === "pending");
 
   const reference = orderReference(order.order_number);
   const charge = order.order_charges;
   const running = DEADLINE_RUNNING.includes(order.status);
   const overdue = running && isPastDeadline(order.buyer_deadline_at);
-  const owedCents = charge ? charge.price_kes_cents - charge.credit_applied_kes_cents : 0;
   const required = REPORT_KINDS.filter(
     (kind) =>
       order.service_types?.required_report_kinds.includes(kind) ||
@@ -97,30 +105,36 @@ export default async function BuyerOrderPage({
         </CardBody>
       </Card>
 
-      {order.status === "awaiting_payment" && overdue ? (
+      {order.status === "awaiting_payment" && overdue && !pending ? (
         <Alert tone="warning" title="The deadline passed before payment was confirmed">
           Do not send money for this order. If you have not paid, cancel it and place a new
           one.
         </Alert>
       ) : null}
-      {order.payments.some((payment) => payment.status === "pending") ? (
-        <Alert tone="info" title="A payment is being checked">
-          Do not pay again.
-        </Alert>
-      ) : null}
-      {paymentDue && charge ? (
-        <PaymentInstructions
+      {owed > 0 ? (
+        <PaymentPanel
+          orderId={order.id}
           reference={reference}
-          methods={methods}
-          amounts={{
-            KES: formatKes(owedCents),
-            USDT: formatUsdt(
-              charge.credit_applied_kes_cents === 0
-                ? charge.price_usdt
-                : kesCentsToUsdt(owedCents, rateString(charge.kes_per_usdt)),
-            ),
-          }}
+          outstandingCents={owed}
+          creditCents={creditCents}
+          requests={requests}
+          pending={pending}
+          automatic={
+            pending?.provider === "binance_pay" && paymentConfig().mode === "automatic"
+          }
+          pastDeadline={overdue}
+          unresolvedMismatch={
+            payments[0]?.status === "mismatch" &&
+            creditCents === 0 &&
+            charge?.credit_applied_kes_cents === 0
+          }
         />
+      ) : null}
+      {payments.length > 0 ? (
+        <Card className="overflow-hidden">
+          <CardHeader title="Payments" />
+          <PaymentHistory payments={payments} />
+        </Card>
       ) : null}
 
       <Card>
@@ -233,7 +247,7 @@ export default async function BuyerOrderPage({
         <Card>
           <CardHeader
             title="Cancel this order"
-            description="You can cancel while no payment has been recorded."
+            description="You can cancel while no payment is being checked. Credit used on this order comes back to you."
           />
           <CardBody>
             <CancelOrder orderId={order.id} reference={reference} />

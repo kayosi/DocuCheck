@@ -57,9 +57,8 @@ export async function getBuyerOrder(buyerId: string, orderId: string) {
          requires_screenshot, evidence_note, cancelled_at, cancellation_reason,
          service_types ( name, required_report_kinds ),
          order_charges ( price_kes_cents, price_usdt, kes_per_usdt,
-           credit_applied_kes_cents, voided_at ),
-         payments ( id, status, provider_transaction_id, currency, expected_amount,
-           created_at )`,
+           credit_applied_kes_cents, settled_at, voided_at ),
+         payments ( status )`,
       )
       .eq("id", orderId)
       .eq("buyer_id", buyerId)

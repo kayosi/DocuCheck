@@ -37,7 +37,7 @@ export async function listPaymentMethods() {
     "list payment methods",
     await supabase
       .from("payment_methods")
-      .select("id, currency, name, receiver, instructions, created_at")
+      .select("id, currency, name, receiver, instructions, provider, created_at")
       .is("retired_at", null)
       .order("currency")
       .limit(10),

@@ -38,7 +38,8 @@ export const exchangeRateSchema = z.object({
     .refine((rate) => rate >= 1 && rate <= 100_000, RATE_MESSAGE),
 });
 
-export const paymentMethodSchema = z.object({
+export const paymentMethodSchema = z
+  .object({
   currency: z.enum(["KES", "USDT"], { error: "Choose a currency" }),
   name: z
     .string({ error: "Name this payment method" })
@@ -51,6 +52,26 @@ export const paymentMethodSchema = z.object({
     .min(3, "Enter where buyers send the money")
     .max(200, "Use 200 characters or fewer"),
   instructions: z.string().trim().max(1000, "Use 1000 characters or fewer").default(""),
-});
+  provider: z
+    .enum(["manual", "binance_pay"], { error: "Choose how payments are checked" })
+    .default("manual"),
+})
+  .superRefine((method, context) => {
+    if (method.provider !== "binance_pay") return;
+    if (method.currency !== "USDT") {
+      context.addIssue({
+        code: "custom",
+        path: ["provider"],
+        message: "Binance Pay checking is for USDT only",
+      });
+    }
+    if (!/^\d{4,20}$/.test(method.receiver)) {
+      context.addIssue({
+        code: "custom",
+        path: ["receiver"],
+        message: "For Binance Pay, enter your Binance ID (digits only)",
+      });
+    }
+  });
 
 export const retirePaymentMethodSchema = z.object({ methodId: uuidSchema });

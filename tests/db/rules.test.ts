@@ -84,7 +84,7 @@ describe("business rules enforced by the database", () => {
       async (txid) => {
         const orderId = await fx.order(buyer);
         await expect(fx.payment(orderId, buyer, { txid })).rejects.toThrow(
-          /provider_transaction_id_check/,
+          /transaction_id_check/,
         );
       },
     );

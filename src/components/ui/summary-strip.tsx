@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type SummaryItem = { label: string; value: ReactNode; hint?: string };
+export type SummaryItem = { label: string; value: ReactNode; hint?: ReactNode };
 
 /** A few current facts about the account, shown as one ruled strip. */
 export function SummaryStrip({ items }: { items: SummaryItem[] }) {

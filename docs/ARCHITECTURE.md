@@ -35,9 +35,9 @@ Workflows follow this pattern:
 Errors the functions raise with a `DC` code carry messages that are safe to show.
 
 The service-role client (`lib/supabase/admin.ts`) bypasses row level security.
-It is used to write account security audit entries, to reach private file storage
-and to record what the server found in an uploaded file. Each use first
-identifies the user and checks ownership.
+It is used to write account security audit entries, to reach private file
+storage, to record what the server found in an uploaded file and to check
+payments. A use made for a person first identifies them and checks ownership.
 
 ## Seller access
 
@@ -130,10 +130,33 @@ the buyer saw. `place_order` reads the amounts itself, refuses a price or rate
 that is no longer current, computes USDT in the database and stores a snapshot in
 `order_charges`. Submitting twice returns the same order.
 
+## Payments
+
+[Payments](PAYMENTS.md) describes the rules. In code:
+
+| Part | Role |
+| --- | --- |
+| `features/payments/providers/` | The provider boundary: only reports money received |
+| `features/payments/config.ts` | Reads the verification mode; falls back to manual |
+| `features/payments/verification.ts` | Fetches records and asks the database to compare them |
+| `app/api/jobs/payments` | Scheduler entry point, protected by `CRON_SECRET`, returns counts only |
+| Database functions | Compare, record the outcome, settle the order and post the ledger |
+
+A check never changes an order itself. It runs after a buyer submits or rechecks
+a payment, from the administrator's button and from the scheduler. It is safe to
+run at any time and from several servers: provider calls are throttled in the
+database, and each decision locks the order and then the payment.
+
+Screenshots go to the private `payment-evidence` bucket through the same signed
+upload, move and inspect steps as documents. Only the administrator can download
+one, with a 60-second link. The scanner reports them unscanned until one is
+connected, so open them with care.
+
 ## Before launch
 
 - Content Security Policy with script nonces (the current policy is partial).
 - A connected malware scanner, and clean-up of unused uploads.
+- The live Binance test in [Payments](PAYMENTS.md), and a monitored scheduler.
 - Multi-factor authentication for the administrator inside the app.
 - Database backups and a tested recovery procedure.
 - Terms of service, privacy policy and refund policy pages.

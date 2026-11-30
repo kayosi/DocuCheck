@@ -37,6 +37,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/audit/record", () => ({ recordAudit }));
+vi.mock("@/features/payments/verification.server", () => ({
+  runPaymentCheck: vi.fn(),
+}));
 vi.mock("@/features/auth/recovery", () => ({
   grantPasswordRecovery,
   hasPasswordRecovery: vi.fn(),
@@ -49,6 +52,8 @@ const catalog = await import("@/features/catalog/actions");
 const accounts = await import("@/features/auth/actions");
 const ordering = await import("@/features/orders/actions");
 const pricing = await import("@/features/pricing/actions");
+const payments = await import("@/features/payments/actions");
+const finance = await import("@/features/finance/actions");
 
 const ID = "3f0e8c9a-5b1d-4c7e-9a2f-1d6b4e8c0a11";
 type Role = "buyer" | "seller" | "admin";
@@ -137,6 +142,90 @@ const ACTIONS: [string, Role, Action, Record<string, string>][] = [
     { currency: "KES", name: "Fixture", receiver: "fixture-receiver" },
   ],
   ["remove payment method", "admin", pricing.retirePaymentMethodAction, { methodId: ID }],
+  [
+    "submit payment",
+    "buyer",
+    payments.submitPaymentAction,
+    { orderId: ID, requestId: ID, transactionId: "FIXTURE-TX-1" },
+  ],
+  ["withdraw payment", "buyer", payments.withdrawPaymentAction, { orderId: ID, paymentId: ID }],
+  ["apply credit", "buyer", payments.applyCreditAction, { orderId: ID, amountCents: "100" }],
+  [
+    "confirm payment from a record",
+    "admin",
+    finance.confirmFromRecordAction,
+    { paymentId: ID },
+  ],
+  [
+    "confirm payment by hand",
+    "admin",
+    finance.confirmPaymentAction,
+    {
+      paymentId: ID,
+      currency: "KES",
+      amount: "259",
+      receiverChoice: "expected",
+      expectedReceiver: "fixture-receiver",
+      paidAt: "2026-11-29T12:00",
+    },
+  ],
+  [
+    "reject payment",
+    "admin",
+    finance.rejectPaymentAction,
+    { paymentId: ID, reason: "Fixture reason" },
+  ],
+  [
+    "close mismatch",
+    "admin",
+    finance.dismissMismatchAction,
+    { paymentId: ID, note: "Fixture reason" },
+  ],
+  [
+    "credit a record",
+    "admin",
+    finance.creditRecordAction,
+    { recordId: ID, buyerId: ID, note: "Fixture reason" },
+  ],
+  [
+    "record a receipt",
+    "admin",
+    finance.recordReceiptAction,
+    {
+      buyerId: ID,
+      transactionId: "FIXTURE-TX-2",
+      currency: "KES",
+      amount: "100",
+      receiver: "fixture-receiver",
+      paidAt: "2026-11-29T12:00",
+      note: "Fixture reason",
+    },
+  ],
+  [
+    "adjust credit",
+    "admin",
+    finance.adjustCreditAction,
+    { buyerId: ID, requestId: ID, direction: "add", amount: "10", note: "Fixture reason" },
+  ],
+  [
+    "record cash refund",
+    "admin",
+    finance.recordCashRefundAction,
+    {
+      buyerId: ID,
+      requestId: ID,
+      amount: "10",
+      method: "mpesa",
+      reference: "FIXTURE-REF",
+      note: "Fixture reason",
+    },
+  ],
+  [
+    "cancel an order as administrator",
+    "admin",
+    finance.adminCancelOrderAction,
+    { orderId: ID, reason: "Fixture reason" },
+  ],
 ];
 
 beforeEach(() => {

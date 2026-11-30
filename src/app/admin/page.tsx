@@ -36,7 +36,15 @@ export default async function AdminOverviewPage() {
           { label: "Applications to review", value: applications },
           { label: "Rates to approve", value: rates },
           { label: "Orders waiting for a checker", value: waiting },
-          { label: "Payments to verify", value: payments },
+          {
+            label: "Payments to verify",
+            value: (
+              <Link href="/admin/payments" className="underline">
+                {payments}
+                <span className="sr-only"> payments to verify</span>
+              </Link>
+            ),
+          },
           { label: "Unresolved claims", value: claims },
           { label: "Failed notifications", value: failures },
         ]}

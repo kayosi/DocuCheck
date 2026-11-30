@@ -67,7 +67,18 @@ describe("database privileges and shared rules", () => {
         where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
           and has_table_privilege('service_role', c.oid, 'delete, truncate')`),
     ).toEqual([]);
-    for (const table of ["audit_logs", "credit_ledger", "seller_payouts", "order_status_history"]) {
+    for (const table of [
+      "audit_logs",
+      "credit_ledger",
+      "seller_payouts",
+      "order_status_history",
+      "ledger_journal",
+      "ledger_lines",
+      "provider_transactions",
+      "provider_transaction_uses",
+      "payment_requests",
+      "payment_reviews",
+    ]) {
       const [result] = await rows(
         `select has_table_privilege('service_role', 'public.${table}', 'update') as can_update`,
       );
@@ -84,12 +95,26 @@ describe("database privileges and shared rules", () => {
     ).toEqual(
       [
         "admin_account_contact",
+        "admin_adjust_credit",
+        "admin_cancel_order",
+        "admin_confirm_payment",
+        "admin_credit_notes",
+        "admin_credit_record",
+        "admin_dismiss_mismatch",
+        "admin_find_buyers",
+        "admin_ledger_check",
+        "admin_quote_record_credit",
+        "admin_record_cash_refund",
+        "admin_record_receipt",
+        "admin_reject_payment",
+        "apply_credit",
         "cancel_order",
         "create_check_type",
         "decide_seller_rate",
         "order_timeline",
         "place_order",
         "propose_seller_rate",
+        "register_evidence_upload",
         "register_upload",
         "reinstate_seller",
         "retire_buyer_price",
@@ -101,8 +126,10 @@ describe("database privileges and shared rules", () => {
         "set_exchange_rate",
         "set_payment_method",
         "set_seller_rate",
+        "submit_payment",
         "submit_seller_application",
         "suspend_seller",
+        "withdraw_payment",
         "withdraw_seller_application",
       ].map((proname) => ({ proname })),
     );

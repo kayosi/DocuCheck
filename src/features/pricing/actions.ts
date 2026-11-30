@@ -103,7 +103,7 @@ export async function setPaymentMethodAction(
     name: "pricing.set_payment_method",
     schema: paymentMethodSchema,
     formData,
-    handler: async ({ currency, name, receiver, instructions }) => {
+    handler: async ({ currency, name, receiver, instructions, provider }) => {
       await requireRole("admin");
       const supabase = await createSupabaseServerClient();
       unwrap(
@@ -113,6 +113,7 @@ export async function setPaymentMethodAction(
           p_name: name,
           p_receiver: receiver,
           p_instructions: instructions,
+          p_provider: provider,
         }),
       );
       return saved(`${currency} payment details saved. Buyers see them now.`);

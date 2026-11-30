@@ -19,6 +19,24 @@ type FormActionOptions<Schema extends z.ZodType> = {
   handler: (input: z.output<Schema>) => Promise<ActionState>;
 };
 
+/** What an action called directly from a component returns. */
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; message: string };
+
+/** The same error handling for actions that return data instead of form state. */
+export async function runDataAction<T>(
+  name: string,
+  run: () => Promise<T>,
+): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (error) {
+    unstable_rethrow(error);
+    const expected = error instanceof AppError && error.code !== "INTERNAL";
+    logger[expected ? "warn" : "error"](`Action failed: ${name}`, { error });
+    return { ok: false, message: publicMessageFor(error) };
+  }
+}
+
 /** Shared validation and error handling for form server actions. */
 export async function runFormAction<Schema extends z.ZodType>({
   name,

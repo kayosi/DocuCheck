@@ -347,17 +347,7 @@ describe("buyer ordering", () => {
     const buyer = await fx.buyer();
     const seller = await fx.seller();
     const order = await place(buyer, await verifiedUpload(buyer), { price, screenshot: true });
-    await db.asService((c) =>
-      c.query(
-        `insert into public.payments
-           (order_id, buyer_id, provider, provider_transaction_id, status, currency,
-            expected_amount, expected_receiver, received_currency, received_amount,
-            received_by, paid_at, verification_source, verified_at)
-         values ($1, $2, 'fixture', $3, 'verified', 'KES', 50, 'fixture-receiver',
-            'KES', 50, 'fixture-receiver', now(), 'provider_record', now())`,
-        [order, buyer, `TX-${randomUUID()}`],
-      ),
-    );
+    await fx.payment(order, buyer);
     await fx.release(order);
     await fx.book(order, seller);
     await fx.report(order, seller, "ai_report");

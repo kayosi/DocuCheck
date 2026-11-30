@@ -1,6 +1,6 @@
 # Assumptions and open items
 
-The **Document Checking Website Guide** was not available when Phases 1 to 3
+The **Document Checking Website Guide** was not available when Phases 1 to 4
 were built. They follow the project instructions. Check these choices against the
 guide.
 
@@ -27,25 +27,35 @@ guide.
 | Orders | One document per order. A new order is **Awaiting payment**. |
 | Opening orders | Needs a priced check type, an exchange rate and a payment method. |
 | Price changes | A buyer must confirm again if the price or rate changed after the page loaded. Placed orders keep their amounts. |
-| Buyer cancellation | Only while awaiting payment with no pending or verified payment and no credit spent. After release, only the system or administrator may cancel. |
-| Deadline passed, unpaid | The page tells the buyer not to pay. Automatic cancellation is not built yet. |
+| Buyer cancellation | Only while awaiting payment with no pending or verified payment. Credit applied to the order comes back. After release, only the administrator may cancel. |
+| Deadline passed, unpaid | The page tells the buyer not to pay, but still accepts the ID of a payment already made. Confirming it cancels the order and credits the buyer. Automatic cancellation is not built yet. |
 | Extra evidence | A buyer may require a screenshot and add up to 500 characters of instructions, which the assigned checker can read. It does not change the price. |
 | Evidence files from buyers | Buyers cannot attach supporting files to an order. "Screenshot or supporting-evidence requirements" is read as what the checker must provide. |
 | Upload limits | 20 uploads an hour; an upload must become an order within two hours. At most 10 unpaid orders at a time. |
 | Rejected files | Wrong or damaged type, password protected PDF or Word file, Word macros. |
 | Unscanned files | Accepted and downloadable by their owner; never shown to checkers. |
 | Check type changes | Their code and required uploads cannot change; retire one and add another. |
+| One payment per order | One pending payment at a time, for the whole amount still owed. Credit may cover part. |
+| Payment time | Valid from 5 minutes before the order was placed. Earlier money can only become credit. |
+| Changed payment details | Buyers may still report a payment sent to details that were later replaced. |
+| Credit value of money | The rate quoted on the order the ID was submitted for, otherwise today's, rounded down. |
+| Late cancellation and adjustments | The administrator can cancel any open order, including a delivered one, with full credit. Adjustments are limited to KES 100,000 each. |
+| Sales and margin | A sale counts when the checker's earning is recorded. Provider fees and the USDT rounding surplus are not shown in KES. |
+| Cash refunds | Taken only from website credit, after the money has been sent. |
 
 ## How this was verified
 
-- Migrations applied with Supabase CLI 3.4.0, as an upgrade of a Phase 2 database
+- Migrations applied with Supabase CLI 3.4.0, as an upgrade of a Phase 3 database
   holding data, and by the test suite, on local PostgreSQL 16 with a stand-in for
   Supabase's own objects.
-- Account, seller, pricing, upload and order workflows were exercised in a browser
-  at phone, tablet and desktop widths against a temporary stand-in for the
-  Supabase APIs, including file storage.
+- Account, seller, pricing, upload, order and payment workflows were exercised in
+  a browser at phone, tablet and desktop widths against a temporary stand-in for
+  the Supabase and Binance APIs, including file storage.
 - The signed upload and move behaviour was checked against the published source of
   the Supabase storage server.
+- **Binance has not been tested at all against the live service.** The adapter
+  follows the documentation and official connector. See
+  [Payments](PAYMENTS.md#test-binance-on-your-own-account).
 - **Not verified against a real Supabase project:** authentication emails, SMS
   codes, session revocation, the REST and function APIs, file upload, move and
   signed download (including cross-origin upload from the browser), and applying
@@ -55,10 +65,12 @@ guide.
 
 ## Not built yet
 
-Recording and confirming payments, spending credit, pay later, work pool, booking,
-delivery, report downloads, chat, claims, payouts, notifications, automatic
-cancellation and suspension, seller performance figures, background jobs
-(including upload clean-up), a malware scanner, legal pages and backups. The
-administrator cannot yet open or download an order's document. Email address
-changes and account deletion are not offered. No payment, scanning, Telegram or
-email integration exists beyond Supabase Auth.
+Pay later (approval, limits in the interface, due times, reminders), work pool,
+booking, delivery, report downloads, chat, claims, recording payouts,
+notifications, automatic cancellation and suspension, seller performance figures,
+background jobs other than the payment check (including upload clean-up), a
+malware scanner, legal pages and backups. Nothing tells you when a payment needs
+attention: check **Payments**. The administrator cannot yet open or download an
+order's document. Email address changes and account deletion are not offered.
+Apart from Supabase and the untested Binance adapter, no payment, scanning,
+Telegram or email integration exists.

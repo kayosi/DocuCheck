@@ -115,6 +115,18 @@ export function PaymentMethodForm() {
         defaultValue={values?.receiver}
         errors={state.fieldErrors?.receiver}
       />
+      <SelectField
+        key={`provider-${values?.provider ?? ""}`}
+        label="How payments to it are checked"
+        name="provider"
+        required
+        defaultValue={values?.provider ?? "manual"}
+        errors={state.fieldErrors?.provider}
+        hint="Choose Binance Pay only for USDT sent to your numeric Binance ID. See the Payments page for the checking mode."
+      >
+        <option value="manual">By me, from my own account</option>
+        <option value="binance_pay">Binance Pay history</option>
+      </SelectField>
       <TextAreaField
         label="Instructions (optional)"
         name="instructions"

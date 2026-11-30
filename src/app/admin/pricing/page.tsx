@@ -155,6 +155,13 @@ export default async function AdminPricingPage({ searchParams }: PageProps<"/adm
                 items={[
                   { label: "Send money to", value: method.receiver },
                   { label: "Instructions", value: method.instructions || "None" },
+                  {
+                    label: "Payments checked",
+                    value:
+                      method.provider === "binance_pay"
+                        ? "Against Binance Pay records"
+                        : "By you, from your own account",
+                  },
                 ]}
               />
             </section>

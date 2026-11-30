@@ -25,7 +25,8 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, empty }: DataTa
 
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
+      {/* "relative" keeps screen-reader-only text inside the scrolling area. */}
+      <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>

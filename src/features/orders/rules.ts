@@ -27,13 +27,21 @@ export function canBuyerCancel(order: Pick<PaymentState, "status" | "payments">)
 export const isPastDeadline = (deadline: string, now = Date.now()) =>
   new Date(deadline).getTime() <= now;
 
-/** Whether the buyer should be asked to send money now. */
-export function isPaymentDue(order: PaymentState, now = Date.now()): boolean {
-  return (
-    order.status === "awaiting_payment" &&
-    !hasLivePayment(order) &&
-    !isPastDeadline(order.buyer_deadline_at, now)
-  );
+/** What an order still owes, in KES cents. Nothing once settled or cancelled. */
+export function owedCents(order: {
+  status: OrderStatus;
+  order_charges: {
+    price_kes_cents: number;
+    credit_applied_kes_cents: number;
+    settled_at: string | null;
+    voided_at: string | null;
+  } | null;
+}): number {
+  const charge = order.order_charges;
+  if (!charge || order.status === "cancelled" || charge.settled_at || charge.voided_at) {
+    return 0;
+  }
+  return charge.price_kes_cents - charge.credit_applied_kes_cents;
 }
 
 export const ORDER_VIEWS = { all: "All", open: "Open", past: "Past" } as const;

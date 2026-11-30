@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable } from "@/components/ui/table";
@@ -22,7 +24,15 @@ export function AdminOrdersTable({ orders }: { orders: Row[] }) {
         />
       }
       columns={[
-        { header: "Order", nowrap: true, cell: (order) => orderReference(order.order_number) },
+        {
+          header: "Order",
+          nowrap: true,
+          cell: (order) => (
+            <Link href={`/admin/orders/${order.id}`} className="font-semibold underline">
+              {orderReference(order.order_number)}
+            </Link>
+          ),
+        },
         { header: "Check", cell: (order) => order.service_types?.name ?? "Unavailable" },
         { header: "Status", cell: (order) => <StatusBadge status={ORDER_STATUS[order.status]} /> },
         { header: "Buyer", cell: (order) => order.buyer?.full_name || "Unnamed" },
