@@ -86,23 +86,6 @@ export async function countOpenBuyerOrders(buyerId: string) {
   );
 }
 
-export async function listSellerJobs(sellerId: string, limit = LIST_LIMIT) {
-  const supabase = await createSupabaseServerClient();
-  // Only fields a checker needs: no buyer details and no buyer price.
-  return unwrap(
-    "list seller jobs",
-    await supabase
-      .from("orders")
-      .select(
-        `id, order_number, status, upload_due_at, delivered_at,
-         service_types ( name )`,
-      )
-      .eq("assigned_seller_id", sellerId)
-      .order("upload_due_at", { ascending: false })
-      .limit(limit),
-  );
-}
-
 export async function countActiveSellerJobs(sellerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrapCount(

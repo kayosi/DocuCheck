@@ -3,14 +3,15 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 4 (payments and financial control).** Accounts, seller
-onboarding, pricing, ordering, payment submission and confirmation, website
-credit, cash-refund records and a financial ledger are in place. Booking,
-delivery, pay later, payouts, claims and notifications are not built yet.
+**Status: Phase 5 (work pool and order assignment).** Accounts, seller
+onboarding, pricing, ordering, payments and the ledger, the checkers' work pool,
+booking, upload-time recovery and order monitoring are in place. Report upload and
+delivery, pay later, payouts, claims, chat and email or Telegram messages are not
+built yet.
 
-> **Do not take real money from customers yet.** A confirmed payment releases an
-> order, but checkers cannot book or deliver it, and no job cancels orders at
-> their deadline. The Binance integration has **not been tested against the live
+> **Do not take real money from customers yet.** Checkers can book a released
+> order but cannot deliver it, so booking starts paused. No malware scanner is
+> connected. The Binance integration has **not been tested against the live
 > API**: keep it on `manual` until you complete the test in
 > [Payments](docs/PAYMENTS.md).
 
@@ -152,7 +153,8 @@ global upload limit must be at least 25 MB. The server then reads each file once
 to inspect it; allow server functions enough memory and time for that.
 
 No malware scanner is connected. Every document stays **Waiting for security
-scan**, which keeps it from checkers. See
+scan**, which keeps it from checkers, until you
+[record your own scan](docs/BOOKING.md#scanning-documents-by-hand). See also
 [Architecture](docs/ARCHITECTURE.md#malware-scanning).
 
 ### 8. Confirm payments
@@ -162,11 +164,26 @@ shows the ledger, buyer credit and cash refunds. To check Binance Pay payments
 automatically, and to schedule the checks, follow
 [Payments](docs/PAYMENTS.md).
 
+### 9. Open booking (testing only for now)
+
+1. Set `CRON_SECRET` and have a scheduler call `/api/jobs/deadlines` about once a
+   minute.
+2. Under **Orders**, open each paid order, scan its document yourself and record
+   the result.
+3. Choose **Open booking**.
+
+Read [Work pool, booking and deadlines](docs/BOOKING.md) first: until report
+upload is built, every booked job ends as a missed upload time.
+
 ### Updating an existing installation
 
-Run `npx supabase@3.4.0 db push` before deploying new application code. After the
-Phase 4 migrations, existing payment methods are checked by hand until you save
-them again with another choice.
+Run `npx supabase@3.4.0 db push` before deploying new application code. Booking
+is paused after the Phase 5 migrations. Documents of orders already placed still
+need a scan result. Orders whose deadline has already passed are cancelled with
+credit the first time the deadline job (or a work page) runs.
+
+After the Phase 4 migrations, existing payment methods are checked by hand until
+you save them again with another choice.
 
 ### Database tests
 
@@ -193,9 +210,9 @@ over HTTPS: session cookies are marked secure in production.
 src/
   app/              Routes: public pages, auth, buyer/, seller/, admin/
   components/       Design system (ui/), layout and navigation, form helpers
-  features/         One folder per area: auth, account, orders, payments,
-                    finance, documents, pricing, sellers, catalog, earnings,
-                    claims, notifications, audit
+  features/         One folder per area: auth, account, orders, booking,
+                    payments, finance, documents, pricing, sellers, catalog,
+                    earnings, claims, notifications, audit
   lib/              Environment, Supabase clients, validation, errors, logging
   proxy.ts          Session refresh and signed-out redirects
 supabase/
@@ -211,4 +228,5 @@ docs/               Architecture, database and open assumptions
 - [Architecture and security](docs/ARCHITECTURE.md)
 - [Database](docs/DATABASE.md)
 - [Payments and the ledger](docs/PAYMENTS.md)
+- [Work pool, booking and deadlines](docs/BOOKING.md)
 - [Assumptions and open items](docs/ASSUMPTIONS.md)

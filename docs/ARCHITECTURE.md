@@ -46,8 +46,10 @@ payments. A use made for a person first identifies them and checks ownership.
 | Role | Applicants stay buyers until approved, so every `/seller` page redirects them. |
 | `requireActiveChecker` | Jobs and rates also need an approved, unsuspended record. |
 | Server actions | Check the role before calling the database. |
+| Work pool | Served by a database function that returns no buyer, price or file. |
 | Database functions | Check the caller again, under a row lock. |
-| Row level security | A suspended checker cannot read documents or reports. |
+| Row level security | Checkers cannot read document rows; a suspended checker cannot read reports. |
+| `seller_job_documents` | Files only for a held job, on time, scanned, with the account active. |
 
 A suspended checker keeps the overview, earnings and account pages. Suspension and
 booking lock the same row, so a booking cannot slip past a suspension.
@@ -79,7 +81,8 @@ booking lock the same row, so a booking cannot slip past a suspension.
 ## Files
 
 Buckets are private and have no browser policies. There are no public file URLs.
-Row level security on `documents` and `reports` controls who can see file records.
+Row level security on `documents` and `reports` controls who can see file records;
+checkers reach documents only through `seller_job_documents`.
 
 ### Upload
 
@@ -108,10 +111,17 @@ scanning.
 document on every request, then redirects to a signed URL that lasts 60 seconds.
 Infected files are refused. Anyone holding that URL can use it until it expires.
 
+`/seller/jobs/<order>/documents/<document>` serves only what
+`seller_job_documents` returns and names the file after the order.
+`/admin/orders/<order>/documents/<document>` lets the administrator fetch a file
+to scan it. All three share `features/documents/download.ts`.
+
 ### Malware scanning
 
 `features/documents/scanner.ts` is the boundary. The built-in scanner reports
-every file as `pending`. Only `clean` documents can be read by checkers. To
+every file as `pending`. Only `clean` documents can be booked and downloaded by
+checkers. Meanwhile the administrator can record the result of their own scan
+([how](BOOKING.md#scanning-documents-by-hand)). To
 connect a scanner, implement `MalwareScanner` and return it from
 `getMalwareScanner()`. A scanner that answers later records results with the
 `record_document_scan` function; a scanner error records `failed`, which can be
@@ -152,11 +162,28 @@ upload, move and inspect steps as documents. Only the administrator can download
 one, with a 60-second link. The scanner reports them unscanned until one is
 connected, so open them with care.
 
+## Booking and deadlines
+
+[Work pool, booking and deadlines](BOOKING.md) describes the rules. In code:
+
+| Part | Role |
+| --- | --- |
+| `features/booking/rules.ts` | Display copies of the database's limits and labels |
+| `features/booking/deadlines.server.ts` | Finds due orders and processes each in its own transaction |
+| `app/api/jobs/deadlines` | Scheduler entry point, protected by `CRON_SECRET`, returns counts only |
+| `lib/cron.ts` | Secret check shared by scheduled jobs |
+| `components/ui/auto-refresh.tsx` | Reloads shared lists; pauses while hidden or a dialog is open |
+| Database functions | Decide eligibility, assign, release, suspend, cancel and notify |
+
+Countdowns are for display. Every rule is judged by the database clock.
+
 ## Before launch
 
 - Content Security Policy with script nonces (the current policy is partial).
+- Report upload and delivery.
 - A connected malware scanner, and clean-up of unused uploads.
-- The live Binance test in [Payments](PAYMENTS.md), and a monitored scheduler.
+- The live Binance test in [Payments](PAYMENTS.md), and monitored schedulers.
+- Email and Telegram delivery of notifications.
 - Multi-factor authentication for the administrator inside the app.
 - Database backups and a tested recovery procedure.
 - Terms of service, privacy policy and refund policy pages.

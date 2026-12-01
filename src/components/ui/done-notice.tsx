@@ -29,6 +29,11 @@ const MESSAGES: Record<string, string> = {
   "credit-adjusted": "Credit adjusted.",
   "refund-recorded": "Cash refund recorded and removed from the buyer's credit.",
   "order-cancelled": "Order cancelled. Anything paid is now the buyer's credit.",
+  booked: "Job booked. Upload the reports before the time below.",
+  released: "Checker released. The order is back in the pool.",
+  "scan-clean": "Scan recorded. The file can now be booked.",
+  "scan-infected":
+    "Recorded as unsafe. No checker will receive this file. Cancel the order to return the buyer's money.",
 };
 
 export function DoneNotice({ done }: { done: string | string[] | undefined }) {

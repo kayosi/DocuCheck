@@ -11,7 +11,16 @@ import { listSellerDecisions } from "@/features/audit/queries";
 import { textLinkStyles } from "@/features/auth/components/auth-card";
 import { requireRole } from "@/features/auth/session";
 import { listCheckTypes } from "@/features/catalog/queries";
+import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import {
+  ASSIGNMENT_LIMIT,
+  countMissedDeadlines,
+  listSellerAssignments,
+} from "@/features/booking/queries";
+import { JOB_STATE, jobState } from "@/features/booking/rules";
 import { countActiveSellerJobs } from "@/features/orders/queries";
+import { orderReference } from "@/features/orders/status";
+import { DataTable } from "@/components/ui/table";
 import {
   RateDecisionForm,
   SetRateForm,
@@ -41,10 +50,11 @@ export default async function AdminSellerPage({
   await requireRole("admin");
   const id = uuidSchema.safeParse((await params).sellerId);
   if (!id.success) notFound();
+  await runDeadlineSweep();
   const seller = await getSellerDetail(id.data);
   if (!seller) notFound();
 
-  const [contact, application, rates, checkTypes, activeJobs, decisions, { done }] =
+  const [contact, application, rates, checkTypes, activeJobs, decisions, jobs, missed, { done }] =
     await Promise.all([
       getAccountContact(seller.user_id),
       getLatestApplication(seller.user_id),
@@ -52,6 +62,8 @@ export default async function AdminSellerPage({
       listCheckTypes({ activeOnly: true }),
       countActiveSellerJobs(seller.user_id),
       listSellerDecisions(seller.user_id),
+      listSellerAssignments(seller.user_id),
+      countMissedDeadlines(seller.user_id),
       searchParams,
     ]);
   const suspended = seller.status === "suspended";
@@ -94,6 +106,7 @@ export default async function AdminSellerPage({
                   : "Not set",
               },
               { label: "Active jobs", value: activeJobs },
+              { label: "Missed deadlines", value: missed },
               ...(suspended
                 ? [
                     {
@@ -121,6 +134,56 @@ export default async function AdminSellerPage({
             ]}
           />
         </CardBody>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <CardHeader title="Jobs" description={`The ${ASSIGNMENT_LIMIT} most recent.`} />
+        <DataTable
+          caption="Jobs"
+          rows={jobs}
+          rowKey={(job) => job.id}
+          empty={<EmptyState title="No jobs yet" description="Bookings appear here." />}
+          columns={[
+            {
+              header: "Order",
+              nowrap: true,
+              cell: (job) =>
+                job.orders ? (
+                  <Link href={`/admin/orders/${job.order_id}`} className={textLinkStyles}>
+                    {orderReference(job.orders.order_number)}
+                  </Link>
+                ) : (
+                  "Unavailable"
+                ),
+            },
+            {
+              header: "Outcome",
+              cell: (job) => (
+                <StatusBadge
+                  status={
+                    JOB_STATE[
+                      jobState({
+                        release_reason: job.release_reason,
+                        order_status: job.orders?.status ?? null,
+                        upload_due_at: job.upload_due_at,
+                      })
+                    ]
+                  }
+                />
+              ),
+            },
+            {
+              header: "Booked (EAT)",
+              nowrap: true,
+              cell: (job) => formatDateTime(job.assigned_at),
+            },
+            {
+              header: "Upload due (EAT)",
+              nowrap: true,
+              cell: (job) => formatDateTime(job.upload_due_at),
+            },
+          ]}
+        />
       </Card>
 
       <Card>
@@ -171,7 +234,7 @@ export default async function AdminSellerPage({
             suspended
               ? "Restores access to checker features."
               : activeJobs > 0
-                ? `This checker has ${activeJobs} active job(s). Suspension closes their documents; those orders stay assigned until the order workflow releases them.`
+                ? `This checker has ${activeJobs} active job(s). Suspension closes their documents and returns those orders to the pool.`
                 : "Blocks booking, documents and rate changes until reinstated."
           }
         />

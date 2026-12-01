@@ -1,12 +1,21 @@
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Countdown } from "@/components/ui/countdown";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
+import { ReleaseChecker, ScanResultForm } from "@/features/booking/components/admin-forms";
+import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import { listOrderAssignments, listOrderDocuments } from "@/features/booking/queries";
+import { RELEASE_REASON_LABELS } from "@/features/booking/rules";
+import { formatBytes } from "@/features/documents/rules";
+import { SCAN_STATUS } from "@/features/documents/status";
 import { AdminCancelOrder } from "@/features/finance/components/admin-buttons";
 import { getAdminOrder } from "@/features/finance/queries";
 import { owedCents } from "@/features/orders/rules";
@@ -35,9 +44,14 @@ export default async function AdminOrderPage({
   await requireRole("admin");
   const { orderId } = await params;
   if (!uuidSchema.safeParse(orderId).success) notFound();
-  const order = await getAdminOrder(orderId);
+  await runDeadlineSweep();
+  const [order, assignments, documents, { done }] = await Promise.all([
+    getAdminOrder(orderId),
+    listOrderAssignments(orderId),
+    listOrderDocuments(orderId),
+    searchParams,
+  ]);
   if (!order) notFound();
-  const { done } = await searchParams;
 
   const reference = orderReference(order.order_number);
   const charge = order.order_charges;
@@ -87,6 +101,106 @@ export default async function AdminOrderPage({
             ]}
           />
         </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Document"
+          description="Files come from buyers. Scan a file before opening it."
+        />
+        {documents.length === 0 ? (
+          <CardBody>
+            <p>No file is stored for this order.</p>
+          </CardBody>
+        ) : (
+          <ul className="divide-y divide-line">
+            {documents.map((document) => (
+              <li key={document.id} className="space-y-4 px-4 py-4 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold break-all">{document.original_filename}</p>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {formatBytes(document.size_bytes)}, uploaded{" "}
+                      {formatDateTime(document.created_at)}
+                    </p>
+                    <p className="mt-2">
+                      <StatusBadge status={SCAN_STATUS[document.scan_status]} />
+                    </p>
+                  </div>
+                  {document.scan_status !== "infected" ? (
+                    <a
+                      href={`/admin/orders/${order.id}/documents/${document.id}`}
+                      className={buttonStyles({ variant: "secondary" })}
+                    >
+                      <Download aria-hidden className="size-4" />
+                      Download
+                    </a>
+                  ) : null}
+                </div>
+                {open &&
+                (document.scan_status === "pending" || document.scan_status === "failed") ? (
+                  <>
+                    <p className="max-w-2xl text-sm">
+                      No malware scanner is connected, so no checker can receive this file yet.
+                      Download it, scan it with your own up-to-date scanner and record what the
+                      scanner reported.
+                    </p>
+                    <ScanResultForm orderId={order.id} documentId={document.id} />
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader title="Checkers" />
+        {assignments.length === 0 ? (
+          <CardBody>
+            <p>Nobody has booked this order.</p>
+          </CardBody>
+        ) : (
+          <ul className="divide-y divide-line">
+            {assignments.map((assignment) => {
+              const working = !assignment.released_at && order.status === "assigned";
+              return (
+                <li key={assignment.id} className="space-y-1 px-4 py-4 sm:px-6">
+                  <p className="flex flex-wrap justify-between gap-x-4">
+                    <Link
+                      href={`/admin/sellers/${assignment.seller_id}`}
+                      className="font-semibold underline"
+                    >
+                      {assignment.seller?.full_name || "Unnamed"}
+                    </Link>
+                    <span className="font-semibold">
+                      {assignment.release_reason ? (
+                        RELEASE_REASON_LABELS[assignment.release_reason]
+                      ) : working ? (
+                        <Countdown until={assignment.upload_due_at} refreshOnEnd />
+                      ) : (
+                        ORDER_STATUS[order.status].label
+                      )}
+                    </span>
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    Booked {formatDateTime(assignment.assigned_at)}, upload due{" "}
+                    {formatDateTime(assignment.upload_due_at)}
+                    {assignment.released_at
+                      ? `, taken back ${formatDateTime(assignment.released_at)}`
+                      : ""}
+                    . Agreed rate {formatKes(assignment.agreed_rate_kes_cents)}.
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {order.status === "assigned" ? (
+          <CardBody className="border-t border-line">
+            <ReleaseChecker orderId={order.id} reference={reference} />
+          </CardBody>
+        ) : null}
       </Card>
 
       <Card>

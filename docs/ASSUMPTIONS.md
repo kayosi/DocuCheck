@@ -1,6 +1,6 @@
 # Assumptions and open items
 
-The **Document Checking Website Guide** was not available when Phases 1 to 4
+The **Document Checking Website Guide** was not available when Phases 1 to 5
 were built. They follow the project instructions. Check these choices against the
 guide.
 
@@ -21,19 +21,19 @@ guide.
 | Applications | The applicant states experience, tools, phone, optional Telegram username, delivery time and rates. To change a pending application, withdraw and send a new one. |
 | Application decisions | Rejection needs a reason, shown to the applicant. They may apply again, up to three times a day. |
 | Rates | Approved one by one after the application. A proposed change leaves the approved rate in place until decided. The administrator can set a rate directly. |
-| Suspension | Reason required and shown to the checker. Reinstatement needs a recorded reason. Assigned orders stay assigned until the order workflow releases them. |
+| Suspension | Reason required and shown to the checker. Reinstatement needs a recorded reason. Open jobs are taken back at once; late ones count as missed. |
 | Phone sign-in | Off until an SMS provider is configured. |
 | Deadline | The buyer picks a priced delivery time; the clock starts when the order is placed, not when it is paid. Options run from 30 minutes to 7 days. |
 | Orders | One document per order. A new order is **Awaiting payment**. |
 | Opening orders | Needs a priced check type, an exchange rate and a payment method. |
 | Price changes | A buyer must confirm again if the price or rate changed after the page loaded. Placed orders keep their amounts. |
 | Buyer cancellation | Only while awaiting payment with no pending or verified payment. Credit applied to the order comes back. After release, only the administrator may cancel. |
-| Deadline passed, unpaid | The page tells the buyer not to pay, but still accepts the ID of a payment already made. Confirming it cancels the order and credits the buyer. Automatic cancellation is not built yet. |
+| Deadline passed, unpaid | The page tells the buyer not to pay, but still accepts the ID of a payment already made. Confirming it cancels the order and credits the buyer. Unpaid orders are not cancelled automatically. |
 | Extra evidence | A buyer may require a screenshot and add up to 500 characters of instructions, which the assigned checker can read. It does not change the price. |
 | Evidence files from buyers | Buyers cannot attach supporting files to an order. "Screenshot or supporting-evidence requirements" is read as what the checker must provide. |
 | Upload limits | 20 uploads an hour; an upload must become an order within two hours. At most 10 unpaid orders at a time. |
 | Rejected files | Wrong or damaged type, password protected PDF or Word file, Word macros. |
-| Unscanned files | Accepted and downloadable by their owner; never shown to checkers. |
+| Unscanned files | Accepted and downloadable by their owner; never shown to checkers until recorded as clean. |
 | Check type changes | Their code and required uploads cannot change; retire one and add another. |
 | One payment per order | One pending payment at a time, for the whole amount still owed. Credit may cover part. |
 | Payment time | Valid from 5 minutes before the order was placed. Earlier money can only become credit. |
@@ -42,15 +42,31 @@ guide.
 | Late cancellation and adjustments | The administrator can cancel any open order, including a delivered one, with full credit. Adjustments are limited to KES 100,000 each. |
 | Sales and margin | A sale counts when the checker's earning is recorded. Provider fees and the USDT rounding surplus are not shown in KES. |
 | Cash refunds | Taken only from website credit, after the money has been sent. |
+| Booking switch | Booking starts paused; the administrator opens and pauses it. |
+| Acceptable delivery time | At least 5 minutes, ending at least 5 minutes before the buyer's deadline. Chosen at each booking; the checker's usual time is preselected and must be set. |
+| Active jobs | An order counts from booking until it is delivered or taken back. |
+| Taken-back orders | Never offered to the same checker again, whatever the reason. |
+| Rate at booking | The approved rate the checker saw; if it changed, they must confirm again. Later changes do not affect the job. |
+| Missed deadline | Passing the checker's own upload time, even with buyer time left. No grace period, and checkers cannot withdraw. |
+| "In one day" | Kenyan calendar day of the missed upload time. The count does not reset on reinstatement. |
+| Administrator release | Not counted as a miss; refused once the upload time has passed. |
+| Pending payment at the deadline | The order waits for the administrator's decision before it is cancelled. |
+| Who learns what | Buyers are not told who the checker is; checkers are not told who the buyer is. |
+| Checker access to a finished job | Kept while delivered, ending when the order is completed. |
+| Manual scans | The administrator may record a result while no scanner is connected. It is final. |
+| Notifications | In-app only. |
 
 ## How this was verified
 
-- Migrations applied with Supabase CLI 3.4.0, as an upgrade of a Phase 3 database
-  holding data, and by the test suite, on local PostgreSQL 16 with a stand-in for
-  Supabase's own objects.
-- Account, seller, pricing, upload, order and payment workflows were exercised in
-  a browser at phone, tablet and desktop widths against a temporary stand-in for
-  the Supabase and Binance APIs, including file storage.
+- Migrations applied with Supabase CLI 3.4.0, as upgrades of Phase 3 and Phase 4
+  databases holding data, and by the test suite, on local PostgreSQL 16 with a
+  stand-in for Supabase's own objects.
+- Account, seller, pricing, upload, order, payment and booking workflows were
+  exercised in a browser at phone, tablet and desktop widths against a temporary
+  stand-in for the Supabase and Binance APIs, including file storage. Time
+  passing was simulated by rewriting timestamps in the test database.
+- Simultaneous bookings, and booking against suspension, pausing, cancellation
+  and the deadline job, are tested with concurrent database connections.
 - The signed upload and move behaviour was checked against the published source of
   the Supabase storage server.
 - **Binance has not been tested at all against the live service.** The adapter
@@ -65,12 +81,12 @@ guide.
 
 ## Not built yet
 
-Pay later (approval, limits in the interface, due times, reminders), work pool,
-booking, delivery, report downloads, chat, claims, recording payouts,
-notifications, automatic cancellation and suspension, seller performance figures,
-background jobs other than the payment check (including upload clean-up), a
-malware scanner, legal pages and backups. Nothing tells you when a payment needs
-attention: check **Payments**. The administrator cannot yet open or download an
-order's document. Email address changes and account deletion are not offered.
-Apart from Supabase and the untested Binance adapter, no payment, scanning,
-Telegram or email integration exists.
+Report upload, delivery and report downloads; pay later (approval, limits in the
+interface, due times, reminders); chat; claims; recording payouts; completing
+orders; email and Telegram messages; cancelling unpaid orders; seller performance
+figures beyond the missed-deadline count; upload clean-up; a malware scanner;
+legal pages and backups. The booking and payment jobs need an outside scheduler.
+Nothing outside the app tells you when something needs attention: check
+**Orders**, **Payments** and **Notifications**. Email address changes and account
+deletion are not offered. Apart from Supabase and the untested Binance adapter, no
+payment, scanning, Telegram or email integration exists.

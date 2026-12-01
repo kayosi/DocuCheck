@@ -36,7 +36,7 @@ export function sellerPermissions({
         ? "Blocked while suspended."
         : missing.length > 0
           ? `You still need ${missing.join(" and ")}.`
-          : "You meet the requirements. The work pool is not open yet.",
+          : "You meet the requirements. Book from Open files.",
     },
     {
       label: "View your earnings and payouts",

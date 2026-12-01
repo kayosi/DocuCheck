@@ -427,6 +427,25 @@ export type Database = {
           },
         ]
       }
+      job_heartbeats: {
+        Row: {
+          failures: number
+          job: string
+          ran_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          failures?: number
+          job: string
+          ran_at?: string
+        }
+        Update: {
+          failures?: number
+          job?: string
+          ran_at?: string
+        }
+        Relationships: []
+      }
       ledger_journal: {
         Row: {
           actor_id: string | null
@@ -531,6 +550,36 @@ export type Database = {
             columns: ["journal_id"]
             isOneToOne: false
             referencedRelation: "ledger_journal"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_settings: {
+        Row: {
+          booking_open: boolean
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_open?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          booking_open?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2108,6 +2157,23 @@ export type Database = {
           passed: boolean
         }[]
       }
+      admin_order_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_deadline_at: string
+          buyer_name: string
+          document_scan: string
+          free_checkers: number
+          order_id: string
+          order_number: number
+          payment_pending: boolean
+          seller_id: string
+          seller_name: string
+          service_name: string
+          status: Database["public"]["Enums"]["order_status"]
+          upload_due_at: string
+        }[]
+      }
       admin_quote_record_credit: {
         Args: { p_buyer_id: string; p_record_id: string }
         Returns: number
@@ -2121,6 +2187,10 @@ export type Database = {
           p_note: string
           p_request_id: string
         }
+        Returns: undefined
+      }
+      admin_record_document_scan: {
+        Args: { p_clean: boolean; p_document_id: string; p_note: string }
         Returns: undefined
       }
       admin_record_receipt: {
@@ -2139,8 +2209,21 @@ export type Database = {
         Args: { p_payment_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_release_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_set_booking: { Args: { p_open: boolean }; Returns: undefined }
       apply_credit: {
         Args: { p_amount_kes_cents: number; p_order_id: string }
+        Returns: string
+      }
+      book_order: {
+        Args: {
+          p_delivery_minutes: number
+          p_order_id: string
+          p_rate_id: string
+        }
         Returns: string
       }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -2161,6 +2244,7 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_rate_id: string }
         Returns: string
       }
+      due_deadlines: { Args: { p_limit?: number }; Returns: string[] }
       finish_provider_sync: {
         Args: {
           p_error?: string
@@ -2187,6 +2271,7 @@ export type Database = {
         }
         Returns: string
       }
+      process_order_deadline: { Args: { p_order_id: string }; Returns: string }
       propose_seller_rate: {
         Args: { p_rate_kes_cents: number; p_service_type_id: string }
         Returns: string
@@ -2206,6 +2291,10 @@ export type Database = {
           p_storage_path?: string
           p_upload_id: string
         }
+        Returns: undefined
+      }
+      record_job_run: {
+        Args: { p_failures: number; p_job: string }
         Returns: undefined
       }
       record_provider_transaction: {
@@ -2257,6 +2346,59 @@ export type Database = {
       review_seller_application: {
         Args: { p_application_id: string; p_approve: boolean; p_note: string }
         Returns: string
+      }
+      seller_booking_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_jobs: number
+          blocker: string
+          delivery_minutes: number
+          missed_today: number
+        }[]
+      }
+      seller_job_documents: {
+        Args: { p_order_id: string }
+        Returns: {
+          document_id: string
+          mime_type: string
+          order_number: number
+          size_bytes: number
+          storage_path: string
+        }[]
+      }
+      seller_jobs: {
+        Args: { p_order_id?: string }
+        Returns: {
+          assigned_at: string
+          assignment_id: string
+          buyer_deadline_at: string
+          delivered_at: string
+          evidence_note: string
+          order_id: string
+          order_number: number
+          order_status: Database["public"]["Enums"]["order_status"]
+          rate_kes_cents: number
+          release_reason: Database["public"]["Enums"]["release_reason"]
+          released_at: string
+          required_reports: string[]
+          requires_screenshot: boolean
+          service_name: string
+          upload_due_at: string
+        }[]
+      }
+      seller_open_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_deadline_at: string
+          latest_upload_at: string
+          order_id: string
+          order_number: number
+          rate_id: string
+          rate_kes_cents: number
+          required_reports: string[]
+          requires_screenshot: boolean
+          service_name: string
+        }[]
       }
       set_buyer_price: {
         Args: {
@@ -2391,6 +2533,7 @@ export type Database = {
         | "seller_withdrew"
         | "order_cancelled"
         | "admin_action"
+        | "seller_suspended"
       report_kind: "ai_report" | "similarity_report" | "screenshot"
       scan_status: "pending" | "clean" | "infected" | "failed"
       seller_status: "active" | "suspended"
@@ -2593,6 +2736,7 @@ export const Constants = {
         "seller_withdrew",
         "order_cancelled",
         "admin_action",
+        "seller_suspended",
       ],
       report_kind: ["ai_report", "similarity_report", "screenshot"],
       scan_status: ["pending", "clean", "infected", "failed"],

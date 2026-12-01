@@ -35,11 +35,14 @@ vi.mock("next/navigation", () => ({
     if (error instanceof Error && error.message.startsWith("redirect:")) throw error;
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/features/audit/record", () => ({ recordAudit }));
 vi.mock("@/features/payments/verification.server", () => ({
   runPaymentCheck: vi.fn(),
 }));
+const runDeadlineSweep = vi.fn();
+vi.mock("@/features/booking/deadlines.server", () => ({ runDeadlineSweep }));
 vi.mock("@/features/auth/recovery", () => ({
   grantPasswordRecovery,
   hasPasswordRecovery: vi.fn(),
@@ -54,6 +57,7 @@ const ordering = await import("@/features/orders/actions");
 const pricing = await import("@/features/pricing/actions");
 const payments = await import("@/features/payments/actions");
 const finance = await import("@/features/finance/actions");
+const booking = await import("@/features/booking/actions");
 
 const ID = "3f0e8c9a-5b1d-4c7e-9a2f-1d6b4e8c0a11";
 type Role = "buyer" | "seller" | "admin";
@@ -226,6 +230,20 @@ const ACTIONS: [string, Role, Action, Record<string, string>][] = [
     finance.adminCancelOrderAction,
     { orderId: ID, reason: "Fixture reason" },
   ],
+  ["book a job", "seller", booking.bookJobAction, { orderId: ID, rateId: ID, minutes: "60" }],
+  ["open booking", "admin", booking.setBookingAction, { open: "true" }],
+  [
+    "release a checker",
+    "admin",
+    booking.releaseOrderAction,
+    { orderId: ID, note: "Fixture reason" },
+  ],
+  [
+    "record a file scan",
+    "admin",
+    booking.recordScanAction,
+    { orderId: ID, documentId: ID, result: "clean", note: "Fixture reason" },
+  ],
 ];
 
 beforeEach(() => {
@@ -287,6 +305,55 @@ describe("order prices", () => {
       p_requires_screenshot: true,
       p_evidence_note: "",
     });
+  });
+});
+
+describe("booking requests", () => {
+  const fields = { orderId: ID, rateId: ID, minutes: "90" };
+
+  it("send only the order, the rate seen and the time promised", async () => {
+    signedInAs("seller");
+    await booking
+      .bookJobAction(
+        idleState,
+        form({ ...fields, earnings: "999999", sellerId: "someone-else" }),
+      )
+      .catch(() => undefined);
+    expect(rpc).toHaveBeenCalledWith("book_order", {
+      p_order_id: ID,
+      p_rate_id: ID,
+      p_delivery_minutes: 90,
+    });
+  });
+
+  it("apply passed deadlines before booking, for checkers only", async () => {
+    signedInAs("buyer");
+    await booking.bookJobAction(idleState, form(fields)).catch(() => undefined);
+    expect(runDeadlineSweep).not.toHaveBeenCalled();
+    signedInAs("seller");
+    await booking.bookJobAction(idleState, form(fields)).catch(() => undefined);
+    expect(runDeadlineSweep).toHaveBeenCalledOnce();
+  });
+
+  it("explain a refusal without leaving the list", async () => {
+    signedInAs("seller");
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: "DC409", message: "This job is no longer available to you" },
+    });
+    await expect(booking.bookJobAction(idleState, form(fields))).resolves.toMatchObject({
+      status: "error",
+      message: "This job is no longer available to you",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "4", "abc", "20000", "30.5"])("reject the time %j", async (minutes) => {
+    signedInAs("seller");
+    await expect(
+      booking.bookJobAction(idleState, form({ ...fields, minutes })),
+    ).resolves.toMatchObject({ status: "error" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

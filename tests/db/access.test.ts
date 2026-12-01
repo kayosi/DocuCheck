@@ -71,6 +71,16 @@ describe("row level security", () => {
       return rows[0].n as number;
     });
 
+  /** The files a checker can reach, across every order. */
+  const openFiles = (userId: string) =>
+    db.asUser(userId, async (c) => {
+      const { rows } = await c.query(
+        `select o.id as order_id from public.orders o
+         cross join lateral public.seller_job_documents(o.id)`,
+      );
+      return rows as { order_id: string }[];
+    });
+
   it("creates a buyer profile even when sign-up metadata asks for another role", async () => {
     const id = await fx.insertAuthUser("intruder", { role: "admin" });
     const { rows } = await db.pool.query("select role from public.profiles where id = $1", [id]);
@@ -131,14 +141,35 @@ describe("row level security", () => {
   it("shows a checker only their own orders, documents and reports", async () => {
     const seen = await db.asUser(sellerA, async (c) => ({
       orders: (await c.query("select id from public.orders")).rows.map((r) => r.id),
-      documents: (await c.query("select order_id from public.documents")).rows,
       reports: (await c.query("select order_id from public.reports")).rows,
       assignments: (await c.query("select seller_id from public.order_assignments")).rows,
     }));
     expect(seen.orders).toEqual([assignedOrder]);
-    expect(seen.documents).toEqual([{ order_id: assignedOrder }]);
+    expect(await openFiles(sellerA)).toEqual([{ order_id: assignedOrder }]);
     expect(seen.reports).toEqual([{ order_id: assignedOrder }]);
     expect(seen.assignments).toEqual([{ seller_id: sellerA }]);
+  });
+
+  it("never lets a checker read a document row, even for a job they hold", async () => {
+    // The row carries the buyer's file name and id.
+    expect(await count(sellerA, "documents")).toBe(0);
+    expect(await count(sellerB, "documents")).toBe(0);
+    const [file] = await db.asUser(sellerA, async (c) =>
+      (await c.query("select * from public.seller_job_documents($1)", [assignedOrder])).rows,
+    );
+    expect(Object.keys(file).sort()).toEqual([
+      "document_id",
+      "mime_type",
+      "order_number",
+      "size_bytes",
+      "storage_path",
+    ]);
+    expect(await openFiles(buyerA)).toEqual([]);
+    await expect(
+      db.asAnon((c) =>
+        c.query("select * from public.seller_job_documents($1)", [assignedOrder]),
+      ),
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("hides reports from the buyer until delivery", async () => {
@@ -153,7 +184,7 @@ describe("row level security", () => {
     await fx.document(orderId, buyerB, "pending");
     const checker = await fx.seller("seller-scan");
     await fx.book(orderId, checker);
-    expect(await count(checker, "documents")).toBe(0);
+    expect(await openFiles(checker)).toEqual([]);
     expect(await count(buyerB, "documents")).toBe(1);
   });
 
@@ -162,7 +193,7 @@ describe("row level security", () => {
     await fx.document(orderId, buyerB);
     const checker = await fx.seller("seller-suspend");
     await fx.book(orderId, checker);
-    expect(await count(checker, "documents")).toBe(1);
+    expect(await openFiles(checker)).toHaveLength(1);
 
     await db.asService((c) =>
       c.query(
@@ -172,7 +203,7 @@ describe("row level security", () => {
         [checker],
       ),
     );
-    expect(await count(checker, "documents")).toBe(0);
+    expect(await openFiles(checker)).toEqual([]);
     expect(await count(checker, "reports")).toBe(0);
   });
 
@@ -186,7 +217,7 @@ describe("row level security", () => {
       await fx.report(orderId, checker, kind);
     }
     await fx.deliver(orderId);
-    expect(await count(checker, "documents")).toBe(1);
+    expect(await openFiles(checker)).toHaveLength(1);
 
     await db.asService((c) =>
       c.query(
@@ -194,7 +225,7 @@ describe("row level security", () => {
         [orderId],
       ),
     );
-    expect(await count(checker, "documents")).toBe(0);
+    expect(await openFiles(checker)).toEqual([]);
   });
 
   it("removes report access from a checker once the order is taken back", async () => {

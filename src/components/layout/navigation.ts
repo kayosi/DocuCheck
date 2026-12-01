@@ -5,6 +5,8 @@ export type NavIcon =
   | "overview"
   | "orders"
   | "jobs"
+  | "pool"
+  | "notifications"
   | "payments"
   | "finance"
   | "earnings"
@@ -24,12 +26,15 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { href: "/buyer", label: "Overview", icon: "overview" },
     { href: "/buyer/orders", label: "Orders", icon: "orders" },
     { href: "/buyer/payments", label: "Payments", icon: "payments" },
+    { href: "/buyer/notifications", label: "Notifications", icon: "notifications" },
     { href: "/buyer/apply", label: "Become a checker", icon: "apply" },
     { href: "/buyer/account", label: "Account", icon: "account" },
   ],
   seller: [
     { href: "/seller", label: "Overview", icon: "overview" },
+    { href: "/seller/pool", label: "Open files", icon: "pool" },
     { href: "/seller/jobs", label: "My jobs", icon: "jobs" },
+    { href: "/seller/notifications", label: "Notifications", icon: "notifications" },
     { href: "/seller/rates", label: "Rates", icon: "rates" },
     { href: "/seller/earnings", label: "Earnings", icon: "earnings" },
     { href: "/seller/account", label: "Account", icon: "account" },
@@ -37,6 +42,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
   admin: [
     { href: "/admin", label: "Overview", icon: "overview" },
     { href: "/admin/orders", label: "Orders", icon: "orders" },
+    { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
     { href: "/admin/payments", label: "Payments", icon: "payments" },
     { href: "/admin/finance", label: "Finance", icon: "finance" },
     { href: "/admin/sellers", label: "Sellers", icon: "sellers" },

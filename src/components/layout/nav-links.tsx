@@ -3,9 +3,11 @@
 import {
   BadgeCheck,
   Banknote,
+  Bell,
   ClipboardList,
   CreditCard,
   FileText,
+  Inbox,
   Landmark,
   LayoutDashboard,
   ListChecks,
@@ -28,6 +30,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard,
   orders: FileText,
   jobs: ClipboardList,
+  pool: Inbox,
+  notifications: Bell,
   payments: CreditCard,
   finance: Landmark,
   earnings: Wallet,
@@ -43,9 +47,12 @@ const ICONS: Record<NavIcon, LucideIcon> = {
 
 export function NavLinks({
   items,
+  unread = 0,
   onNavigate,
 }: {
   items: NavItem[];
+  /** Unread notifications, shown beside that link. */
+  unread?: number;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -67,10 +74,20 @@ export function NavLinks({
             >
               <Icon aria-hidden className="size-5 shrink-0" />
               <span className={cn(active && "marked")}>{item.label}</span>
+              {item.icon === "notifications" && unread > 0 ? <UnreadCount count={unread} /> : null}
             </Link>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+export function UnreadCount({ count }: { count: number }) {
+  return (
+    <span className="ml-auto min-w-6 rounded-full bg-marker px-1.5 text-center text-sm font-bold text-ink tabular-nums">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> unread</span>
+    </span>
   );
 }

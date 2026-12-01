@@ -5,6 +5,9 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { requireRole } from "@/features/auth/session";
+import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import { listOrderQueue } from "@/features/booking/queries";
+import { inView } from "@/features/booking/rules";
 import { countUnresolvedClaims } from "@/features/claims/queries";
 import { countFailedNotifications } from "@/features/notifications/queries";
 import { AdminOrdersTable } from "@/features/orders/components/admin-orders-table";
@@ -18,7 +21,8 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function AdminOverviewPage() {
   await requireRole("admin");
-  const [applications, rates, waiting, payments, claims, failures, recent] = await Promise.all([
+  await runDeadlineSweep();
+  const [applications, rates, waiting, payments, claims, failures, recent, queue] = await Promise.all([
     countPendingApplications(),
     countPendingRates(),
     countOrdersWithStatus("available"),
@@ -26,13 +30,24 @@ export default async function AdminOverviewPage() {
     countUnresolvedClaims(),
     countFailedNotifications(),
     listAllOrders(10),
+    listOrderQueue(),
   ]);
+  const attention = queue.filter((order) => inView(order, "attention")).length;
 
   return (
     <div className="space-y-6">
       <PageHeader title="Overview" description="What needs your attention right now." />
       <SummaryStrip
         items={[
+          {
+            label: "Orders needing attention",
+            value: (
+              <Link href="/admin/orders?view=attention" className="underline">
+                {attention}
+                <span className="sr-only"> orders needing attention</span>
+              </Link>
+            ),
+          },
           { label: "Applications to review", value: applications },
           { label: "Rates to approve", value: rates },
           { label: "Orders waiting for a checker", value: waiting },

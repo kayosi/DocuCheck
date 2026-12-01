@@ -8,8 +8,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { requireRole } from "@/features/auth/session";
-import { SellerJobsTable } from "@/features/orders/components/seller-jobs-table";
-import { countActiveSellerJobs, listSellerJobs } from "@/features/orders/queries";
+import { ActiveJobList } from "@/features/booking/components/job-list";
+import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import { getBookingStatus, listOwnJobs } from "@/features/booking/queries";
+import { MISSED_DEADLINE_LIMIT } from "@/features/booking/rules";
 import { MAX_ACTIVE_JOBS_PER_SELLER } from "@/features/orders/status";
 import { sellerPermissions } from "@/features/sellers/permissions";
 import { getSellerProfile, listSellerRates } from "@/features/sellers/queries";
@@ -22,12 +24,14 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function SellerOverviewPage() {
   const viewer = await requireRole("seller");
-  const [profile, rates, activeJobs, recent] = await Promise.all([
+  await runDeadlineSweep();
+  const [profile, rates, booking, jobs] = await Promise.all([
     getSellerProfile(viewer.id),
     listSellerRates(viewer.id),
-    countActiveSellerJobs(viewer.id),
-    listSellerJobs(viewer.id, 5),
+    getBookingStatus(),
+    listOwnJobs(),
   ]);
+  const active = jobs.filter((job) => !job.release_reason && job.order_status === "assigned");
   const title = viewer.fullName ? `Hello, ${viewer.fullName}` : "Overview";
 
   if (!profile) {
@@ -70,7 +74,12 @@ export default async function SellerOverviewPage() {
             value: <StatusBadge status={SELLER_STATUS[profile.status]} />,
             hint: `Approved ${formatDateTime(profile.approved_at)} EAT`,
           },
-          { label: "Active jobs", value: `${activeJobs} of ${MAX_ACTIVE_JOBS_PER_SELLER}` },
+          { label: "Active jobs", value: `${booking.activeJobs} of ${MAX_ACTIVE_JOBS_PER_SELLER}` },
+          {
+            label: "Missed uploads today",
+            value: booking.missedToday,
+            hint: `${MISSED_DEADLINE_LIMIT} in a day suspend your account`,
+          },
           {
             label: "Approved rates",
             value: approved,
@@ -84,6 +93,20 @@ export default async function SellerOverviewPage() {
           },
         ]}
       />
+
+      {profile.status === "active" ? (
+        <Card className="overflow-hidden">
+          <CardHeader
+            title="Active jobs"
+            action={
+              <Link href="/seller/jobs" className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                All my jobs
+              </Link>
+            }
+          />
+          <ActiveJobList jobs={active} />
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader
@@ -112,11 +135,6 @@ export default async function SellerOverviewPage() {
             </li>
           ))}
         </ul>
-      </Card>
-
-      <Card className="overflow-hidden">
-        <CardHeader title="Recent jobs" />
-        <SellerJobsTable jobs={recent} />
       </Card>
     </div>
   );

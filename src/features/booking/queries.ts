@@ -1,0 +1,152 @@
+import "server-only";
+
+import { unwrap, unwrapCount } from "@/lib/errors";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+import { toBlocker } from "./rules";
+
+// Checkers learn about orders they do not hold only through the database
+// functions, which return nothing about the buyer, the price or the file.
+
+export async function getBookingStatus() {
+  const supabase = await createSupabaseServerClient();
+  const rows = unwrap("load booking status", await supabase.rpc("seller_booking_status"));
+  const row = rows[0];
+  return {
+    blocker: toBlocker(row?.blocker ?? null),
+    activeJobs: row?.active_jobs ?? 0,
+    deliveryMinutes: (row?.delivery_minutes ?? null) as number | null,
+    missedToday: row?.missed_today ?? 0,
+  };
+}
+
+export async function listOpenJobs() {
+  const supabase = await createSupabaseServerClient();
+  return unwrap("list open jobs", await supabase.rpc("seller_open_jobs"));
+}
+
+export type OpenJob = Awaited<ReturnType<typeof listOpenJobs>>[number];
+
+/** The signed-in checker's jobs: active ones first, then the newest. */
+export async function listOwnJobs(orderId?: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "list own jobs",
+    await supabase.rpc("seller_jobs", orderId ? { p_order_id: orderId } : {}),
+  );
+}
+
+export type Job = Awaited<ReturnType<typeof listOwnJobs>>[number];
+
+/**
+ * The files of a job. The database returns them only while the signed-in checker
+ * holds the order, on time, and the file has passed scanning. It never returns
+ * the buyer's file name.
+ */
+export async function listJobDocuments(orderId: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "list job documents",
+    await supabase.rpc("seller_job_documents", { p_order_id: orderId }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Administrator
+// ---------------------------------------------------------------------------
+
+export async function listOrderQueue() {
+  const supabase = await createSupabaseServerClient();
+  return unwrap("list order queue", await supabase.rpc("admin_order_queue"));
+}
+
+export type QueueOrder = Awaited<ReturnType<typeof listOrderQueue>>[number];
+
+export async function getBookingControls() {
+  const supabase = await createSupabaseServerClient();
+  const [settings, job] = await Promise.all([
+    supabase.from("marketplace_settings").select("booking_open").maybeSingle(),
+    supabase
+      .from("job_heartbeats")
+      .select("ran_at, failures")
+      .eq("job", "deadlines")
+      .maybeSingle(),
+  ]);
+  return {
+    open: unwrap("load booking setting", settings)?.booking_open ?? false,
+    deadlineJob: unwrap("load deadline job", job),
+  };
+}
+
+export async function listOrderAssignments(orderId: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "list order assignments",
+    await supabase
+      .from("order_assignments")
+      .select(
+        `id, seller_id, agreed_rate_kes_cents, assigned_at, upload_due_at, released_at,
+         release_reason, seller:profiles!order_assignments_seller_id_fkey ( full_name )`,
+      )
+      .eq("order_id", orderId)
+      .order("assigned_at", { ascending: false })
+      .limit(50),
+  );
+}
+
+export const ASSIGNMENT_LIMIT = 20;
+
+export async function listSellerAssignments(sellerId: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "list checker assignments",
+    await supabase
+      .from("order_assignments")
+      .select(
+        `id, order_id, assigned_at, upload_due_at, released_at, release_reason,
+         orders ( order_number, status )`,
+      )
+      .eq("seller_id", sellerId)
+      .order("assigned_at", { ascending: false })
+      .limit(ASSIGNMENT_LIMIT),
+  );
+}
+
+export async function countMissedDeadlines(sellerId: string) {
+  const supabase = await createSupabaseServerClient();
+  const result = await supabase
+    .from("order_assignments")
+    .select("id", { count: "exact", head: true })
+    .eq("seller_id", sellerId)
+    .eq("release_reason", "missed_deadline");
+  return unwrapCount("count missed deadlines", result);
+}
+
+export async function listOrderDocuments(orderId: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "list order documents",
+    await supabase
+      .from("documents")
+      .select("id, original_filename, size_bytes, scan_status, scanned_at, created_at")
+      .eq("order_id", orderId)
+      .is("deleted_at", null)
+      .order("created_at")
+      .limit(20),
+  );
+}
+
+/** Any order's file. Call only after requireRole("admin"). */
+export async function findOrderDocument(orderId: string, documentId: string) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap(
+    "load order document",
+    await supabase
+      .from("documents")
+      .select("storage_path, original_filename, scan_status, orders!inner ( order_number )")
+      .eq("id", documentId)
+      .eq("order_id", orderId)
+      .is("deleted_at", null)
+      .maybeSingle(),
+  );
+}
