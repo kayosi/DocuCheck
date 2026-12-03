@@ -37,6 +37,7 @@ const MESSAGES: Record<string, string> = {
   "problem-closed": "Thank you. The report is closed.",
   "problem-escalated": "Sent to the administrator, who will write to you.",
   "help-sent": "Sent to the administrator, who will write to you.",
+  "pay-later": "Sent to checkers. Payment is due within one hour after your reports are delivered.",
   "claim-reject": "Claim rejected. The order was completed if nothing else was open.",
   "claim-refund": "Claim upheld and the order refunded as website credit.",
   "claim-uphold": "Claim upheld.",

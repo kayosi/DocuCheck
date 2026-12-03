@@ -1,0 +1,127 @@
+import "server-only";
+
+import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import { runOutbox } from "@/features/outbox/send.server";
+import { runPaymentCheck } from "@/features/payments/verification.server";
+import { unwrap } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+import { runJobs, type JobDefinition, type RunSummary } from "./runner";
+
+// The names are the ones the administrator's health page expects.
+export const JOB_NAMES = ["deadlines", "unpaid_orders", "payments", "pay_later", "new_files", "daily_summary", "outbox", "housekeeping"] as const;
+
+function definitions(): JobDefinition[] {
+  const admin = createSupabaseAdminClient();
+  return [
+    {
+      // Late uploads, cancellations with credit, completion, suspension rules.
+      name: "deadlines",
+      run: async () => {
+        const result = await runDeadlineSweep();
+        if (!result) throw new Error("The deadline sweep did not run");
+        return {
+          summary: { due: result.due, errors: result.errors },
+          failures: result.errors,
+        };
+      },
+    },
+    {
+      // Orders nobody paid for, past the buyer's deadline: cancelled, nothing owed.
+      name: "unpaid_orders",
+      run: async () => {
+        const cancelled = unwrap("cancel unpaid orders", await admin.rpc("cancel_unpaid_orders"));
+        return { summary: { cancelled }, failures: 0 };
+      },
+    },
+    {
+      // Confirms submitted payments against the provider's records.
+      name: "payments",
+      run: async () => {
+        const result = await runPaymentCheck();
+        if (!result) throw new Error("The payment check did not run");
+        return {
+          summary: { pending: result.pending, errors: result.errors },
+          failures: result.errors,
+        };
+      },
+    },
+    {
+      // Reminders fifteen minutes before payment is due, and overdue suspension.
+      name: "pay_later",
+      run: async () => {
+        const result = unwrap("process payment dues", await admin.rpc("process_payment_dues"));
+        const counts = result as Record<string, number>;
+        return {
+          summary: {
+            reminded: counts.reminded ?? 0,
+            overdue: counts.overdue ?? 0,
+            suspended: counts.suspended ?? 0,
+          },
+          failures: 0,
+        };
+      },
+    },
+    {
+      name: "new_files",
+      run: async () => {
+        const announced = unwrap("announce files", await admin.rpc("announce_available_orders"));
+        const warned = unwrap("warn deadlines", await admin.rpc("notify_deadlines_near"));
+        return { summary: { announced, warned }, failures: 0 };
+      },
+    },
+    {
+      name: "daily_summary",
+      run: async () => {
+        const outcome = unwrap("daily summary", await admin.rpc("send_daily_summary"));
+        return { summary: { sent: outcome === "sent" ? 1 : 0 }, failures: 0 };
+      },
+    },
+    {
+      // Last, so it also sends what the jobs above have just queued.
+      name: "outbox",
+      run: async () => {
+        const result = await runOutbox();
+        return {
+          summary: { sent: result.sent, failed: result.failed },
+          failures: result.failed,
+        };
+      },
+    },
+    {
+      name: "housekeeping",
+      run: async () => {
+        const removed = unwrap("prune job runs", await admin.rpc("prune_job_runs"));
+        return { summary: { removed }, failures: 0 };
+      },
+    },
+  ];
+}
+
+/** Every scheduled job once. Called by the scheduler about once a minute. */
+export async function runAllJobs(): Promise<RunSummary> {
+  const admin = createSupabaseAdminClient();
+  const summary = await runJobs(definitions(), {
+    claim: async (job, leaseSeconds) =>
+      unwrap("claim job", await admin.rpc("claim_job", { p_job: job, p_lease_seconds: leaseSeconds })),
+    record: async ({ job, ok, durationMs, summary: counts, error }) => {
+      unwrap(
+        "record job result",
+        await admin.rpc("record_job_result", {
+          p_job: job,
+          p_ok: ok,
+          p_duration_ms: Math.round(durationMs),
+          p_summary: counts,
+          p_error: error ?? undefined,
+        }),
+      );
+    },
+  });
+  if (summary.failed > 0) {
+    logger.warn("Some scheduled jobs failed", {
+      failed: summary.jobs.filter((job) => job.status === "failed").map((job) => job.job),
+    });
+  }
+  return summary;
+}

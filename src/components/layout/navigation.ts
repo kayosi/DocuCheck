@@ -18,7 +18,11 @@ export type NavIcon =
   | "rates"
   | "checkTypes"
   | "pricing"
-  | "scans";
+  | "scans"
+  | "payLater"
+  | "payouts"
+  | "reports"
+  | "health";
 
 export type NavItem = { href: Route; label: string; icon: NavIcon };
 
@@ -47,11 +51,15 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
     { href: "/admin/payments", label: "Payments", icon: "payments" },
     { href: "/admin/finance", label: "Finance", icon: "finance" },
+    { href: "/admin/pay-later", label: "Pay later", icon: "payLater" },
+    { href: "/admin/payouts", label: "Payouts", icon: "payouts" },
     { href: "/admin/sellers", label: "Sellers", icon: "sellers" },
     { href: "/admin/check-types", label: "Check types", icon: "checkTypes" },
     { href: "/admin/pricing", label: "Pricing", icon: "pricing" },
     { href: "/admin/claims", label: "Claims", icon: "claims" },
     { href: "/admin/scans", label: "Scans", icon: "scans" },
+    { href: "/admin/reports", label: "Reports", icon: "reports" },
+    { href: "/admin/health", label: "System health", icon: "health" },
     { href: "/admin/audit", label: "Audit log", icon: "audit" },
     { href: "/admin/account", label: "Account", icon: "account" },
   ],

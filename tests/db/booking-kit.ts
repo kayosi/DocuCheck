@@ -150,7 +150,7 @@ export async function createBookingKit() {
       .status as string;
   const notifications = (user: string) =>
     rows(
-      `select kind, title, body from public.notifications where user_id = $1
+      `select kind, title, body from public.notifications where user_id = $1 and channel = 'in_app'
        order by created_at, kind`,
       [user],
     );

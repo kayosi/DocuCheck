@@ -49,13 +49,13 @@ export function sendEmail(
 
 export function sendTelegram(
   config: NonNullable<TelegramConfig>,
-  message: { text: string },
+  message: { text: string; chatId?: string | null },
   fetcher: Fetch = fetch,
 ): Promise<SendResult> {
   return post(
     fetcher,
     `${config.baseUrl}/bot${config.token}/sendMessage`,
     {},
-    { chat_id: config.chatId, text: message.text.slice(0, 4000), disable_web_page_preview: true },
+    { chat_id: message.chatId || config.chatId, text: message.text.slice(0, 4000), disable_web_page_preview: true },
   );
 }

@@ -1,0 +1,95 @@
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SummaryStrip } from "@/components/ui/summary-strip";
+import { DataTable } from "@/components/ui/table";
+import { requireRole } from "@/features/auth/session";
+import { JOB_LABELS } from "@/features/ops/labels";
+import { getSystemHealth } from "@/features/ops/queries";
+import { formatDateTime } from "@/lib/dates";
+
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "System health" };
+
+export default async function AdminHealthPage() {
+  await requireRole("admin");
+  const health = await getSystemHealth();
+  const stale = health.jobs.filter((j) => j.stale);
+
+  return (
+    <div className="space-y-6">
+      <AutoRefresh seconds={60} />
+      <PageHeader
+        title="System health"
+        description="The scheduled jobs run about once a minute without anyone logged in. If they stop, orders stop moving."
+      />
+      {stale.length > 0 ? (
+        <Alert tone="danger" title="Scheduled jobs are not running">
+          {stale.map((j) => JOB_LABELS[j.job] ?? j.job).join("; ")}. Check that your scheduler is
+          calling /api/jobs/run, using the CRON_SECRET (see docs/AUTOMATION.md).
+        </Alert>
+      ) : (
+        <Alert tone="success" title="Scheduled jobs are running">
+          Every scheduled job has run within the last 10 minutes.
+        </Alert>
+      )}
+
+      <SummaryStrip
+        items={[
+          { label: "Queued email", value: health.queued_email },
+          { label: "Queued Telegram", value: health.queued_telegram },
+          { label: "Messages failed (24 h)", value: health.failed_messages_24h },
+          { label: "Oldest waiting message", value: `${health.oldest_queued_minutes} min` },
+          { label: "Open system cases", value: health.open_system_cases },
+          { label: "Files awaiting a security scan", value: health.documents_awaiting_scan },
+          { label: "Payments needing a decision", value: health.payments_needing_decision },
+          { label: "Booking", value: health.booking_open ? "Open" : "Paused" },
+        ]}
+      />
+
+      <Card className="overflow-hidden">
+        <CardHeader title="Scheduled jobs" description="A job is overdue if it has not run for 10 minutes." />
+        <DataTable
+          caption="Scheduled jobs"
+          rows={health.jobs}
+          rowKey={(j) => j.job}
+          empty={<EmptyState title="No jobs" description="No scheduled jobs are defined." />}
+          columns={[
+            { header: "Job", cell: (j) => JOB_LABELS[j.job] ?? j.job },
+            { header: "Last run (EAT)", nowrap: true, cell: (j) => (j.ran_at ? formatDateTime(j.ran_at) : "Never") },
+            {
+              header: "State",
+              cell: (j) =>
+                j.stale ? (
+                  <Badge tone="danger">Not running</Badge>
+                ) : j.failures > 0 ? (
+                  <Badge tone="warning">Last run had failures</Badge>
+                ) : (
+                  <Badge tone="success">Healthy</Badge>
+                ),
+            },
+          ]}
+        />
+      </Card>
+
+      <Card className="overflow-hidden">
+        <CardHeader title="Failed runs (24 hours)" description="Failed items are retried on the next run." />
+        <DataTable
+          caption="Failed job runs"
+          rows={health.failed_runs}
+          rowKey={(r) => `${r.job}-${r.finished_at}`}
+          empty={<EmptyState title="No failures" description="Every job run in the last 24 hours succeeded." />}
+          columns={[
+            { header: "When (EAT)", nowrap: true, cell: (r) => formatDateTime(r.finished_at) },
+            { header: "Job", cell: (r) => JOB_LABELS[r.job] ?? r.job },
+            { header: "What happened", cell: (r) => r.error ?? "Failed" },
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}

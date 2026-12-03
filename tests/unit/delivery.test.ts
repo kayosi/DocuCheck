@@ -120,3 +120,18 @@ describe("message providers", () => {
     expect(JSON.parse(fetcher.mock.calls[0]![1].body).text.length).toBeLessThanOrEqual(4096);
   });
 });
+
+describe("sendTelegram destination", () => {
+  it("sends to the chat a message names, and to the administrator's chat otherwise", async () => {
+    const calls: string[] = [];
+    const fetcher = (async (_url: string, init: { body: string }) => {
+      calls.push(JSON.parse(init.body).chat_id);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as never;
+    const config = { token: "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ", chatId: "111", baseUrl: "https://api.telegram.org" };
+    await sendTelegram(config, { text: "a", chatId: "999" }, fetcher);
+    await sendTelegram(config, { text: "b" }, fetcher);
+    await sendTelegram(config, { text: "c", chatId: null }, fetcher);
+    expect(calls).toEqual(["999", "111", "111"]);
+  });
+});

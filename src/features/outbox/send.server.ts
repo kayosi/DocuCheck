@@ -55,7 +55,11 @@ export async function runOutbox(
         key: item.notification_id,
       });
     } else if (item.channel === "telegram" && config.telegram) {
-      result = await sendTelegram(config.telegram, { text: `${item.title}\n\n${item.body}` });
+      result = await sendTelegram(config.telegram, {
+        text: `${item.title}\n\n${item.body}`,
+        // A checker's own chat; the administrator's messages carry none.
+        chatId: item.chat_id,
+      });
     } else {
       result = { ok: false, error: "No provider is configured for this message" };
     }

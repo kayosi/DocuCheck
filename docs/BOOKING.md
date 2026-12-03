@@ -77,7 +77,7 @@ back.
 | Upload time and buyer's deadline have both passed | Miss recorded; order cancelled; full value credited |
 | Nobody holds the order at the buyer's deadline | Order cancelled; full value credited (unpaid pay-later amounts are removed) |
 | A payment is still pending at the deadline | Not cancelled. A late job is taken back; the order waits for you to decide the payment, then the next run cancels it |
-| Unpaid order passes its deadline | Not cancelled automatically (not built) |
+| Unpaid order passes its deadline | Cancelled by the `unpaid_orders` job; nothing is owed |
 | Too little time left to book, deadline not yet passed | Stays open until the deadline |
 
 ### Suspension for missed uploads

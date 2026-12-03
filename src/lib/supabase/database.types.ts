@@ -647,6 +647,56 @@ export type Database = {
         }
         Relationships: []
       }
+      job_leases: {
+        Row: {
+          job: string
+          locked_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          job: string
+          locked_until: string
+        }
+        Update: {
+          job?: string
+          locked_until?: string
+        }
+        Relationships: []
+      }
+      job_runs: {
+        Row: {
+          duration_ms: number
+          error: string | null
+          finished_at: string
+          id: number
+          job: string
+          ok: boolean
+          started_at: string
+          summary: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          duration_ms?: number
+          error?: string | null
+          finished_at?: string
+          id?: never
+          job: string
+          ok: boolean
+          started_at?: string
+          summary?: NonNullable<Json>
+        }
+        Update: {
+          duration_ms?: number
+          error?: string | null
+          finished_at?: string
+          id?: never
+          job?: string
+          ok?: boolean
+          started_at?: string
+          summary?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       ledger_journal: {
         Row: {
           actor_id: string | null
@@ -2169,6 +2219,36 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_link_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       buyer_credit_balances: {
@@ -2465,6 +2545,17 @@ export type Database = {
           order_number: number
         }[]
       }
+      admin_late_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          due_at: string
+          kind: string
+          order_id: string
+          order_number: number
+          seller_id: string
+          seller_name: string
+        }[]
+      }
       admin_ledger_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2489,6 +2580,34 @@ export type Database = {
           service_name: string
           status: Database["public"]["Enums"]["order_status"]
           upload_due_at: string
+        }[]
+      }
+      admin_pay_later_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_id: string
+          buyer_name: string
+          next_due_at: string
+          outstanding_kes_cents: number
+          overdue: number
+          paid_orders: number
+          repeat_buyer: boolean
+          status: string
+          status_reason: string
+          unpaid: number
+        }[]
+      }
+      admin_payout_history: {
+        Args: { p_limit?: number }
+        Returns: {
+          amount_kes_cents: number
+          external_reference: string
+          id: string
+          method: string
+          note: string
+          paid_at: string
+          seller_id: string
+          seller_name: string
         }[]
       }
       admin_pending_scans: {
@@ -2526,6 +2645,17 @@ export type Database = {
         Args: { p_clean: boolean; p_document_id: string; p_note: string }
         Returns: undefined
       }
+      admin_record_payout: {
+        Args: {
+          p_expected_kes_cents: number
+          p_method: string
+          p_note?: string
+          p_paid_at?: string
+          p_reference: string
+          p_seller_id: string
+        }
+        Returns: string
+      }
       admin_record_receipt: {
         Args: {
           p_amount: number
@@ -2554,6 +2684,16 @@ export type Database = {
         Args: { p_action: string; p_claim_id: string; p_note: string }
         Returns: undefined
       }
+      admin_sales_report: {
+        Args: { p_days?: number }
+        Returns: {
+          completed_orders: number
+          day: string
+          margin_kes_cents: number
+          sales_kes_cents: number
+          seller_cost_kes_cents: number
+        }[]
+      }
       admin_scan_file: {
         Args: { p_item_id: string; p_kind: string }
         Returns: {
@@ -2562,7 +2702,55 @@ export type Database = {
           storage_path: string
         }[]
       }
+      admin_seller_balances: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          held_kes_cents: number
+          last_payout_at: string
+          paid_kes_cents: number
+          payable_kes_cents: number
+          seller_id: string
+          seller_name: string
+          status: string
+        }[]
+      }
+      admin_seller_performance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avg_delivery_minutes: number
+          complaints: number
+          completed_jobs: number
+          missed_deadlines: number
+          missed_last_30_days: number
+          on_time_percent: number
+          seller_id: string
+          seller_name: string
+          status: string
+        }[]
+      }
       admin_set_booking: { Args: { p_open: boolean }; Returns: undefined }
+      admin_set_pay_later: {
+        Args: { p_action: string; p_buyer_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      admin_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_unpaid_pay_later: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_kes_cents: number
+          buyer_id: string
+          buyer_name: string
+          delivered_at: string
+          order_id: string
+          order_number: number
+          payment_due_at: string
+          status: string
+        }[]
+      }
+      announce_available_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       apply_credit: {
         Args: { p_amount_kes_cents: number; p_order_id: string }
         Returns: string
@@ -2605,7 +2793,23 @@ export type Database = {
           version: number
         }[]
       }
+      buyer_pay_later: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          max_unpaid: number
+          next_due_at: string
+          overdue: number
+          reason: string
+          repeat_buyer: boolean
+          status: string
+          unpaid: number
+        }[]
+      }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
+      cancel_unpaid_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       chat_attachment: {
         Args: { p_upload_id: string }
         Returns: {
@@ -2635,11 +2839,16 @@ export type Database = {
           seat: string
         }[]
       }
+      claim_job: {
+        Args: { p_job: string; p_lease_seconds?: number }
+        Returns: boolean
+      }
       claim_outbound: {
         Args: { p_channels: string[]; p_limit?: number }
         Returns: {
           body: string
           channel: string
+          chat_id: string
           email: string
           notification_id: string
           title: string
@@ -2659,6 +2868,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_telegram_link_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       decide_seller_rate: {
         Args: { p_approve: boolean; p_note: string; p_rate_id: string }
         Returns: string
@@ -2672,6 +2885,14 @@ export type Database = {
           p_retry_after_seconds?: number
         }
         Returns: undefined
+      }
+      link_telegram: {
+        Args: { p_chat_id: string; p_code: string }
+        Returns: string
+      }
+      notify_deadlines_near: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       open_claim: {
         Args: {
@@ -2699,10 +2920,12 @@ export type Database = {
         Returns: string
       }
       process_order_deadline: { Args: { p_order_id: string }; Returns: string }
+      process_payment_dues: { Args: Record<PropertyKey, never>; Returns: Json }
       propose_seller_rate: {
         Args: { p_rate_kes_cents: number; p_service_type_id: string }
         Returns: string
       }
+      prune_job_runs: { Args: Record<PropertyKey, never>; Returns: number }
       raise_payment_cases: { Args: Record<PropertyKey, never>; Returns: number }
       record_chat_inspection: {
         Args: {
@@ -2736,6 +2959,16 @@ export type Database = {
           p_sha256: string
           p_storage_path?: string
           p_upload_id: string
+        }
+        Returns: undefined
+      }
+      record_job_result: {
+        Args: {
+          p_duration_ms: number
+          p_error?: string
+          p_job: string
+          p_ok: boolean
+          p_summary: Json
         }
         Returns: undefined
       }
@@ -2942,6 +3175,10 @@ export type Database = {
           version: number
         }[]
       }
+      seller_telegram_linked: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       send_chat_message: {
         Args: { p_body: string; p_order_id: string; p_upload_id?: string }
         Returns: {
@@ -2949,6 +3186,7 @@ export type Database = {
           reason: string
         }[]
       }
+      send_daily_summary: { Args: Record<PropertyKey, never>; Returns: string }
       set_buyer_price: {
         Args: {
           p_price_kes_cents: number
@@ -3012,6 +3250,8 @@ export type Database = {
         Args: { p_reason: string; p_seller_id: string }
         Returns: undefined
       }
+      unlink_telegram: { Args: Record<PropertyKey, never>; Returns: undefined }
+      use_pay_later: { Args: { p_order_id: string }; Returns: string }
       verify_pending_payment: {
         Args: { p_payment_id: string }
         Returns: string

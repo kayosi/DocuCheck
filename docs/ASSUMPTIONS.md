@@ -91,13 +91,31 @@ guide.
   live.**
 - The security review was done by the author, not independently.
 
+## Phase 7 decisions
+
+- Pay later needs one earlier order that was paid for and not cancelled. The
+  administrator approves; the limit of five unpaid orders and the one-hour due time
+  are fixed in the database (`private.pay_later_limit`, `pay_later_due_minutes`).
+- A buyer whose payment has been submitted and is being checked is not suspended
+  for lateness: the delay is the check, not the buyer.
+- A suspended buyer is restored by the administrator pressing Approve again, which
+  is refused while an order is still overdue.
+- A payout covers every payable earning of one checker, for the amount the
+  administrator saw. A checker's earnings become payable when the order completes,
+  whether or not the buyer has paid.
+- An order nobody paid for is cancelled at the buyer's deadline. Nothing is
+  credited because nothing was received.
+- The daily summary is sent once a day after 07:00 Nairobi time and covers the day
+  before. Margin is buyer price less checker amount; provider fees are not included.
+- Buyer email goes out for order, claim, payment, pay-later and account notices.
+  Chat messages are shown on the website only, to avoid mail floods.
+
 ## Not built yet
 
-Pay later (approval, limits in the interface, due times, reminders); recording
-payouts; cancelling unpaid orders; seller performance figures beyond the
-missed-deadline count and earnings; upload clean-up; an automatic malware scanner
-(every file waits for a manual scan); legal pages and backups. The booking,
-payment and notification jobs need an outside scheduler. Email address changes and
-account deletion are not offered. Apart from Supabase, the untested Binance
-adapter and the untested Resend and Telegram senders, no payment, scanning or
-messaging integration exists.
+An automatic malware scanner (every file waits for a manual scan, which stops
+fully unattended operation); legal pages and database backups; upload clean-up;
+email address changes and account deletion; an in-site way for a buyer to ask for
+pay later (the administrator approves from the list of repeat buyers). The
+scheduled jobs need an outside scheduler (docs/AUTOMATION.md). Apart from Supabase,
+the untested Binance adapter and the untested Resend and Telegram senders, no
+payment, scanning or messaging integration exists.

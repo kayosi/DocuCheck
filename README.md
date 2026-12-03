@@ -3,12 +3,13 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 6 (report delivery, claims and chat).** Accounts, seller
+**Status: Phase 7 (automation and the administrator control centre).** Accounts, seller
 onboarding, pricing, ordering, payments and the ledger, the checkers' work pool,
 booking, upload-time recovery, report upload and delivery, the problem window,
 order completion with checker earnings, claims and the administrator's claim
-workflow, private order chat, and email and Telegram messages are in place. Pay
-later, payouts, automatic malware scanning and legal pages are not built yet. See
+workflow, private order chat, and email and Telegram messages are in place, as are pay later, payouts, scheduled automation and the
+administrator's control centre ([Automation](docs/AUTOMATION.md)). An automatic
+malware scanner, legal pages and backups are not built yet. See also
 [Delivery, disputes and chat](docs/DELIVERY.md).
 
 > **Do not take real money from customers yet.** Booking starts paused. No malware

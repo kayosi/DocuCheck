@@ -93,9 +93,26 @@ describe("database privileges and shared rules", () => {
       await rows(`select p.proname from pg_proc p
         where p.pronamespace = 'public'::regnamespace
           and has_function_privilege('authenticated', p.oid, 'execute')
-        order by 1`),
+        order by p.proname collate "C"`),
     ).toEqual(
       [
+        ...[
+          "admin_late_jobs",
+          "admin_pay_later_accounts",
+          "admin_payout_history",
+          "admin_record_payout",
+          "admin_sales_report",
+          "admin_seller_balances",
+          "admin_seller_performance",
+          "admin_set_pay_later",
+          "admin_system_health",
+          "admin_unpaid_pay_later",
+          "buyer_pay_later",
+          "create_telegram_link_code",
+          "seller_telegram_linked",
+          "unlink_telegram",
+          "use_pay_later",
+        ],
         "admin_account_contact",
         "admin_adjust_credit",
         "admin_cancel_order",
@@ -164,7 +181,9 @@ describe("database privileges and shared rules", () => {
         "suspend_seller",
         "withdraw_payment",
         "withdraw_seller_application",
-      ].map((proname) => ({ proname })),
+      ]
+        .sort()
+        .map((proname) => ({ proname })),
     );
   });
 
@@ -178,7 +197,9 @@ describe("database privileges and shared rules", () => {
   });
 
   it("creates only private storage buckets with no browser policies", async () => {
-    expect(await rows("select id, public from storage.buckets order by id")).toEqual([
+    expect(
+      await rows("select id, public from storage.buckets order by id"),
+    ).toEqual([
       { id: "chat", public: false },
       { id: "documents", public: false },
       { id: "payment-evidence", public: false },
@@ -195,14 +216,24 @@ describe("database privileges and shared rules", () => {
           [from, to],
         );
         expect(result[0].allowed, `${from} -> ${to}`).toBe(
-          (ORDER_TRANSITIONS as Record<string, readonly string[]>)[from]!.includes(to),
+          (ORDER_TRANSITIONS as Record<string, readonly string[]>)[
+            from
+          ]!.includes(to),
         );
       }
     }
   });
 
   it("converts KES to USDT exactly as the application does", async () => {
-    const rates = ["129.5", "129.5000", "0.0001", "100", "3", "152.3377", "99999999.9999"];
+    const rates = [
+      "129.5",
+      "129.5000",
+      "0.0001",
+      "100",
+      "3",
+      "152.3377",
+      "99999999.9999",
+    ];
     const amounts = [1, 99, 100, 12950, 12951, 30000, 123456789, 900719925474];
     for (const rate of rates) {
       for (const cents of amounts) {
@@ -210,7 +241,9 @@ describe("database privileges and shared rules", () => {
           "select private.kes_cents_to_usdt($1, $2)::numeric(30, 2)::text as usdt",
           [cents, rate],
         );
-        expect(kesCentsToUsdt(cents, rate), `${cents} at ${rate}`).toBe(result[0].usdt);
+        expect(kesCentsToUsdt(cents, rate), `${cents} at ${rate}`).toBe(
+          result[0].usdt,
+        );
       }
     }
   });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -9,6 +10,8 @@ import { runDeadlineSweep } from "@/features/booking/deadlines.server";
 import { listOrderQueue } from "@/features/booking/queries";
 import { inView } from "@/features/booking/rules";
 import { countUnresolvedClaims } from "@/features/claims/queries";
+import { getSystemHealth } from "@/features/ops/queries";
+import { listUnpaidPayLater } from "@/features/pay-later/queries";
 import { countFailedNotifications } from "@/features/notifications/queries";
 import { AdminOrdersTable } from "@/features/orders/components/admin-orders-table";
 import { countOrdersWithStatus, listAllOrders } from "@/features/orders/queries";
@@ -22,7 +25,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default async function AdminOverviewPage() {
   await requireRole("admin");
   await runDeadlineSweep();
-  const [applications, rates, waiting, payments, claims, failures, recent, queue] = await Promise.all([
+  const [applications, rates, waiting, payments, claims, failures, recent, queue, health, unpaid] = await Promise.all([
     countPendingApplications(),
     countPendingRates(),
     countOrdersWithStatus("available"),
@@ -31,12 +34,27 @@ export default async function AdminOverviewPage() {
     countFailedNotifications(),
     listAllOrders(10),
     listOrderQueue(),
+    getSystemHealth(),
+    listUnpaidPayLater(),
   ]);
+  const staleJobs = health.jobs.filter((job) => job.stale);
+  const overdueUnpaid = unpaid.filter(
+    (order) => order.payment_due_at && new Date(order.payment_due_at) <= new Date(),
+  ).length;
   const attention = queue.filter((order) => inView(order, "attention")).length;
 
   return (
     <div className="space-y-6">
       <PageHeader title="Overview" description="What needs your attention right now." />
+      {staleJobs.length > 0 ? (
+        <Alert tone="danger" title="Scheduled jobs are not running">
+          Deadlines, payment checks and notices are paused until your scheduler calls
+          /api/jobs/run again.{" "}
+          <Link href="/admin/health" className="font-semibold underline">
+            See system health
+          </Link>
+        </Alert>
+      ) : null}
       <SummaryStrip
         items={[
           {
@@ -45,6 +63,15 @@ export default async function AdminOverviewPage() {
               <Link href="/admin/orders?view=attention" className="underline">
                 {attention}
                 <span className="sr-only"> orders needing attention</span>
+              </Link>
+            ),
+          },
+          {
+            label: "Overdue pay-later orders",
+            value: (
+              <Link href="/admin/pay-later" className="underline">
+                {overdueUnpaid}
+                <span className="sr-only"> overdue pay-later orders</span>
               </Link>
             ),
           },

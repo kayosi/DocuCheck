@@ -36,6 +36,8 @@ import {
   orderReference,
   timelineLabel,
 } from "@/features/orders/status";
+import { PayLaterCard } from "@/features/pay-later/components/pay-later-card";
+import { getBuyerPayLater } from "@/features/pay-later/queries";
 import { PaymentHistory } from "@/features/payments/components/payment-history";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import {
@@ -66,7 +68,7 @@ export default async function BuyerOrderPage({
 
   const owed = owedCents(order);
   const delivered = order.status === "delivered" || order.status === "completed";
-  const [documents, timeline, payments, requests, creditCents, { done }, reports, claims] = await Promise.all([
+  const [documents, timeline, payments, requests, creditCents, { done }, reports, claims, payLater] = await Promise.all([
     listBuyerDocuments(viewer.id, order.id),
     getOrderTimeline(order.id),
     listBuyerPayments(viewer.id, order.id),
@@ -75,6 +77,7 @@ export default async function BuyerOrderPage({
     searchParams,
     delivered ? listBuyerReports(order.id) : [],
     listBuyerClaims(order.id),
+    order.status === "awaiting_payment" ? getBuyerPayLater() : null,
   ]);
   const windowOpen =
     order.status === "delivered" &&
@@ -133,6 +136,14 @@ export default async function BuyerOrderPage({
         <Alert tone="warning" title="The deadline passed before payment was confirmed">
           Do not send money for this order. If you have not paid, cancel it and place a new
           one.
+        </Alert>
+      ) : null}
+      {order.status === "awaiting_payment" && !pending ? (
+        <PayLaterCard orderId={order.id} standing={payLater} />
+      ) : null}
+      {charge?.payment_due_at && !charge.settled_at && !charge.voided_at && order.status !== "cancelled" ? (
+        <Alert tone="warning" title={`Payment due by ${formatDateTime(charge.payment_due_at)} (EAT)`}>
+          This order was sent on pay later. Paying late suspends pay later.
         </Alert>
       ) : null}
       {owed > 0 ? (
