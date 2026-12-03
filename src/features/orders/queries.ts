@@ -55,6 +55,7 @@ export async function getBuyerOrder(buyerId: string, orderId: string) {
       .select(
         `id, order_number, status, buyer_deadline_at, turnaround_minutes, created_at,
          requires_screenshot, evidence_note, cancelled_at, cancellation_reason,
+         delivered_at, review_ends_at, completed_at,
          service_types ( name, required_report_kinds ),
          order_charges ( price_kes_cents, price_usdt, kes_per_usdt,
            credit_applied_kes_cents, settled_at, voided_at ),

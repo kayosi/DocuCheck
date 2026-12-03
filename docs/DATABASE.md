@@ -26,6 +26,16 @@ numerics. All times are `timestamptz`; the interface shows East Africa Time.
 and `open_payment_mismatches` are the administrator's queues, and
 `ledger_balances` totals the ledger.
 
+Phase 6 adds `report_uploads` (a checker's files before they are delivered),
+`claim_events` (append-only claim history), `chat_messages` and `chat_uploads`
+(append-only conversations), and the notification queue columns. `reports` holds
+only clean delivered files. None of these can be read by buyers or checkers
+directly: `reports`, `claims`, `report_uploads`, `claim_events` and the chat tables
+are administrator-only, and each side reads its own through a function
+(`buyer_order_reports`, `seller_report_files`, `buyer_claims`, `seller_claims`,
+`chat_messages_for`, `chat_attachment`) that never returns the other party's
+identity, file names or money.
+
 Buyer prices and seller rates are in separate tables from `orders`, because both
 sides can read an order row.
 
@@ -151,7 +161,8 @@ submissions, including refused duplicates, and 20 screenshot uploads.
 
 Money functions lock in one order: the buyer's profile (buyer actions), the
 order, the payment, the charge, then the buyer's credit. Functions that change an
-assignment lock the checker's `seller_profiles` row before the order. Keep both in
+assignment lock the checker's `seller_profiles` row before the order, then the
+claim, then money. Keep both in
 new code.
 
 ## Left to the workflow phases
@@ -160,14 +171,10 @@ These need timing, background jobs or decisions not yet built:
 
 - First-time buyers paying first, pay-later approval, due times, reminders and
   automatic suspension of pay later.
-- Report upload and delivery.
 - Cancelling unpaid orders whose deadline has passed.
 - Recording payouts.
-- Completing delivered orders, which also ends the seller's file access.
-- The 30-minute claim and response windows, payment holds and suspensions.
+- Ending the checker's file access when an order completes.
 - Seller performance figures (derivable from assignments, history and claims).
-- Email and Telegram delivery of notifications.
-- Chat tables.
 
 ## Notes for later work
 

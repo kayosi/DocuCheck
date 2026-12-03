@@ -3,6 +3,8 @@ import "server-only";
 import { AppError, publicMessageFor } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
+import { privateBucket } from "@/lib/storage";
+
 import { createDownloadUrl } from "./storage";
 
 const PRIVATE = { "cache-control": "private, no-store", "referrer-policy": "no-referrer" };
@@ -23,14 +25,19 @@ type Download = { storagePath: string; name: string; infected: boolean };
  * that expires in a minute. No permanent file address is ever given out.
  * `find` must return null unless the viewer may have the file.
  */
-export async function sendDocument(find: () => Promise<Download | null>): Promise<Response> {
+export async function sendDocument(
+  find: () => Promise<Download | null>,
+  bucket?: string,
+): Promise<Response> {
   try {
     const file = await find();
     if (!file) return fileNotFound();
     if (file.infected) {
       return refuse(403, "This file failed the security scan and cannot be downloaded.");
     }
-    const url = await createDownloadUrl(file.storagePath, file.name);
+    const url = bucket
+      ? await privateBucket(bucket).createDownloadUrl(file.storagePath, file.name)
+      : await createDownloadUrl(file.storagePath, file.name);
     return new Response(null, { status: 303, headers: { ...PRIVATE, location: url } });
   } catch (error) {
     logger.error("Document download failed", { error });

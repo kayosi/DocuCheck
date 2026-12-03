@@ -38,3 +38,8 @@ export function formatMinutes(minutes: number): string {
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/** Whether a moment is still ahead. Kept here so pages stay free of clock reads. */
+export function isFuture(value: string, now = Date.now()): boolean {
+  return new Date(value).getTime() > now;
+}

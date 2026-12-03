@@ -98,7 +98,6 @@ describe("row level security", () => {
       "orders",
       "order_charges",
       "documents",
-      "reports",
       "payments",
       "credit_ledger",
       "buyer_credit_balances",
@@ -107,6 +106,30 @@ describe("row level security", () => {
       expect(await count(buyerB, table), `other buyer ${table}`).toBe(0);
     }
     expect(await count(buyerB, "profiles")).toBe(1);
+  });
+
+  it("gives buyers reports only through the delivery function", async () => {
+    // The row carries the checker's id and file name.
+    expect(await count(buyerA, "reports")).toBe(0);
+    expect(await count(sellerB, "reports")).toBe(0);
+    const own = await db.asUser(buyerA, async (c) =>
+      (await c.query("select * from public.buyer_order_reports($1)", [deliveredOrder])).rows,
+    );
+    expect(own).toHaveLength(3);
+    expect(Object.keys(own[0]).sort()).toEqual([
+      "delivered_at",
+      "kind",
+      "mime_type",
+      "order_number",
+      "report_id",
+      "size_bytes",
+      "storage_path",
+      "version",
+    ]);
+    const other = await db.asUser(buyerB, async (c) =>
+      (await c.query("select * from public.buyer_order_reports($1)", [deliveredOrder])).rows,
+    );
+    expect(other).toEqual([]);
   });
 
   it("never shows buyer prices or buyer money to checkers", async () => {
@@ -146,7 +169,7 @@ describe("row level security", () => {
     }));
     expect(seen.orders).toEqual([assignedOrder]);
     expect(await openFiles(sellerA)).toEqual([{ order_id: assignedOrder }]);
-    expect(seen.reports).toEqual([{ order_id: assignedOrder }]);
+    expect(seen.reports).toEqual([]);
     expect(seen.assignments).toEqual([{ seller_id: sellerA }]);
   });
 
@@ -173,10 +196,12 @@ describe("row level security", () => {
   });
 
   it("hides reports from the buyer until delivery", async () => {
-    const reports = await db.asUser(buyerA, async (c) =>
-      (await c.query("select distinct order_id from public.reports")).rows,
-    );
-    expect(reports).toEqual([{ order_id: deliveredOrder }]);
+    const reports = await db.asUser(buyerA, async (c) => ({
+      pending: (await c.query("select * from public.buyer_order_reports($1)", [assignedOrder])).rows,
+      delivered: (await c.query("select * from public.buyer_order_reports($1)", [deliveredOrder])).rows,
+    }));
+    expect(reports.pending).toEqual([]);
+    expect(reports.delivered).toHaveLength(3);
   });
 
   it("hides unscanned documents from the assigned checker", async () => {
@@ -234,7 +259,7 @@ describe("row level security", () => {
     const orderId = await fx.paidOrder(buyer);
     await fx.book(orderId, checker);
     await fx.report(orderId, checker, "similarity_report");
-    expect(await count(checker, "reports")).toBe(1);
+    expect(await count(checker, "reports")).toBe(0);
 
     await db.asService((c) =>
       c.query(
@@ -243,7 +268,6 @@ describe("row level security", () => {
         [orderId],
       ),
     );
-    expect(await count(checker, "reports")).toBe(0);
     expect(await count(checker, "orders")).toBe(0);
   });
 

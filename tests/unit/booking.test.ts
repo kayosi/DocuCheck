@@ -188,7 +188,12 @@ describe("the deadline check", () => {
   it("reports that it did not run", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "fixture" } });
     await expect(runScheduledDeadlines()).resolves.toBeNull();
-    expect(rpc).toHaveBeenCalledOnce();
+    // The failure is also reported to the administrator, without any detail.
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenLastCalledWith("record_system_fault", {
+      p_key: "job:deadlines",
+      p_summary: "The deadline check could not run.",
+    });
   });
 
   describe("scheduled endpoint", () => {

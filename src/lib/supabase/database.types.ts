@@ -97,59 +97,260 @@ export type Database = {
           },
         ]
       }
+      chat_messages: {
+        Row: {
+          assignment_id: string
+          blocked_reason: string | null
+          body: string | null
+          created_at: string
+          flag_reason: string | null
+          id: string
+          order_id: string
+          sender_id: string
+          sender_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          blocked_reason?: string | null
+          body?: string | null
+          created_at?: string
+          flag_reason?: string | null
+          id?: string
+          order_id: string
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          assignment_id?: string
+          blocked_reason?: string | null
+          body?: string | null
+          created_at?: string
+          flag_reason?: string | null
+          id?: string
+          order_id?: string
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "order_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_uploads: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          id: string
+          incoming_path: string
+          message_id: string | null
+          mime_type: string
+          order_id: string
+          original_filename: string
+          rejection_reason: string | null
+          scan_status: Database["public"]["Enums"]["scan_status"]
+          scanned_at: string | null
+          sha256: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          storage_path: string | null
+          uploader_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          id?: string
+          incoming_path: string
+          message_id?: string | null
+          mime_type: string
+          order_id: string
+          original_filename: string
+          rejection_reason?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          uploader_id: string
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          id?: string
+          incoming_path?: string
+          message_id?: string | null
+          mime_type?: string
+          order_id?: string
+          original_filename?: string
+          rejection_reason?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_uploads_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "order_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_uploads_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_uploads_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_uploads_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claim_events: {
+        Row: {
+          actor_id: string | null
+          actor_role: string
+          claim_id: string
+          created_at: string
+          event: string
+          id: number
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_role: string
+          claim_id: string
+          created_at?: string
+          event: string
+          id?: never
+          note?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: string
+          claim_id?: string
+          created_at?: string
+          event?: string
+          id?: never
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claims: {
         Row: {
-          buyer_id: string
+          buyer_id: string | null
           category: Database["public"]["Enums"]["claim_category"]
           description: string
           id: string
           opened_at: string
-          order_id: string
+          order_id: string | null
+          reference_key: string | null
           resolution_note: string | null
           resolved_at: string | null
           resolved_by: string | null
-          seller_id: string
+          seller_action: string | null
+          seller_id: string | null
           seller_responded_at: string | null
           seller_response: string | null
-          seller_response_due_at: string
+          seller_response_due_at: string | null
           severity: Database["public"]["Enums"]["claim_severity"]
+          source: string
           status: Database["public"]["Enums"]["claim_status"]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          buyer_id: string
+          buyer_id?: string | null
           category: Database["public"]["Enums"]["claim_category"]
           description: string
           id?: string
           opened_at?: string
-          order_id: string
+          order_id?: string | null
+          reference_key?: string | null
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
-          seller_id: string
+          seller_action?: string | null
+          seller_id?: string | null
           seller_responded_at?: string | null
           seller_response?: string | null
-          seller_response_due_at: string
+          seller_response_due_at?: string | null
           severity?: Database["public"]["Enums"]["claim_severity"]
+          source?: string
           status?: Database["public"]["Enums"]["claim_status"]
           updated_at?: string
         }
         Update: {
-          buyer_id?: string
+          buyer_id?: string | null
           category?: Database["public"]["Enums"]["claim_category"]
           description?: string
           id?: string
           opened_at?: string
-          order_id?: string
+          order_id?: string | null
+          reference_key?: string | null
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
-          seller_id?: string
+          seller_action?: string | null
+          seller_id?: string | null
           seller_responded_at?: string | null
           seller_response?: string | null
-          seller_response_due_at?: string
+          seller_response_due_at?: string | null
           severity?: Database["public"]["Enums"]["claim_severity"]
+          source?: string
           status?: Database["public"]["Enums"]["claim_status"]
           updated_at?: string
         }
@@ -825,7 +1026,9 @@ export type Database = {
           evidence_note: string
           id: string
           order_number: number
+          reports_submitted_at: string | null
           requires_screenshot: boolean
+          review_ends_at: string | null
           service_type_id: string
           status: Database["public"]["Enums"]["order_status"]
           turnaround_minutes: number | null
@@ -847,7 +1050,9 @@ export type Database = {
           evidence_note?: string
           id?: string
           order_number?: never
+          reports_submitted_at?: string | null
           requires_screenshot?: boolean
+          review_ends_at?: string | null
           service_type_id: string
           status?: Database["public"]["Enums"]["order_status"]
           turnaround_minutes?: number | null
@@ -868,7 +1073,9 @@ export type Database = {
           evidence_note?: string
           id?: string
           order_number?: never
+          reports_submitted_at?: string | null
           requires_screenshot?: boolean
+          review_ends_at?: string | null
           service_type_id?: string
           status?: Database["public"]["Enums"]["order_status"]
           turnaround_minutes?: number | null
@@ -1480,6 +1687,89 @@ export type Database = {
           {
             foreignKeyName: "provider_transactions_recorded_by_fkey"
             columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_uploads: {
+        Row: {
+          created_at: string
+          id: string
+          incoming_path: string
+          kind: Database["public"]["Enums"]["report_kind"]
+          mime_type: string
+          order_id: string
+          original_filename: string
+          rejection_reason: string | null
+          report_id: string | null
+          scan_status: Database["public"]["Enums"]["scan_status"]
+          scanned_at: string | null
+          seller_id: string
+          sha256: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          storage_path: string | null
+          submitted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          incoming_path: string
+          kind: Database["public"]["Enums"]["report_kind"]
+          mime_type: string
+          order_id: string
+          original_filename: string
+          rejection_reason?: string | null
+          report_id?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          seller_id: string
+          sha256?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          submitted_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          incoming_path?: string
+          kind?: Database["public"]["Enums"]["report_kind"]
+          mime_type?: string
+          order_id?: string
+          original_filename?: string
+          rejection_reason?: string | null
+          report_id?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          seller_id?: string
+          sha256?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_uploads_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_uploads_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: true
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_uploads_seller_id_fkey"
+            columns: ["seller_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2113,6 +2403,22 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: number
       }
+      admin_chat: {
+        Args: { p_order_id: string }
+        Returns: {
+          attachment_id: string
+          attachment_mime: string
+          attachment_name: string
+          attachment_scan: Database["public"]["Enums"]["scan_status"]
+          attachment_size: number
+          blocked_reason: string
+          body: string
+          created_at: string
+          flag_reason: string
+          message_id: string
+          sender_role: string
+        }[]
+      }
       admin_confirm_payment: {
         Args: {
           p_amount?: number
@@ -2149,6 +2455,16 @@ export type Database = {
           phone: string
         }[]
       }
+      admin_flagged_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blocked_count: number
+          flagged_count: number
+          last_at: string
+          order_id: string
+          order_number: number
+        }[]
+      }
       admin_ledger_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2167,11 +2483,24 @@ export type Database = {
           order_id: string
           order_number: number
           payment_pending: boolean
+          reports_submitted: boolean
           seller_id: string
           seller_name: string
           service_name: string
           status: Database["public"]["Enums"]["order_status"]
           upload_due_at: string
+        }[]
+      }
+      admin_pending_scans: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          item_id: string
+          kind: string
+          order_id: string
+          order_number: number
+          original_filename: string
+          size_bytes: number
+          waiting_since: string
         }[]
       }
       admin_quote_record_credit: {
@@ -2187,6 +2516,10 @@ export type Database = {
           p_note: string
           p_request_id: string
         }
+        Returns: undefined
+      }
+      admin_record_chat_scan: {
+        Args: { p_clean: boolean; p_note: string; p_upload_id: string }
         Returns: undefined
       }
       admin_record_document_scan: {
@@ -2205,6 +2538,10 @@ export type Database = {
         }
         Returns: number
       }
+      admin_record_report_scan: {
+        Args: { p_clean: boolean; p_note: string; p_upload_id: string }
+        Returns: string
+      }
       admin_reject_payment: {
         Args: { p_payment_id: string; p_reason: string }
         Returns: undefined
@@ -2212,6 +2549,18 @@ export type Database = {
       admin_release_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
+      }
+      admin_resolve_claim: {
+        Args: { p_action: string; p_claim_id: string; p_note: string }
+        Returns: undefined
+      }
+      admin_scan_file: {
+        Args: { p_item_id: string; p_kind: string }
+        Returns: {
+          mime_type: string
+          original_filename: string
+          storage_path: string
+        }[]
       }
       admin_set_booking: { Args: { p_open: boolean }; Returns: undefined }
       apply_credit: {
@@ -2226,11 +2575,81 @@ export type Database = {
         }
         Returns: string
       }
+      buyer_claims: {
+        Args: { p_order_id?: string }
+        Returns: {
+          category: Database["public"]["Enums"]["claim_category"]
+          claim_id: string
+          description: string
+          opened_at: string
+          order_id: string
+          order_number: number
+          resolution_note: string
+          resolved_at: string
+          review_ends_at: string
+          seller_action: string
+          seller_response_due_at: string
+          status: Database["public"]["Enums"]["claim_status"]
+        }[]
+      }
+      buyer_order_reports: {
+        Args: { p_order_id: string }
+        Returns: {
+          delivered_at: string
+          kind: Database["public"]["Enums"]["report_kind"]
+          mime_type: string
+          order_number: number
+          report_id: string
+          size_bytes: number
+          storage_path: string
+          version: number
+        }[]
+      }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
+      chat_attachment: {
+        Args: { p_upload_id: string }
+        Returns: {
+          mime_type: string
+          original_filename: string
+          storage_path: string
+        }[]
+      }
+      chat_messages_for: {
+        Args: { p_order_id: string }
+        Returns: {
+          attachment_id: string
+          attachment_mime: string
+          attachment_ready: boolean
+          attachment_size: number
+          body: string
+          created_at: string
+          message_id: string
+          sender: string
+        }[]
+      }
+      chat_state: {
+        Args: { p_order_id: string }
+        Returns: {
+          can_write: boolean
+          order_number: number
+          seat: string
+        }[]
+      }
+      claim_outbound: {
+        Args: { p_channels: string[]; p_limit?: number }
+        Returns: {
+          body: string
+          channel: string
+          email: string
+          notification_id: string
+          title: string
+        }[]
+      }
       claim_provider_sync: {
         Args: { p_interval_seconds: number; p_provider: string }
         Returns: boolean
       }
+      close_claim_as_buyer: { Args: { p_claim_id: string }; Returns: undefined }
       create_check_type: {
         Args: {
           p_code: string
@@ -2254,6 +2673,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      open_claim: {
+        Args: {
+          p_category: Database["public"]["Enums"]["claim_category"]
+          p_description: string
+          p_order_id?: string
+        }
+        Returns: string
+      }
       order_timeline: {
         Args: { p_order_id: string }
         Returns: {
@@ -2276,6 +2703,25 @@ export type Database = {
         Args: { p_rate_kes_cents: number; p_service_type_id: string }
         Returns: string
       }
+      raise_payment_cases: { Args: Record<PropertyKey, never>; Returns: number }
+      record_chat_inspection: {
+        Args: {
+          p_accepted: boolean
+          p_reason?: string
+          p_scan_status: Database["public"]["Enums"]["scan_status"]
+          p_sha256: string
+          p_storage_path?: string
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
+      record_chat_scan: {
+        Args: {
+          p_status: Database["public"]["Enums"]["scan_status"]
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
       record_document_scan: {
         Args: {
           p_document_id: string
@@ -2297,6 +2743,10 @@ export type Database = {
         Args: { p_failures: number; p_job: string }
         Returns: undefined
       }
+      record_outbound_result: {
+        Args: { p_error?: string; p_notification_id: string; p_ok: boolean }
+        Returns: undefined
+      }
       record_provider_transaction: {
         Args: {
           p_amount: number
@@ -2309,6 +2759,28 @@ export type Database = {
         }
         Returns: string
       }
+      record_report_inspection: {
+        Args: {
+          p_accepted: boolean
+          p_reason?: string
+          p_scan_status: Database["public"]["Enums"]["scan_status"]
+          p_sha256: string
+          p_storage_path?: string
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
+      record_report_scan: {
+        Args: {
+          p_status: Database["public"]["Enums"]["scan_status"]
+          p_upload_id: string
+        }
+        Returns: string
+      }
+      record_system_fault: {
+        Args: { p_key: string; p_summary: string }
+        Returns: boolean
+      }
       record_upload_inspection: {
         Args: {
           p_accepted: boolean
@@ -2320,8 +2792,33 @@ export type Database = {
         }
         Returns: undefined
       }
+      register_chat_upload: {
+        Args: {
+          p_filename: string
+          p_mime_type: string
+          p_order_id: string
+          p_size_bytes: number
+        }
+        Returns: {
+          incoming_path: string
+          upload_id: string
+        }[]
+      }
       register_evidence_upload: {
         Args: { p_mime_type: string; p_order_id: string; p_size_bytes: number }
+        Returns: {
+          incoming_path: string
+          upload_id: string
+        }[]
+      }
+      register_report_upload: {
+        Args: {
+          p_filename: string
+          p_kind: Database["public"]["Enums"]["report_kind"]
+          p_mime_type: string
+          p_order_id: string
+          p_size_bytes: number
+        }
         Returns: {
           incoming_path: string
           upload_id: string
@@ -2336,6 +2833,14 @@ export type Database = {
       }
       reinstate_seller: {
         Args: { p_note: string; p_seller_id: string }
+        Returns: undefined
+      }
+      reject_correction: {
+        Args: { p_claim_id: string; p_note: string }
+        Returns: undefined
+      }
+      respond_to_claim: {
+        Args: { p_claim_id: string; p_note: string }
         Returns: undefined
       }
       retire_buyer_price: { Args: { p_price_id: string }; Returns: undefined }
@@ -2356,6 +2861,23 @@ export type Database = {
           missed_today: number
         }[]
       }
+      seller_claims: {
+        Args: { p_order_id?: string }
+        Returns: {
+          category: Database["public"]["Enums"]["claim_category"]
+          claim_id: string
+          description: string
+          opened_at: string
+          order_id: string
+          order_number: number
+          resolution_note: string
+          resolved_at: string
+          seller_action: string
+          seller_response: string
+          seller_response_due_at: string
+          status: Database["public"]["Enums"]["claim_status"]
+        }[]
+      }
       seller_job_documents: {
         Args: { p_order_id: string }
         Returns: {
@@ -2372,6 +2894,8 @@ export type Database = {
           assigned_at: string
           assignment_id: string
           buyer_deadline_at: string
+          claim_status: Database["public"]["Enums"]["claim_status"]
+          completed_at: string
           delivered_at: string
           evidence_note: string
           order_id: string
@@ -2380,8 +2904,10 @@ export type Database = {
           rate_kes_cents: number
           release_reason: Database["public"]["Enums"]["release_reason"]
           released_at: string
+          reports_submitted_at: string
           required_reports: string[]
           requires_screenshot: boolean
+          review_ends_at: string
           service_name: string
           upload_due_at: string
         }[]
@@ -2398,6 +2924,29 @@ export type Database = {
           required_reports: string[]
           requires_screenshot: boolean
           service_name: string
+        }[]
+      }
+      seller_report_files: {
+        Args: { p_order_id: string }
+        Returns: {
+          delivered_at: string
+          filename: string
+          kind: Database["public"]["Enums"]["report_kind"]
+          rejection_reason: string
+          scan_status: Database["public"]["Enums"]["scan_status"]
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          submitted_at: string
+          upload_id: string
+          uploaded_at: string
+          version: number
+        }[]
+      }
+      send_chat_message: {
+        Args: { p_body: string; p_order_id: string; p_upload_id?: string }
+        Returns: {
+          outcome: string
+          reason: string
         }[]
       }
       set_buyer_price: {
@@ -2444,6 +2993,10 @@ export type Database = {
         }
         Returns: string
       }
+      submit_reports: {
+        Args: { p_note?: string; p_order_id: string }
+        Returns: string
+      }
       submit_seller_application: {
         Args: {
           p_delivery_minutes: number
@@ -2480,6 +3033,9 @@ export type Database = {
         | "suspected_fake_report"
         | "privacy_leak"
         | "other"
+        | "payment_problem"
+        | "cash_refund_demand"
+        | "system_fault"
       claim_severity: "standard" | "serious"
       claim_status:
         | "open"
@@ -2487,6 +3043,9 @@ export type Database = {
         | "upheld"
         | "rejected"
         | "withdrawn"
+        | "corrected"
+        | "escalated"
+        | "resolved"
       credit_entry_type:
         | "cancellation_credit"
         | "order_spend"
@@ -2677,6 +3236,9 @@ export const Constants = {
         "suspected_fake_report",
         "privacy_leak",
         "other",
+        "payment_problem",
+        "cash_refund_demand",
+        "system_fault",
       ],
       claim_severity: ["standard", "serious"],
       claim_status: [
@@ -2685,6 +3247,9 @@ export const Constants = {
         "upheld",
         "rejected",
         "withdrawn",
+        "corrected",
+        "escalated",
+        "resolved",
       ],
       credit_entry_type: [
         "cancellation_credit",

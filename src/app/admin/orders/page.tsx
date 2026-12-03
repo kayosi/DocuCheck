@@ -68,8 +68,8 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             </p>
             <p className="mt-1 text-sm text-ink-muted">
               {controls.open
-                ? "Approved checkers can book paid files. Report upload is not built yet, so booked jobs will end as missed deadlines."
-                : "Nobody can book. Report upload is not built yet: open booking only for testing."}
+                ? "Approved checkers can book paid files."
+                : "Nobody can book. Open booking when you are ready for checkers to take files."}
             </p>
           </div>
           <BookingSwitch open={controls.open} />

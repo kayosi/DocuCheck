@@ -3,15 +3,18 @@
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
 
-**Status: Phase 5 (work pool and order assignment).** Accounts, seller
+**Status: Phase 6 (report delivery, claims and chat).** Accounts, seller
 onboarding, pricing, ordering, payments and the ledger, the checkers' work pool,
-booking, upload-time recovery and order monitoring are in place. Report upload and
-delivery, pay later, payouts, claims, chat and email or Telegram messages are not
-built yet.
+booking, upload-time recovery, report upload and delivery, the problem window,
+order completion with checker earnings, claims and the administrator's claim
+workflow, private order chat, and email and Telegram messages are in place. Pay
+later, payouts, automatic malware scanning and legal pages are not built yet. See
+[Delivery, disputes and chat](docs/DELIVERY.md).
 
-> **Do not take real money from customers yet.** Checkers can book a released
-> order but cannot deliver it, so booking starts paused. No malware scanner is
-> connected. The Binance integration has **not been tested against the live
+> **Do not take real money from customers yet.** Booking starts paused. No malware
+> scanner is connected, so every file waits for you to scan it by hand under
+> **Scans**. The Resend and Telegram senders have **not been tested against the live
+> services**. The Binance integration has **not been tested against the live
 > API**: keep it on `manual` until you complete the test in
 > [Payments](docs/PAYMENTS.md).
 
@@ -172,10 +175,16 @@ automatically, and to schedule the checks, follow
    the result.
 3. Choose **Open booking**.
 
-Read [Work pool, booking and deadlines](docs/BOOKING.md) first: until report
-upload is built, every booked job ends as a missed upload time.
+Read [Work pool, booking and deadlines](docs/BOOKING.md) and
+[Delivery, disputes and chat](docs/DELIVERY.md) first. Schedule
+`/api/jobs/notifications` as well as the two other jobs.
 
 ### Updating an existing installation
+
+Phase 6 adds the `reports` and `chat` private buckets (created by the migrations),
+removes direct reading of reports and claims by buyers and checkers (they now go
+through functions), and starts a queue for email and Telegram. Booked jobs keep
+their upload time. Set the email and Telegram variables, or the queue only waits.
 
 Run `npx supabase@3.4.0 db push` before deploying new application code. Booking
 is paused after the Phase 5 migrations. Documents of orders already placed still

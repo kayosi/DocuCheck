@@ -289,7 +289,8 @@ export async function createFixtures(db: TestDatabase) {
   const deliver = (orderId: string) =>
     db.asService((c) =>
       c.query(
-        "update public.orders set status = 'delivered', delivered_at = now() where id = $1",
+        `update public.orders set status = 'delivered', delivered_at = now(),
+           review_ends_at = now() + interval '30 minutes' where id = $1`,
         [orderId],
       ),
     );

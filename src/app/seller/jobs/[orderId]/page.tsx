@@ -16,10 +16,19 @@ import { runDeadlineSweep } from "@/features/booking/deadlines.server";
 import { listJobDocuments, listOwnJobs } from "@/features/booking/queries";
 import { JOB_STATE, jobState } from "@/features/booking/rules";
 import { requiredReportLabels } from "@/features/catalog/reports";
+import { ChatView } from "@/features/chat/components/chat-view";
+import { SellerAnswer } from "@/features/claims/components/claim-forms";
+import { listSellerClaims } from "@/features/claims/queries";
+import { CLAIM_CATEGORY, CLAIM_STATUS } from "@/features/claims/status";
+import { ReportSubmission } from "@/features/reports/components/report-submission";
+import { listReportFiles } from "@/features/reports/queries";
+import { isReportKind, REPORT_KIND_LABEL } from "@/features/reports/rules";
+import { SCAN_STATUS } from "@/features/documents/status";
+import { publicEnv } from "@/lib/env/public";
 import { DOCUMENT_TYPES, formatBytes } from "@/features/documents/rules";
 import { orderReference } from "@/features/orders/status";
 import { requireActiveChecker } from "@/features/sellers/gate";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, isFuture } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation";
 
@@ -42,8 +51,30 @@ export default async function SellerJobPage({
 
   const state = jobState(job);
   const working = state === "active";
+  const holding = ["active", "submitted", "delivered", "completed"].includes(state);
+  const [files, claims] = holding
+    ? await Promise.all([listReportFiles(job.order_id), listSellerClaims(job.order_id)])
+    : [[], []];
+  const openClaim = claims.find((claim) =>
+    ["open", "seller_responded", "corrected", "escalated"].includes(claim.status),
+  );
+  // A complaint the checker may still correct: not yet answered and in time.
+  const correcting =
+    state === "delivered" &&
+    openClaim?.status === "open" &&
+    openClaim.seller_action === null &&
+    openClaim.seller_response_due_at !== null &&
+    isFuture(openClaim.seller_response_due_at) &&
+    ["missing_report", "incorrect_report", "quality", "other"].includes(openClaim.category);
+  const kinds = job.required_reports
+    .concat(job.requires_screenshot ? ["screenshot"] : [])
+    .filter((kind, index, all) => isReportKind(kind) && all.indexOf(kind) === index)
+    .filter(isReportKind);
   // The database returns nothing unless the file is open to them now.
-  const documents = working || state === "delivered" ? await listJobDocuments(job.order_id) : [];
+  const documents =
+    working || state === "submitted" || state === "delivered"
+      ? await listJobDocuments(job.order_id)
+      : [];
   const reference = orderReference(job.order_number);
   const { done } = await searchParams;
 
@@ -71,6 +102,11 @@ export default async function SellerJobPage({
               <Countdown until={job.upload_due_at} refreshOnEnd />
             </p>
           ) : null}
+          {state === "delivered" && job.review_ends_at ? (
+            <p className="text-sm text-ink-muted">
+              Problem window ends {formatDateTime(job.review_ends_at)} (EAT)
+            </p>
+          ) : null}
         </CardBody>
       </Card>
 
@@ -93,10 +129,20 @@ export default async function SellerJobPage({
 
       {working ? (
         <>
-          <Alert tone="warning" title="Report upload is not available yet">
-            This version of DocuCheck cannot receive reports. Contact the administrator before
-            the upload time.
-          </Alert>
+          <Card>
+            <CardHeader
+              title="Upload your reports"
+              description="Add every file below, then submit them together. Nothing reaches the buyer until all of them pass the security check."
+            />
+            <CardBody>
+              <ReportSubmission
+                orderId={job.order_id}
+                apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+                kinds={kinds}
+                correction={false}
+              />
+            </CardBody>
+          </Card>
           <Card>
             <CardHeader
               title="Document"
@@ -136,6 +182,92 @@ export default async function SellerJobPage({
           </Card>
         </>
       ) : null}
+
+      {state === "submitted" ? (
+        <Alert tone="info" title="Reports submitted">
+          Your files are waiting for the security check. You are not late. The buyer receives them as
+          soon as every file passes.
+        </Alert>
+      ) : null}
+
+      {openClaim ? (
+        <Card>
+          <CardHeader
+            title="A problem was reported"
+            description={CLAIM_CATEGORY[openClaim.category]}
+            action={<StatusBadge status={CLAIM_STATUS[openClaim.status]} />}
+          />
+          <CardBody className="space-y-4">
+            {openClaim.description ? (
+              <p className="break-words whitespace-pre-wrap">{openClaim.description}</p>
+            ) : null}
+            {correcting ? (
+              <>
+                <p>
+                  Upload corrected files and send them, or disagree. Answer by{" "}
+                  <strong>{formatDateTime(openClaim.seller_response_due_at!)} (EAT)</strong>:{" "}
+                  <Countdown until={openClaim.seller_response_due_at!} refreshOnEnd />
+                </p>
+                <ReportSubmission
+                  orderId={job.order_id}
+                  apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+                  kinds={kinds}
+                  correction
+                />
+                <SellerAnswer
+                  orderId={job.order_id}
+                  claimId={openClaim.claim_id}
+                  label="Or explain why you disagree"
+                  button="Disagree with the report"
+                />
+              </>
+            ) : openClaim.status === "escalated" && openClaim.seller_action === null ? (
+              <SellerAnswer
+                orderId={job.order_id}
+                claimId={openClaim.claim_id}
+                label="Your statement for the administrator"
+                button="Send statement"
+              />
+            ) : (
+              <p className="text-ink-muted">
+                The administrator is reviewing this. Your earning for the job is held until then.
+              </p>
+            )}
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {files.length > 0 ? (
+        <Card>
+          <CardHeader title="Your uploaded files" />
+          <ul className="divide-y divide-line">
+            {files.map((file) => (
+              <li key={file.upload_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+                <p>
+                  <span className="font-semibold">{REPORT_KIND_LABEL[file.kind]}</span>
+                  <span className="block text-sm break-all text-ink-muted">
+                    {file.filename}, {formatBytes(file.size_bytes)}
+                    {file.rejection_reason ? `. ${file.rejection_reason}` : ""}
+                  </span>
+                </p>
+                <StatusBadge
+                  status={
+                    file.delivered_at
+                      ? { label: `Delivered, version ${file.version}`, tone: "success" }
+                      : file.status === "rejected"
+                        ? { label: "Not used", tone: "neutral" }
+                        : file.submitted_at
+                          ? SCAN_STATUS[file.scan_status]
+                          : { label: "Not submitted", tone: "neutral" }
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {holding ? <ChatView orderId={job.order_id} /> : null}
 
       <Card>
         <CardHeader title="Job details" />

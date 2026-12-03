@@ -18,6 +18,7 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  ScanSearch,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -37,6 +38,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   earnings: Wallet,
   sellers: Users,
   claims: ShieldAlert,
+  scans: ScanSearch,
   audit: ScrollText,
   account: UserRound,
   apply: BadgeCheck,

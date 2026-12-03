@@ -54,7 +54,14 @@ guide.
 | Who learns what | Buyers are not told who the checker is; checkers are not told who the buyer is. |
 | Checker access to a finished job | Kept while delivered, ending when the order is completed. |
 | Manual scans | The administrator may record a result while no scanner is connected. It is final. |
-| Notifications | In-app only. |
+| Notifications | In-app, plus email (buyers and administrators) and Telegram (administrator only) through a queue. |
+| Report files | AI and plagiarism reports are PDFs up to 25 MB; the screenshot is PNG or JPEG up to 10 MB. Each file needs a clean scan before the buyer sees anything. |
+| Reports not cleared in time | Submitted on time but unscanned at the buyer's deadline: not a missed deadline, but the order is cancelled with credit and a case is opened. No automatic payment to the checker. |
+| Problem windows | 30 minutes for the buyer to report after delivery and 30 minutes for the checker to answer. Fake reports within 30 days and leaks at any time are accepted as serious claims. |
+| Corrections | One round. A second dispute, or no answer, goes to you. |
+| Suspension for fake report or leak | Immediate, and never lifted automatically. |
+| Order completion | Creates the checker's earning (payable, or held if a serious claim is open), even if the buyer has not paid. |
+| Chat privacy | Contact details are blocked and recorded; WhatsApp-style requests are flagged. Names are hidden. Administrators may inspect, and it is audited. |
 
 ## How this was verified
 
@@ -77,16 +84,20 @@ guide.
   signed download (including cross-origin upload from the browser), and applying
   migrations with the hosted database role. Do this first, on a project with no
   real data.
+- Report delivery, claims and chat were exercised in a browser (upload, scan,
+  delivery, download, problem report, disagreement, decision, completion, chat
+  blocking, inspection) and by database tests, against a stand-in for Supabase
+  and for the Resend and Telegram APIs. **Resend and Telegram have not been tested
+  live.**
 - The security review was done by the author, not independently.
 
 ## Not built yet
 
-Report upload, delivery and report downloads; pay later (approval, limits in the
-interface, due times, reminders); chat; claims; recording payouts; completing
-orders; email and Telegram messages; cancelling unpaid orders; seller performance
-figures beyond the missed-deadline count; upload clean-up; a malware scanner;
-legal pages and backups. The booking and payment jobs need an outside scheduler.
-Nothing outside the app tells you when something needs attention: check
-**Orders**, **Payments** and **Notifications**. Email address changes and account
-deletion are not offered. Apart from Supabase and the untested Binance adapter, no
-payment, scanning, Telegram or email integration exists.
+Pay later (approval, limits in the interface, due times, reminders); recording
+payouts; cancelling unpaid orders; seller performance figures beyond the
+missed-deadline count and earnings; upload clean-up; an automatic malware scanner
+(every file waits for a manual scan); legal pages and backups. The booking,
+payment and notification jobs need an outside scheduler. Email address changes and
+account deletion are not offered. Apart from Supabase, the untested Binance
+adapter and the untested Resend and Telegram senders, no payment, scanning or
+messaging integration exists.

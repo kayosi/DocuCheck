@@ -39,10 +39,37 @@ export async function runDeadlineSweep(): Promise<DeadlineSummary | null> {
         logger.error("Deadline processing failed", { orderId, error });
       }
     }
+    // Payment trouble nobody has reported becomes a case for the administrator.
+    try {
+      unwrap("raise payment cases", await admin.rpc("raise_payment_cases"));
+    } catch (error) {
+      logger.error("Payment case check failed", { error });
+    }
+    if (summary.errors > 0) await reportFault("job:deadlines", "Some orders could not be processed at their deadline.");
     return summary;
   } catch (error) {
     logger.error("Deadline check did not run", { error });
+    await reportFault("job:deadlines", "The deadline check could not run.");
     return null;
+  }
+}
+
+/**
+ * Tells the administrator about a fault the server cannot fix itself. The
+ * database raises the same fault once an hour at most. Never carries details
+ * from the failed request.
+ */
+export async function reportFault(key: string, summary: string): Promise<void> {
+  try {
+    unwrap(
+      "record system fault",
+      await createSupabaseAdminClient().rpc("record_system_fault", {
+        p_key: key,
+        p_summary: summary,
+      }),
+    );
+  } catch (error) {
+    logger.error("Could not record a system fault", { error });
   }
 }
 

@@ -177,13 +177,30 @@ connected, so open them with care.
 
 Countdowns are for display. Every rule is judged by the database clock.
 
+## Delivery, claims, chat and messages
+
+[Delivery, disputes and chat](DELIVERY.md) describes the rules. In code:
+
+| Part | Role |
+| --- | --- |
+| `features/uploads` | Shared inspection of stored bytes: claim, content check, scan, record |
+| `features/reports` | Report rules, upload start and finish, the checker's submission screen |
+| `features/claims` | Claim forms and actions; each calls one database function |
+| `features/chat` | Conversation view, composer, attachment upload |
+| `features/outbox` | Email (Resend) and Telegram senders, configuration, immediate dispatch |
+| `features/scans` | The administrator's manual scan form for all files |
+| `app/api/jobs/notifications` | Sends the queue; `CRON_SECRET` protected |
+| `instrumentation.ts` | Reports unexpected server errors as a system case, with no request detail |
+
+Deadlines, completion, claim windows and every state change are decided in
+database functions; the application only calls them.
+
 ## Before launch
 
 - Content Security Policy with script nonces (the current policy is partial).
-- Report upload and delivery.
 - A connected malware scanner, and clean-up of unused uploads.
 - The live Binance test in [Payments](PAYMENTS.md), and monitored schedulers.
-- Email and Telegram delivery of notifications.
+- Live tests of the Resend and Telegram senders.
 - Multi-factor authentication for the administrator inside the app.
 - Database backups and a tested recovery procedure.
 - Terms of service, privacy policy and refund policy pages.

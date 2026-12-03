@@ -79,10 +79,12 @@ export type JobState =
   | "completed"
   | "cancelled"
   | "missed"
-  | "released";
+  | "released"
+  | "submitted";
 
 export const JOB_STATE: Record<JobState, StatusPresentation> = {
   active: { label: "In progress", tone: "info" },
+  submitted: { label: "Waiting for security check", tone: "warning" },
   late: { label: "Upload time passed", tone: "danger" },
   delivered: { label: "Delivered", tone: "success" },
   completed: { label: "Completed", tone: "success" },
@@ -96,6 +98,7 @@ export function jobState(
     release_reason: ReleaseReason | null;
     order_status: OrderStatus | null;
     upload_due_at: string;
+    reports_submitted_at?: string | null;
   },
   now = Date.now(),
 ): JobState {
@@ -106,6 +109,8 @@ export function jobState(
   if (job.order_status === "delivered") return "delivered";
   if (job.order_status === "completed") return "completed";
   if (job.order_status !== "assigned") return "cancelled";
+  // Handed in on time: waiting for the files to pass scanning, not late.
+  if (job.reports_submitted_at) return "submitted";
   return new Date(job.upload_due_at).getTime() <= now ? "late" : "active";
 }
 
