@@ -27,6 +27,21 @@ export default async function RegisterPage() {
       }
     >
       <SignUpForm allowPhone={phoneAuthEnabled()} />
+      <p className="mt-4 text-sm text-ink-muted">
+        By creating an account you agree to the{" "}
+        <Link href="/terms" className={textLinkStyles}>
+          terms of service
+        </Link>
+        ,{" "}
+        <Link href="/privacy" className={textLinkStyles}>
+          privacy policy
+        </Link>{" "}
+        and{" "}
+        <Link href="/refunds" className={textLinkStyles}>
+          refund policy
+        </Link>
+        .
+      </p>
     </AuthCard>
   );
 }

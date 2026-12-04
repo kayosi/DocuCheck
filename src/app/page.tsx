@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Brand } from "@/components/layout/brand";
 import { buttonStyles } from "@/components/ui/button";
+import { LegalLinks } from "@/features/legal/legal-page";
 
 // The order of events is real, so the steps are numbered.
 const STEPS = [
@@ -75,8 +76,9 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line py-5 text-sm text-ink-muted">
-        AI detection results are indicators. They are not proof of who wrote a document.
+      <footer className="space-y-2 border-t border-line py-5 text-sm text-ink-muted">
+        <p>AI detection results are indicators. They are not proof of who wrote a document.</p>
+        <LegalLinks />
       </footer>
     </div>
   );

@@ -7,10 +7,11 @@ import { unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import { parseRetentionDays } from "./retention";
 import { runJobs, type JobDefinition, type RunSummary } from "./runner";
 
 // The names are the ones the administrator's health page expects.
-export const JOB_NAMES = ["deadlines", "unpaid_orders", "payments", "pay_later", "new_files", "daily_summary", "outbox", "housekeeping"] as const;
+export const JOB_NAMES = ["deadlines", "unpaid_orders", "payments", "pay_later", "new_files", "daily_summary", "outbox", "housekeeping", "retention"] as const;
 
 function definitions(): JobDefinition[] {
   const admin = createSupabaseAdminClient();
@@ -87,6 +88,35 @@ function definitions(): JobDefinition[] {
           summary: { sent: result.sent, failed: result.failed },
           failures: result.failed,
         };
+      },
+    },
+    {
+      // Removes stored files of finished orders after the configured days.
+      name: "retention",
+      run: async () => {
+        const config = parseRetentionDays(process.env.DOCUMENT_RETENTION_DAYS);
+        if ("error" in config) throw new Error(config.error);
+        if (config.days === 0) return { summary: { removed: 0 }, failures: 0 };
+        const due = unwrap(
+          "list expired files",
+          await admin.rpc("files_due_for_purge", { p_days: config.days, p_limit: 100 }),
+        );
+        let removed = 0;
+        let failures = 0;
+        for (const file of due) {
+          const result = await admin.storage.from(file.bucket).remove([file.path]);
+          if (result.error) {
+            failures += 1;
+            continue;
+          }
+          const recorded = await admin.rpc("record_file_purged", {
+            p_kind: file.kind,
+            p_file_id: file.file_id,
+          });
+          if (recorded.error) failures += 1;
+          else removed += 1;
+        }
+        return { summary: { removed }, failures };
       },
     },
     {

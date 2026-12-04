@@ -1,4 +1,5 @@
 import { Brand } from "@/components/layout/brand";
+import { LegalLinks } from "@/features/legal/legal-page";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -6,7 +7,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="mb-4 flex justify-center">
         <Brand />
       </div>
-      <main>{children}</main>
+      <main id="content">{children}</main>
+      <LegalLinks className="mt-6 flex justify-center" />
     </div>
   );
 }

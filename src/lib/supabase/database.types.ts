@@ -166,6 +166,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at: string | null
           rejection_reason: string | null
           scan_status: Database["public"]["Enums"]["scan_status"]
           scanned_at: string | null
@@ -185,6 +186,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at?: string | null
           rejection_reason?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
@@ -203,6 +205,7 @@ export type Database = {
           mime_type?: string
           order_id?: string
           original_filename?: string
+          purged_at?: string | null
           rejection_reason?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
@@ -545,6 +548,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at: string | null
           scan_status: Database["public"]["Enums"]["scan_status"]
           scanned_at: string | null
           sha256: string
@@ -560,6 +564,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
           sha256: string
@@ -574,6 +579,7 @@ export type Database = {
           mime_type?: string
           order_id?: string
           original_filename?: string
+          purged_at?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
           sha256?: string
@@ -1834,6 +1840,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at: string | null
           scan_status: Database["public"]["Enums"]["scan_status"]
           scanned_at: string | null
           seller_id: string
@@ -1851,6 +1858,7 @@ export type Database = {
           mime_type: string
           order_id: string
           original_filename: string
+          purged_at?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
           seller_id: string
@@ -1867,6 +1875,7 @@ export type Database = {
           mime_type?: string
           order_id?: string
           original_filename?: string
+          purged_at?: string | null
           scan_status?: Database["public"]["Enums"]["scan_status"]
           scanned_at?: string | null
           seller_id?: string
@@ -2877,6 +2886,15 @@ export type Database = {
         Returns: string
       }
       due_deadlines: { Args: { p_limit?: number }; Returns: string[] }
+      files_due_for_purge: {
+        Args: { p_days: number; p_limit?: number }
+        Returns: {
+          bucket: string
+          file_id: string
+          kind: string
+          path: string
+        }[]
+      }
       finish_provider_sync: {
         Args: {
           p_error?: string
@@ -2960,6 +2978,10 @@ export type Database = {
           p_storage_path?: string
           p_upload_id: string
         }
+        Returns: undefined
+      }
+      record_file_purged: {
+        Args: { p_file_id: string; p_kind: string }
         Returns: undefined
       }
       record_job_result: {

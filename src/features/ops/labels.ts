@@ -6,6 +6,7 @@ export const JOB_LABELS: Record<string, string> = {
   new_files: "New-file and deadline notices for checkers",
   daily_summary: "Daily administrator summary",
   outbox: "Sending email and Telegram messages",
+  retention: "Removing stored files of finished orders",
   housekeeping: "Housekeeping",
 };
 
