@@ -10,7 +10,9 @@ order completion with checker earnings, claims and the administrator's claim
 workflow, private order chat, and email and Telegram messages are in place, as are pay later, payouts, scheduled automation and the
 administrator's control centre ([Automation](docs/AUTOMATION.md)). An automatic
 malware scanner, legal pages and backups are not built yet. See also
-[Delivery, disputes and chat](docs/DELIVERY.md).
+[Delivery, disputes and chat](docs/DELIVERY.md). Subscriptions to AI services DocuCheck runs
+itself, with private chats deleted after 24 hours, are described in
+[AI service subscriptions](docs/SUBSCRIPTIONS.md).
 
 > **Do not take real money from customers yet.** Booking starts paused. No malware
 > scanner is connected, so every file waits for you to scan it by hand under

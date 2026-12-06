@@ -17,4 +17,5 @@ export const CREDIT_ENTRY_LABELS: Record<CreditEntryType, string> = {
   cash_refund: "Cash refund",
   admin_adjustment: "Adjustment",
   payment_credit: "Payment turned into credit",
+  subscription_spend: "Subscription",
 };

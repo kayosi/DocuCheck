@@ -34,6 +34,7 @@ is a secret and must never be committed or exposed to the browser.
 | `BINANCE_PAY_VERIFICATION`, `BINANCE_API_*` | for automatic payment checks | Leave `manual` until the adapter is verified against your account |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | for buyer email | `none` disables email |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | for Telegram | Checker and administrator notices |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | for AI services | Key of the provider each service uses. See `docs/SUBSCRIPTIONS.md` |
 | `DOCUMENT_RETENTION_DAYS` | optional | Days finished-order files are kept; default 90, `0` keeps forever, minimum 7 |
 | `SITE_OPERATOR_NAME`, `SUPPORT_EMAIL` | yes | Named on the legal pages |
 | `LOG_LEVEL` | optional | `info` by default |

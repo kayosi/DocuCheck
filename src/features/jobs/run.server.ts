@@ -11,7 +11,7 @@ import { parseRetentionDays } from "./retention";
 import { runJobs, type JobDefinition, type RunSummary } from "./runner";
 
 // The names are the ones the administrator's health page expects.
-export const JOB_NAMES = ["deadlines", "unpaid_orders", "payments", "pay_later", "new_files", "daily_summary", "outbox", "housekeeping", "retention"] as const;
+export const JOB_NAMES = ["deadlines", "unpaid_orders", "payments", "pay_later", "new_files", "daily_summary", "outbox", "housekeeping", "retention", "ai_chats"] as const;
 
 function definitions(): JobDefinition[] {
   const admin = createSupabaseAdminClient();
@@ -87,6 +87,23 @@ function definitions(): JobDefinition[] {
         return {
           summary: { sent: result.sent, failed: result.failed },
           failures: result.failed,
+        };
+      },
+    },
+    {
+      // Buyers' AI chats: every message is deleted 24 hours after it was written, and
+      // a message the provider never answered stops holding a place in the plan.
+      name: "ai_chats",
+      run: async () => {
+        const result = unwrap("purge ai chats", await admin.rpc("purge_expired_ai_chats"));
+        const counts = result as Record<string, number>;
+        return {
+          summary: {
+            messages: counts.messages ?? 0,
+            conversations: counts.conversations ?? 0,
+            freed: counts.stale ?? 0,
+          },
+          failures: 0,
         };
       },
     },

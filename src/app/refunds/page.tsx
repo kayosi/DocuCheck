@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Refund policy" };
 
 export default function RefundsPage() {
   return (
-    <LegalPage title="Refund policy" updated="3 December 2026">
+    <LegalPage title="Refund policy" updated="6 December 2026">
       <p>
         This policy says what happens to your money when an order is cancelled or a report is
         wrong. Every amount is recorded in a ledger that is never edited; corrections are added as
@@ -56,6 +56,14 @@ export default function RefundsPage() {
         receiver and time does not release your order. Send the details to <ContactLine />. We
         investigate, and a confirmed overpayment or late payment is credited to you. A transaction
         ID that has already been used for another order cannot be used again.
+      </p>
+
+      <h2>AI subscriptions</h2>
+      <p>
+        A plan is paid from your website credit. If the AI service fails to answer, that message is
+        not counted. If a plan is cancelled by us before it ends, or you were charged in error, write
+        to <ContactLine /> and the unused part is returned as website credit. Messages already used
+        are not refunded.
       </p>
 
       <h2>What is not refunded</h2>

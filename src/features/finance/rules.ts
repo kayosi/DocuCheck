@@ -26,6 +26,7 @@ export const EVENT_LABELS: Record<LedgerEvent, string> = {
   seller_earning_reversed: "Earning reversed",
   seller_payout: "Checker paid",
   debt_cancelled: "Unpaid amount cancelled",
+  subscription_sale: "Subscription sold",
 };
 
 type Balances = Partial<Record<LedgerAccount, number>>;

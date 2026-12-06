@@ -18,6 +18,7 @@ settled with your accounts, providers or a lawyer. None of them is claimed to wo
 | Earnings and margin are recorded correctly | `ledger.test.ts`, `audit.test.ts` (ledger, sales report and margin agree) |
 | Critical failures alert the administrator | `delivery.test.ts`, `automation.test.ts`, `audit.test.ts` |
 | Pay later, credit, cancellation, claims, chat, notices, retention | `automation`, `delivery`, `chat`, `ledger`, `audit` tests |
+| AI subscriptions: credit purchase and ledger, quotas, private chats, 24-hour deletion, admin grant and cancel | `subscriptions.test.ts`, `ai-provider.test.ts` |
 | Migrations apply to an existing database | `upgrade.test.ts`, `upgrade-delivery.test.ts` |
 
 Not covered by automated tests: the interface in a real browser against a real Supabase

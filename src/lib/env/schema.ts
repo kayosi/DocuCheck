@@ -21,6 +21,10 @@ export const serverEnvSchema = z.object({
     "must be the secret key, not the publishable key",
   ),
   AUTH_COOKIE_SECRET: required.min(32, "must be at least 32 characters"),
+  // Keys for the AI provider behind the subscription services. Both are optional:
+  // a service can only be switched on for a provider whose key is set.
+  ANTHROPIC_API_KEY: z.string().trim().min(1).optional(),
+  OPENAI_API_KEY: z.string().trim().min(1).optional(),
 });
 
 export const logLevelSchema = z.enum(["debug", "info", "warn", "error"]).catch("info");

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service" };
 export default function TermsPage() {
   const { name } = operator();
   return (
-    <LegalPage title="Terms of service" updated="3 December 2026">
+    <LegalPage title="Terms of service" updated="6 December 2026">
       <p>
         These terms apply when you use DocuCheck, run by {name} (&ldquo;we&rdquo;). By creating an
         account you agree to them.
@@ -93,6 +93,34 @@ export default function TermsPage() {
         an administrator, the checker&apos;s payment may be held and the checker may be suspended
         during review. Our decision on refunds and credit is described in the refund policy.
       </p>
+
+      <h2>AI services</h2>
+      <ul>
+        <li>
+          AI services are tools DocuCheck runs for you. Each plan gives you a set number of messages
+          for a set time. Unused messages do not carry over.
+        </li>
+        <li>
+          Answers can be wrong or incomplete. Check facts, sources and anything you rely on. An AI
+          answer, including any AI detection result, is not proof of who wrote a text.
+        </li>
+        <li>
+          Each message is deleted automatically 24 hours after it is written. Copy what you want to
+          keep before then. We cannot recover deleted chats.
+        </li>
+        <li>
+          You are responsible for how you use the answers, including following the rules of your
+          school, employer or publisher.
+        </li>
+        <li>
+          Do not use the services to break the law, to harm others, to create deceptive content, or
+          to share your access with other people. We may end a subscription that is used this way.
+        </li>
+        <li>
+          DocuCheck is not affiliated with, or endorsed by, any AI provider, writing tool or
+          similarity checker.
+        </li>
+      </ul>
 
       <h2>Prohibited use</h2>
       <ul>

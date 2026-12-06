@@ -33,6 +33,7 @@ can alert you.
 | `new_files` | Tells eligible checkers about new files; warns 30 minutes before an upload deadline | every run |
 | `daily_summary` | Sends the administrator the previous day's summary once, after 07:00 EAT | every run |
 | `outbox` | Sends queued email and Telegram messages, with retries | every run |
+| `ai_chats` | Deletes AI chat messages 24 hours after they were written, empty chats, and frees messages a provider never answered | every run |
 | `housekeeping` | Removes job-run records older than 30 days | daily effect |
 
 Every job is idempotent: messages carry a dedupe key, and state changes check the

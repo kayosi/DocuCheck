@@ -246,7 +246,12 @@ describe("business rules enforced by the database", () => {
       await expect(
         db.pool.query("update public.credit_ledger set amount_kes_cents = 1"),
       ).rejects.toThrow(/not permitted/);
+      // A table that subscriptions refer to cannot be truncated at all; with CASCADE the
+      // ledger's own guard refuses.
       await expect(db.pool.query("truncate public.credit_ledger")).rejects.toThrow(
+        /not permitted|cannot truncate/,
+      );
+      await expect(db.pool.query("truncate public.credit_ledger cascade")).rejects.toThrow(
         /not permitted/,
       );
     });

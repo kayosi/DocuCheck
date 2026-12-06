@@ -12,6 +12,194 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_conversations: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          id: string
+          last_message_at: string
+          service_code: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          service_code: string
+          title?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          service_code?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_conversations_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_conversations_service_code_fkey"
+            columns: ["service_code"]
+            isOneToOne: false
+            referencedRelation: "ai_services"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      ai_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          expires_at: string
+          id: number
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          expires_at?: string
+          id?: never
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: never
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_services: {
+        Row: {
+          code: string
+          description: string
+          enabled: boolean
+          kind: string
+          model: string
+          name: string
+          provider: string
+          sort_order: number
+          system_prompt: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          description: string
+          enabled?: boolean
+          kind: string
+          model?: string
+          name: string
+          provider?: string
+          sort_order?: number
+          system_prompt: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          description?: string
+          enabled?: boolean
+          kind?: string
+          model?: string
+          name?: string
+          provider?: string
+          sort_order?: number
+          system_prompt?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ai_usage: {
+        Row: {
+          buyer_id: string
+          conversation_id: string | null
+          created_at: string
+          finished_at: string | null
+          id: string
+          input_chars: number
+          output_chars: number
+          service_code: string
+          status: string
+          subscription_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          conversation_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          input_chars?: number
+          output_chars?: number
+          service_code: string
+          status?: string
+          subscription_id: string
+        }
+        Update: {
+          buyer_id?: string
+          conversation_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          input_chars?: number
+          output_chars?: number
+          service_code?: string
+          status?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_service_code_fkey"
+            columns: ["service_code"]
+            isOneToOne: false
+            referencedRelation: "ai_services"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "ai_usage_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1575,6 +1763,40 @@ export type Database = {
           },
         ]
       }
+      plan_services: {
+        Row: {
+          message_quota: number
+          plan_id: string
+          service_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_quota: number
+          plan_id: string
+          service_code: string
+        }
+        Update: {
+          message_quota?: number
+          plan_id?: string
+          service_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_services_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_services_service_code_fkey"
+            columns: ["service_code"]
+            isOneToOne: false
+            referencedRelation: "ai_services"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -2228,6 +2450,158 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string
+          duration_days: number
+          id: string
+          name: string
+          price_kes_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description?: string
+          duration_days: number
+          id?: string
+          name: string
+          price_kes_cents: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string
+          duration_days?: number
+          id?: string
+          name?: string
+          price_kes_cents?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_services: {
+        Row: {
+          message_quota: number
+          service_code: string
+          subscription_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_quota: number
+          service_code: string
+          subscription_id: string
+        }
+        Update: {
+          message_quota?: number
+          service_code?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_services_service_code_fkey"
+            columns: ["service_code"]
+            isOneToOne: false
+            referencedRelation: "ai_services"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "subscription_services_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          buyer_id: string
+          cancelled_at: string | null
+          cancelled_reason: string | null
+          created_at: string
+          credit_entry_id: number | null
+          ends_at: string
+          granted_by: string | null
+          id: string
+          note: string | null
+          plan_id: string
+          plan_name: string
+          price_kes_cents: number
+          source: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          credit_entry_id?: number | null
+          ends_at: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id: string
+          plan_name: string
+          price_kes_cents: number
+          source: string
+          starts_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          credit_entry_id?: number | null
+          ends_at?: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id?: string
+          plan_name?: string
+          price_kes_cents?: number
+          source?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_credit_entry_id_fkey"
+            columns: ["credit_entry_id"]
+            isOneToOne: true
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_link_codes: {
         Row: {
           code: string
@@ -2488,9 +2862,27 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_ai_services: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          description: string
+          enabled: boolean
+          kind: string
+          model: string
+          name: string
+          provider: string
+          sort_order: number
+          system_prompt: string
+        }[]
+      }
       admin_cancel_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: number
+      }
+      admin_cancel_subscription: {
+        Args: { p_reason: string; p_subscription_id: string }
+        Returns: undefined
       }
       admin_chat: {
         Args: { p_order_id: string }
@@ -2553,6 +2945,15 @@ export type Database = {
           order_id: string
           order_number: number
         }[]
+      }
+      admin_grant_subscription: {
+        Args: {
+          p_buyer_id: string
+          p_days?: number
+          p_note: string
+          p_plan_id: string
+        }
+        Returns: string
       }
       admin_late_jobs: {
         Args: Record<PropertyKey, never>
@@ -2631,6 +3032,20 @@ export type Database = {
           waiting_since: string
         }[]
       }
+      admin_plans: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          code: string
+          description: string
+          duration_days: number
+          name: string
+          plan_id: string
+          price_kes_cents: number
+          services: Json
+          subscribers: number
+        }[]
+      }
       admin_quote_record_credit: {
         Args: { p_buyer_id: string; p_record_id: string }
         Returns: number
@@ -2703,6 +3118,31 @@ export type Database = {
           seller_cost_kes_cents: number
         }[]
       }
+      admin_save_ai_service: {
+        Args: {
+          p_code: string
+          p_description: string
+          p_enabled: boolean
+          p_model: string
+          p_name: string
+          p_provider: string
+          p_system_prompt: string
+        }
+        Returns: undefined
+      }
+      admin_save_plan: {
+        Args: {
+          p_active: boolean
+          p_code: string
+          p_description: string
+          p_duration_days: number
+          p_name: string
+          p_plan_id?: string
+          p_price_kes_cents: number
+          p_services: Json
+        }
+        Returns: string
+      }
       admin_scan_file: {
         Args: { p_item_id: string; p_kind: string }
         Returns: {
@@ -2742,6 +3182,33 @@ export type Database = {
         Args: { p_action: string; p_buyer_id: string; p_reason?: string }
         Returns: undefined
       }
+      admin_subscription_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_subscriptions: number
+          failed_30d: number
+          messages_30d: number
+          revenue_30d_kes_cents: number
+          sold_30d: number
+        }[]
+      }
+      admin_subscriptions: {
+        Args: { p_limit?: number }
+        Returns: {
+          buyer_id: string
+          buyer_name: string
+          cancelled_reason: string
+          ends_at: string
+          id: string
+          messages_used: number
+          note: string
+          plan_name: string
+          price_kes_cents: number
+          source: string
+          starts_at: string
+          status: string
+        }[]
+      }
       admin_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_unpaid_pay_later: {
         Args: Record<PropertyKey, never>
@@ -2764,6 +3231,17 @@ export type Database = {
         Args: { p_amount_kes_cents: number; p_order_id: string }
         Returns: string
       }
+      begin_ai_message: {
+        Args: { p_content: string; p_conversation_id: string }
+        Returns: {
+          history: Json
+          model: string
+          provider: string
+          service_code: string
+          system_prompt: string
+          usage_id: string
+        }[]
+      }
       book_order: {
         Args: {
           p_delivery_minutes: number
@@ -2771,6 +3249,44 @@ export type Database = {
           p_rate_id: string
         }
         Returns: string
+      }
+      buy_subscription: {
+        Args: {
+          p_expected_price_kes_cents: number
+          p_plan_id: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      buyer_ai_conversations: {
+        Args: { p_service: string }
+        Returns: {
+          expires_at: string
+          id: string
+          last_message_at: string
+          title: string
+        }[]
+      }
+      buyer_ai_messages: {
+        Args: { p_conversation_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          expires_at: string
+          id: number
+          role: string
+        }[]
+      }
+      buyer_ai_services: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          description: string
+          ends_at: string
+          kind: string
+          name: string
+          remaining: number
+        }[]
       }
       buyer_claims: {
         Args: { p_order_id?: string }
@@ -2812,6 +3328,30 @@ export type Database = {
           repeat_buyer: boolean
           status: string
           unpaid: number
+        }[]
+      }
+      buyer_plans: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          description: string
+          duration_days: number
+          name: string
+          plan_id: string
+          price_kes_cents: number
+          services: Json
+        }[]
+      }
+      buyer_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ends_at: string
+          id: string
+          plan_name: string
+          services: Json
+          source: string
+          starts_at: string
+          status: string
         }[]
       }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -2885,7 +3425,12 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_rate_id: string }
         Returns: string
       }
+      delete_ai_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       due_deadlines: { Args: { p_limit?: number }; Returns: string[] }
+      fail_ai_message: { Args: { p_usage_id: string }; Returns: undefined }
       files_due_for_purge: {
         Args: { p_days: number; p_limit?: number }
         Returns: {
@@ -2894,6 +3439,10 @@ export type Database = {
           kind: string
           path: string
         }[]
+      }
+      finish_ai_message: {
+        Args: { p_content: string; p_usage_id: string }
+        Returns: undefined
       }
       finish_provider_sync: {
         Args: {
@@ -2944,6 +3493,10 @@ export type Database = {
         Returns: string
       }
       prune_job_runs: { Args: Record<PropertyKey, never>; Returns: number }
+      purge_expired_ai_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       raise_payment_cases: { Args: Record<PropertyKey, never>; Returns: number }
       record_chat_inspection: {
         Args: {
@@ -3245,6 +3798,7 @@ export type Database = {
         }
         Returns: string
       }
+      start_ai_conversation: { Args: { p_service: string }; Returns: string }
       submit_payment: {
         Args: {
           p_evidence_upload_id?: string
@@ -3314,6 +3868,7 @@ export type Database = {
         | "admin_adjustment"
         | "cash_refund"
         | "payment_credit"
+        | "subscription_spend"
       currency_code: "KES" | "USDT"
       earning_status: "pending" | "held" | "payable" | "paid" | "voided"
       ledger_account:
@@ -3337,6 +3892,7 @@ export type Database = {
         | "seller_earning_reversed"
         | "seller_payout"
         | "debt_cancelled"
+        | "subscription_sale"
       notification_channel: "in_app" | "email" | "telegram"
       notification_status: "queued" | "sent" | "failed" | "cancelled"
       order_status:
@@ -3519,6 +4075,7 @@ export const Constants = {
         "admin_adjustment",
         "cash_refund",
         "payment_credit",
+        "subscription_spend",
       ],
       currency_code: ["KES", "USDT"],
       earning_status: ["pending", "held", "payable", "paid", "voided"],
@@ -3544,6 +4101,7 @@ export const Constants = {
         "seller_earning_reversed",
         "seller_payout",
         "debt_cancelled",
+        "subscription_sale",
       ],
       notification_channel: ["in_app", "email", "telegram"],
       notification_status: ["queued", "sent", "failed", "cancelled"],

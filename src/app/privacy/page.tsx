@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   const days = process.env.DOCUMENT_RETENTION_DAYS?.trim() || "90";
   const keepsForever = days === "0";
   return (
-    <LegalPage title="Privacy policy" updated="3 December 2026">
+    <LegalPage title="Privacy policy" updated="6 December 2026">
       <p>
         This policy explains what personal information {name} collects through DocuCheck, why, who
         sees it and how long it is kept.
@@ -85,6 +85,16 @@ export default function PrivacyPage() {
         </li>
         <li>Account details are kept while your account exists.</li>
       </ul>
+
+      <h2>AI services</h2>
+      <p>
+        If you subscribe to an AI service, the text you write in a chat is sent to our AI provider so
+        it can produce an answer. Your chats are visible only to your own account. We do not read
+        them, and administrators have no screen that shows them. Each message is deleted
+        automatically 24 hours after it is written, and you can delete a chat sooner. We keep only
+        counts of how many messages you used, so your plan can be measured. Do not enter passwords,
+        payment details or other people&apos;s personal information. Our provider handles that text under its own terms and privacy policy.
+        </p>
 
       <h2>Your choices</h2>
       <p>

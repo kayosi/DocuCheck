@@ -23,6 +23,8 @@ import {
   BarChart3,
   Clock,
   HandCoins,
+  Repeat,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -53,6 +55,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   rates: Banknote,
   checkTypes: ListChecks,
   pricing: Tags,
+  aiServices: Sparkles,
+  subscriptions: Repeat,
 };
 
 export function NavLinks({
