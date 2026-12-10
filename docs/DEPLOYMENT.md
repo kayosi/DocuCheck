@@ -45,6 +45,25 @@ Any Node host that runs `next start` works (Vercel, a container, a VM). Build wi
 `npm ci && npm run build`. Serve only over HTTPS; the app sends HSTS and a content
 security policy (`next.config.ts`).
 
+**Render.** `render.yaml` in the project root is a blueprint for a web service and the
+one-minute scheduler cron job. In Render choose New, Blueprint, and select the repository.
+Fill in every variable marked "sync: false" (the Supabase keys, `APP_URL` for the cron job,
+and any provider keys), then deploy. The web service is on the `starter` plan because a
+free instance goes to sleep when idle, and a sleeping site cannot run orders overnight.
+The cron job reads `CRON_SECRET` from the web service so the two always match. Cron exit
+status 22 means the site answered with an error (usually a wrong or missing secret, or a
+sleeping or failing web service), so read the web service's logs first.
+
+Render's cron schedule is checked about once a minute but is not guaranteed. Add an
+external uptime monitor (for example UptimeRobot) on the site's home page so you are told
+when it is down, and check **System health**, which shows each job's last run and turns red
+when the scheduler stops. There is no separate health endpoint.
+
+**Keeping the repository tidy.** `npm run files:check` lists files that git tracks but the
+project no longer uses (stale copies left from earlier phases) and files it expects but
+cannot find, using `docs/FILE_MANIFEST.txt`. After adding or removing files run
+`npm run files:update` and commit the manifest.
+
 ## 4. The scheduler (required)
 
 Orders stop progressing without it. See `docs/AUTOMATION.md`. After deploying, call

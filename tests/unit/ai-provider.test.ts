@@ -6,6 +6,8 @@ import {
   createProvider,
   openAiBody,
   openAiProvider,
+  anthropicUsage,
+  openAiUsage,
   parseAnthropic,
   parseOpenAi,
   prepareHistory,
@@ -91,6 +93,22 @@ describe("provider requests", () => {
     expect(parseOpenAi({ choices: [{ message: { content: "Hello there" } }] })).toBe("Hello there");
   });
 
+  it("reads the token counts a provider reports, and nothing it does not", () => {
+    expect(anthropicUsage({ usage: { input_tokens: 12, output_tokens: 34 } })).toEqual({
+      inputTokens: 12,
+      outputTokens: 34,
+    });
+    expect(openAiUsage({ usage: { prompt_tokens: 5, completion_tokens: 6 } })).toEqual({
+      inputTokens: 5,
+      outputTokens: 6,
+    });
+    const unknown = { inputTokens: null, outputTokens: null };
+    expect(anthropicUsage({})).toEqual(unknown);
+    expect(openAiUsage(null)).toEqual(unknown);
+    expect(anthropicUsage({ usage: { input_tokens: -1, output_tokens: "7" } })).toEqual(unknown);
+    expect(openAiUsage({ usage: { prompt_tokens: 1.5, completion_tokens: NaN } })).toEqual(unknown);
+  });
+
   it("refuses an empty or unexpected reply", () => {
     expect(() => parseAnthropic({ content: [] })).toThrow(ProviderError);
     expect(() => parseAnthropic(null)).toThrow(ProviderError);
@@ -100,8 +118,8 @@ describe("provider requests", () => {
 
   it("sends the key in the header and the body to the provider's own host", async () => {
     const fetcher = reply({ content: [{ type: "text", text: "ok" }] });
-    const text = await anthropicProvider({ apiKey: "secret-key", fetch: fetcher as never }).complete(request);
-    expect(text).toBe("ok");
+    const answer = await anthropicProvider({ apiKey: "secret-key", fetch: fetcher as never }).complete(request);
+    expect(answer.text).toBe("ok");
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.anthropic.com/v1/messages");
     expect((init.headers as Record<string, string>)["x-api-key"]).toBe("secret-key");

@@ -33,8 +33,8 @@ can alert you.
 | `new_files` | Tells eligible checkers about new files; warns 30 minutes before an upload deadline | every run |
 | `daily_summary` | Sends the administrator the previous day's summary once, after 07:00 EAT | every run |
 | `outbox` | Sends queued email and Telegram messages, with retries | every run |
-| `ai_chats` | Deletes AI chat messages 24 hours after they were written, empty chats, and frees messages a provider never answered | every run |
-| `housekeeping` | Removes job-run records older than 30 days | daily effect |
+| `ai_chats` | Deletes AI chat messages 24 hours after they were written, empty chats, and frees messages a provider never answered; sends one reminder to buyers whose AI plan ends within three days | every run |
+| `housekeeping` | Removes job-run records older than 30 days, and the stored files of uploads that were never turned into an order after 24 hours (the upload is marked rejected and audited) | every run |
 
 Every job is idempotent: messages carry a dedupe key, and state changes check the
 state they expect. A failed item is picked up again on the next run. Every run is

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
+import { DOCUMENT_BUCKET } from "@/features/documents/rules";
 import { runOutbox } from "@/features/outbox/send.server";
 import { runPaymentCheck } from "@/features/payments/verification.server";
 import { unwrap } from "@/lib/errors";
@@ -93,12 +94,18 @@ function definitions(): JobDefinition[] {
     {
       // Buyers' AI chats: every message is deleted 24 hours after it was written, and
       // a message the provider never answered stops holding a place in the plan.
+      // Also reminds buyers whose plan ends within three days.
       name: "ai_chats",
       run: async () => {
         const result = unwrap("purge ai chats", await admin.rpc("purge_expired_ai_chats"));
         const counts = result as Record<string, number>;
+        const reminded = unwrap(
+          "send subscription reminders",
+          await admin.rpc("send_subscription_expiry_reminders"),
+        );
         return {
           summary: {
+            reminders: reminded,
             messages: counts.messages ?? 0,
             conversations: counts.conversations ?? 0,
             freed: counts.stale ?? 0,
@@ -137,10 +144,31 @@ function definitions(): JobDefinition[] {
       },
     },
     {
+      // Old job records, and files buyers picked but never ordered (older than 24 hours).
       name: "housekeeping",
       run: async () => {
         const removed = unwrap("prune job runs", await admin.rpc("prune_job_runs"));
-        return { summary: { removed }, failures: 0 };
+        const abandoned = unwrap(
+          "list abandoned uploads",
+          await admin.rpc("abandoned_uploads_due", { p_limit: 100 }),
+        );
+        let uploads = 0;
+        let failures = 0;
+        for (const upload of abandoned) {
+          const paths = [upload.incoming_path, upload.storage_path].filter(
+            (path): path is string => typeof path === "string" && path.length > 0,
+          );
+          // Removing a path that is already gone is not an error.
+          const result = await admin.storage.from(DOCUMENT_BUCKET).remove(paths);
+          if (result.error) {
+            failures += 1;
+            continue;
+          }
+          const recorded = await admin.rpc("record_upload_removed", { p_upload_id: upload.upload_id });
+          if (recorded.error) failures += 1;
+          else uploads += 1;
+        }
+        return { summary: { removed, uploads }, failures };
       },
     },
   ];

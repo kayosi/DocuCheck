@@ -6,8 +6,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { DataTable } from "@/components/ui/table";
-import { CancelSubscriptionButton, GrantForm } from "@/features/ai/components/admin-forms";
 import {
+  CancelSubscriptionButton,
+  GrantForm,
+  ServiceCostsForm,
+} from "@/features/ai/components/admin-forms";
+import {
+  getAiCostReport,
   getSubscriptionSummary,
   listAdminPlans,
   listAdminSubscriptions,
@@ -28,11 +33,12 @@ export default async function AdminSubscriptionsPage({
   await requireRole("admin");
   const { q } = await searchParams;
   const search = typeof q === "string" ? q.trim() : "";
-  const [summary, subscriptions, plans, buyers] = await Promise.all([
+  const [summary, subscriptions, plans, buyers, costs] = await Promise.all([
     getSubscriptionSummary(),
     listAdminSubscriptions(),
     listAdminPlans(),
     search ? findBuyers(search) : Promise.resolve([]),
+    getAiCostReport(30),
   ]);
 
   return (
@@ -54,6 +60,62 @@ export default async function AdminSubscriptionsPage({
           { label: "Provider errors in 30 days", value: Number(summary?.failed_30d ?? 0) },
         ]}
       />
+
+      <Card className="overflow-hidden">
+        <CardHeader
+          title="Provider cost estimate, last 30 days"
+          description="Token counts come from the provider's replies. Enter the provider's current price per million tokens to see an estimate. It is not an invoice: check it against the provider's bill."
+        />
+        <DataTable
+          caption="Estimated provider cost by service"
+          rows={costs}
+          rowKey={(c) => c.service_code}
+          empty={<EmptyState title="No services" description="Services appear here once created." />}
+          columns={[
+            { header: "Service", cell: (c) => c.service_name },
+            { header: "Messages", cell: (c) => Number(c.messages) },
+            {
+              header: "Tokens in / out",
+              cell: (c) =>
+                `${Number(c.input_tokens).toLocaleString("en-KE")} / ${Number(c.output_tokens).toLocaleString("en-KE")}`,
+            },
+            {
+              header: "Estimated cost",
+              cell: (c) => {
+                if (c.estimated_cost_usd === null) return "Enter prices";
+                const missing = Number(c.messages) - Number(c.messages_with_tokens);
+                return (
+                  <span>
+                    USD {Number(c.estimated_cost_usd).toFixed(2)}
+                    {missing > 0 ? (
+                      <span className="block text-sm text-ink-muted">
+                        {missing} messages had no token count, so the cost is understated.
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              },
+            },
+            {
+              header: "Provider prices",
+              cell: (c) => (
+                <ServiceCostsForm
+                  code={c.service_code}
+                  input={c.input_cost_usd_per_mtok}
+                  output={c.output_cost_usd_per_mtok}
+                />
+              ),
+            },
+          ]}
+        />
+        <CardBody>
+          <p className="text-sm text-ink-muted">
+            Compare this with sales above. Sales are in KES and cost is in USD, so convert with your
+            own exchange rate. A bundle shares its cost across services, so judge profit per plan, not
+            per service.
+          </p>
+        </CardBody>
+      </Card>
 
       <Card>
         <CardHeader

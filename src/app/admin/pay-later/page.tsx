@@ -6,8 +6,16 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
 import { orderReference } from "@/features/orders/status";
-import { ApproveButton, RevokeButton } from "@/features/pay-later/components/pay-later-forms";
-import { listPayLaterAccounts, listUnpaidPayLater } from "@/features/pay-later/queries";
+import {
+  ApproveButton,
+  DeclinePayLaterForm,
+  RevokeButton,
+} from "@/features/pay-later/components/pay-later-forms";
+import {
+  listPayLaterAccounts,
+  listPayLaterRequests,
+  listUnpaidPayLater,
+} from "@/features/pay-later/queries";
 import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
@@ -24,7 +32,11 @@ const STATUS = {
 
 export default async function AdminPayLaterPage() {
   await requireRole("admin");
-  const [accounts, unpaid] = await Promise.all([listPayLaterAccounts(), listUnpaidPayLater()]);
+  const [accounts, unpaid, requests] = await Promise.all([
+    listPayLaterAccounts(),
+    listUnpaidPayLater(),
+    listPayLaterRequests(),
+  ]);
   const overdue = unpaid.filter((o) => o.payment_due_at && new Date(o.payment_due_at) <= new Date());
 
   return (
@@ -38,6 +50,30 @@ export default async function AdminPayLaterPage() {
           Buyers with overdue orders are suspended automatically. Contact them, or wait for the
           payment to be confirmed.
         </Alert>
+      ) : null}
+
+      {requests.length > 0 ? (
+        <Card>
+          <CardHeader
+            title="Requests waiting"
+            description="Buyers who asked for pay later. Approving uses the same rules as the table below."
+          />
+          <div className="space-y-4 p-4 sm:p-6">
+            {requests.map((r) => (
+              <div key={r.request_id} className="grid gap-4 rounded-control border border-line p-4 lg:grid-cols-2">
+                <div className="space-y-2">
+                  <p className="font-semibold">{r.buyer_name || "Not named"}</p>
+                  <p className="text-sm text-ink-muted">
+                    Asked {formatDateTime(r.created_at)}. Paid orders: {r.paid_orders}. Unpaid:{" "}
+                    {r.unpaid} of 5. Overdue: {r.overdue}.
+                  </p>
+                  <ApproveButton buyerId={r.buyer_id} label="Approve" />
+                </div>
+                <DeclinePayLaterForm buyerId={r.buyer_id} />
+              </div>
+            ))}
+          </div>
+        </Card>
       ) : null}
 
       <Card className="overflow-hidden">

@@ -95,3 +95,22 @@ export const cancelSubscriptionSchema = z.object({
   subscriptionId: uuidSchema,
   reason: z.string().trim().min(3, "Give a reason").max(500, "Use 500 characters or fewer"),
 });
+
+const PRICE_MESSAGE = "Enter a price from 0 to 10,000, or leave both empty if you do not know it";
+const optionalPrice = z
+  .string()
+  .trim()
+  .transform((raw, context) => {
+    if (raw === "") return null;
+    if (/^\d{1,5}(\.\d{1,4})?$/.test(raw) && Number(raw) <= 10_000) return Number(raw);
+    context.addIssue({ code: "custom", message: PRICE_MESSAGE });
+    return z.NEVER;
+  });
+
+export const serviceCostsSchema = z
+  .object({ code: serviceCode, input: optionalPrice, output: optionalPrice })
+  .superRefine((value, context) => {
+    if ((value.input === null) !== (value.output === null)) {
+      context.addIssue({ code: "custom", path: ["output"], message: "Enter both prices, or leave both empty" });
+    }
+  });

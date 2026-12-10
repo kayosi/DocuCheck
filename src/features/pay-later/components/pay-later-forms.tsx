@@ -9,7 +9,12 @@ import { TextAreaField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
-import { setPayLaterAction, usePayLaterAction } from "../actions";
+import {
+  declinePayLaterAction,
+  requestPayLaterAction,
+  setPayLaterAction,
+  usePayLaterAction,
+} from "../actions";
 
 export function UsePayLaterForm({ orderId }: { orderId: string }) {
   const [state, action] = useActionState(usePayLaterAction, idleState);
@@ -73,5 +78,39 @@ export function RevokeButton({ buyerId, buyerName }: { buyerId: string; buyerNam
         </form>
       </Dialog>
     </>
+  );
+}
+
+export function RequestPayLaterForm() {
+  const [state, action] = useActionState(requestPayLaterAction, idleState);
+  return (
+    <form action={action} className="space-y-3">
+      <FormMessage state={state} />
+      <SubmitButton variant="secondary" pendingLabel="Sending">
+        Ask for pay later
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function DeclinePayLaterForm({ buyerId }: { buyerId: string }) {
+  const [state, action] = useActionState(declinePayLaterAction, idleState);
+  return (
+    <form action={action} className="max-w-md space-y-2" noValidate>
+      <FormMessage state={state} />
+      <input type="hidden" name="buyerId" value={buyerId} />
+      <TextAreaField
+        label="Reason the buyer will see"
+        name="reason"
+        rows={2}
+        maxLength={500}
+        required
+        defaultValue={state.values?.reason}
+        errors={state.fieldErrors?.reason}
+      />
+      <SubmitButton size="sm" variant="secondary" pendingLabel="Declining">
+        Decline request
+      </SubmitButton>
+    </form>
   );
 }

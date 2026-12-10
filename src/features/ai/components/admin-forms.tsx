@@ -13,6 +13,7 @@ import {
   cancelSubscriptionAction,
   grantSubscriptionAction,
   saveAiServiceAction,
+  saveServiceCostsAction,
   savePlanAction,
 } from "../actions";
 
@@ -224,5 +225,41 @@ export function CancelSubscriptionButton({
         </form>
       </Dialog>
     </>
+  );
+}
+
+export function ServiceCostsForm({
+  code,
+  input,
+  output,
+}: {
+  code: string;
+  input: number | null;
+  output: number | null;
+}) {
+  const [state, action] = useActionState(saveServiceCostsAction, idleState);
+  const values = state.status === "error" ? state.values : undefined;
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
+      <input type="hidden" name="code" value={code} />
+      <TextField
+        label="Input USD per 1M tokens"
+        name="input"
+        inputMode="decimal"
+        defaultValue={values?.input ?? (input ?? "")}
+        errors={state.fieldErrors?.input}
+      />
+      <TextField
+        label="Output USD per 1M tokens"
+        name="output"
+        inputMode="decimal"
+        defaultValue={values?.output ?? (output ?? "")}
+        errors={state.fieldErrors?.output}
+      />
+      <SubmitButton variant="secondary" pendingLabel="Saving">
+        Save prices
+      </SubmitButton>
+      <FormMessage state={state} />
+    </form>
   );
 }

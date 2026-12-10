@@ -18,9 +18,9 @@ breaks their terms and is not supported here.
 
 Plans are bought with **website credit**. The purchase is a `subscription_spend` credit entry, posted
 to the journal as a `subscription_sale` (credit owed to the buyer falls, sales rise), so the books
-still balance and `admin_ledger_check` still covers it. Credit is added through the existing
-administrator flow (payment recorded and credited). There is no separate card or Binance flow for
-subscriptions.
+still balance and `admin_ledger_check` still covers it. Credit is added on the buyer's **Add credit**
+page: the buyer sends money, then submits the transaction ID. The administrator confirms it under
+**Top-ups** (see `docs/TOPUPS.md`). There is no separate card or Binance flow for subscriptions.
 
 - Pressing Subscribe twice buys once (the request id makes a repeat return the first purchase).
 - Two purchases at the same moment cannot spend the same credit.
@@ -57,13 +57,19 @@ directly by any application role.
 - Answers arrive as one reply after the provider finishes (up to about a minute), not streamed.
 - A buyer can send one message at a time and at most six a minute; at most 20 new chats a day per
   service.
-- Provider costs are not tracked. "Sales" on Finance includes subscription sales, so margin shown
-  there is revenue less checker earnings and does not subtract what you pay the provider.
+- Provider cost is an **estimate**: token counts come from the provider's replies and you enter the
+  provider's price per million tokens on **Subscriptions**. Messages without a token count make it an
+  understatement, and the page says so. "Sales" on Finance includes subscription sales, so margin
+  shown there does not subtract what you pay the provider. Check the estimate against the provider's
+  own bill.
+- A buyer whose plan ends within three days gets one reminder (in the site and by email).
 - Grammarly, Canva and Turnitin are not integrated. A design or grammar product from a company
   that offers a reseller or partner API can be added as a new provider adapter once you have the
   agreement; until then those needs are served by the editor and design helper above, and similarity
   checks by the existing checker orders.
 - The provider receives the text a buyer sends. Choose a provider and plan whose data terms suit
   you, and have the privacy policy reviewed.
+- "Deleted after 24 hours" covers our database only. Database backups keep a copy until they expire,
+  and the provider keeps the text under its own terms. The privacy page says so.
 - Chats are deleted by the scheduler. If the scheduler stops, expired messages are still hidden from
   buyers immediately but are removed only when it runs again.

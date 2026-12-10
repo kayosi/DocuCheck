@@ -72,3 +72,8 @@ export async function getSubscriptionSummary() {
   const rows = unwrap("subscription summary", await supabase.rpc("admin_subscription_summary"));
   return rows[0] ?? null;
 }
+
+export async function getAiCostReport(days = 30) {
+  const supabase = await createSupabaseServerClient();
+  return unwrap("ai cost report", await supabase.rpc("admin_ai_cost_report", { p_days: days }));
+}

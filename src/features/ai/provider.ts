@@ -17,9 +17,26 @@ export type ProviderRequest = {
   maxTokens: number;
 };
 
+/** What the provider says it used. Null when it did not say, never a guess. */
+export type ProviderUsage = { inputTokens: number | null; outputTokens: number | null };
+export type ProviderReply = { text: string } & ProviderUsage;
+
 export interface AiProvider {
   readonly kind: ProviderKind;
-  complete(request: ProviderRequest): Promise<string>;
+  complete(request: ProviderRequest): Promise<ProviderReply>;
+}
+
+const count = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+
+export function anthropicUsage(payload: unknown): ProviderUsage {
+  const usage = (payload as { usage?: { input_tokens?: unknown; output_tokens?: unknown } } | null)?.usage;
+  return { inputTokens: count(usage?.input_tokens), outputTokens: count(usage?.output_tokens) };
+}
+
+export function openAiUsage(payload: unknown): ProviderUsage {
+  const usage = (payload as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null)?.usage;
+  return { inputTokens: count(usage?.prompt_tokens), outputTokens: count(usage?.completion_tokens) };
 }
 
 /** A provider call that failed. The message never contains the provider's reply. */
@@ -146,7 +163,7 @@ export function anthropicProvider(options: Options): AiProvider {
         anthropicBody(request),
         options,
       );
-      return parseAnthropic(payload);
+      return { text: parseAnthropic(payload), ...anthropicUsage(payload) };
     },
   };
 }
@@ -161,7 +178,7 @@ export function openAiProvider(options: Options): AiProvider {
         openAiBody(request),
         options,
       );
-      return parseOpenAi(payload);
+      return { text: parseOpenAi(payload), ...openAiUsage(payload) };
     },
   };
 }

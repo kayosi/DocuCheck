@@ -43,9 +43,9 @@ export async function sendAiMessage(input: { conversationId: string; content: st
     throw new AppError("UNAVAILABLE", "This service is not available right now. Try again later.");
   }
 
-  let answer: string;
+  let reply: Awaited<ReturnType<typeof provider.complete>>;
   try {
-    answer = await provider.complete({
+    reply = await provider.complete({
       model: started.model,
       system: started.system_prompt,
       messages: prepareHistory(Array.isArray(started.history) ? (started.history as ChatTurn[]) : []),
@@ -62,6 +62,11 @@ export async function sendAiMessage(input: { conversationId: string; content: st
 
   unwrap(
     "finish ai message",
-    await supabase.rpc("finish_ai_message", { p_usage_id: started.usage_id, p_content: answer }),
+    await supabase.rpc("finish_ai_message", {
+      p_usage_id: started.usage_id,
+      p_content: reply.text,
+      ...(reply.inputTokens !== null ? { p_input_tokens: reply.inputTokens } : {}),
+      ...(reply.outputTokens !== null ? { p_output_tokens: reply.outputTokens } : {}),
+    }),
   );
 }

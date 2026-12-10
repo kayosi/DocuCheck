@@ -1,0 +1,63 @@
+# Render blueprint: the web service and the scheduler that keeps it working.
+# New Blueprint on Render > connect this repository > fill in the values marked
+# "sync: false" when asked. Secrets are never stored in this file.
+#
+# The web service must be a paid instance. A free instance spins down after a
+# quiet period and delays requests by 50 seconds or more, which breaks the
+# scheduler and the Telegram webhook.
+services:
+  - type: web
+    name: docucheck
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: AUTH_COOKIE_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SITE_OPERATOR_NAME
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: BINANCE_PAY_VERIFICATION
+        value: manual
+      - key: DOCUMENT_RETENTION_DAYS
+        value: "90"
+      # Add these when you switch the services on (see docs/DEPLOYMENT.md):
+      # EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM,
+      # TELEGRAM_BOT_TOKEN, TELEGRAM_ADMIN_CHAT_ID, TELEGRAM_WEBHOOK_SECRET,
+      # TELEGRAM_BOT_USERNAME, ANTHROPIC_API_KEY, OPENAI_API_KEY
+
+  # Calls the scheduler every minute. It only needs curl, so nothing is built.
+  - type: cron
+    name: docucheck-scheduler
+    runtime: node
+    plan: starter
+    schedule: "* * * * *"
+    buildCommand: echo "nothing to build"
+    # --fail-with-body prints the reply on an error, so the run's log says why.
+    startCommand: >-
+      curl --silent --show-error --fail-with-body --max-time 55 -X POST
+      -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/jobs/run"
+    envVars:
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: docucheck
+          envVarKey: CRON_SECRET
+      - key: APP_URL
+        sync: false

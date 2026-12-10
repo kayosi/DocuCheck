@@ -18,6 +18,7 @@ import {
   planServicesFrom,
   saveServiceSchema,
   savePlanSchema,
+  serviceCostsSchema,
   sendMessageSchema,
   startConversationSchema,
   subscribeSchema,
@@ -233,6 +234,28 @@ export async function cancelSubscriptionAction(
       );
       revalidatePath("/admin/subscriptions");
       return { status: "success", message: "Subscription cancelled." };
+    },
+  });
+}
+
+export async function saveServiceCostsAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  return runFormAction({
+    name: "ai.save_costs",
+    schema: serviceCostsSchema,
+    formData,
+    handler: async ({ code, input, output }) => {
+      await requireRole("admin");
+      const supabase = await createSupabaseServerClient();
+      unwrap(
+        "save ai costs",
+        await supabase.rpc("admin_set_ai_service_costs", {
+          p_code: code,
+          p_input_usd_per_mtok: input as number,
+          p_output_usd_per_mtok: output as number,
+        }),
+      );
+      revalidatePath("/admin/subscriptions");
+      return { status: "success", message: "Prices saved." };
     },
   });
 }

@@ -90,11 +90,18 @@ export default function PrivacyPage() {
       <p>
         If you subscribe to an AI service, the text you write in a chat is sent to our AI provider so
         it can produce an answer. Your chats are visible only to your own account. We do not read
-        them, and administrators have no screen that shows them. Each message is deleted
-        automatically 24 hours after it is written, and you can delete a chat sooner. We keep only
-        counts of how many messages you used, so your plan can be measured. Do not enter passwords,
-        payment details or other people&apos;s personal information. Our provider handles that text under its own terms and privacy policy.
-        </p>
+        them, and administrators have no screen that shows them. Each message is deleted from our
+        system 24 hours after it is written, and you can delete a chat sooner. We keep only counts
+        of how many messages you used, and the number of tokens the provider reports, so your plan
+        and our costs can be measured.
+      </p>
+      <p>
+        Deletion has limits. The 24 hours applies to our own database. Copies in our database
+        backups are removed when those backups expire, and the provider handles the text you send
+        under its own terms and privacy policy, including how long it keeps it. These services are
+        shared between customers. Do not enter passwords, payment details or other people&apos;s
+        personal information, and delete your files from any tool when you have finished.
+      </p>
 
       <h2>Your choices</h2>
       <p>

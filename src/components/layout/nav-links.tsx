@@ -25,6 +25,8 @@ import {
   HandCoins,
   Repeat,
   Sparkles,
+  CirclePlus,
+  ArrowDownToLine,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,6 +59,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   pricing: Tags,
   aiServices: Sparkles,
   subscriptions: Repeat,
+  addCredit: CirclePlus,
+  topups: ArrowDownToLine,
 };
 
 export function NavLinks({

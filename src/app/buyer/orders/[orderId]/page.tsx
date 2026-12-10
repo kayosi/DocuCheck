@@ -37,7 +37,7 @@ import {
   timelineLabel,
 } from "@/features/orders/status";
 import { PayLaterCard } from "@/features/pay-later/components/pay-later-card";
-import { getBuyerPayLater } from "@/features/pay-later/queries";
+import { getBuyerPayLater, getPayLaterRequestState } from "@/features/pay-later/queries";
 import { PaymentHistory } from "@/features/payments/components/payment-history";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import {
@@ -68,7 +68,7 @@ export default async function BuyerOrderPage({
 
   const owed = owedCents(order);
   const delivered = order.status === "delivered" || order.status === "completed";
-  const [documents, timeline, payments, requests, creditCents, { done }, reports, claims, payLater] = await Promise.all([
+  const [documents, timeline, payments, requests, creditCents, { done }, reports, claims, payLater, payLaterRequest] = await Promise.all([
     listBuyerDocuments(viewer.id, order.id),
     getOrderTimeline(order.id),
     listBuyerPayments(viewer.id, order.id),
@@ -78,6 +78,7 @@ export default async function BuyerOrderPage({
     delivered ? listBuyerReports(order.id) : [],
     listBuyerClaims(order.id),
     order.status === "awaiting_payment" ? getBuyerPayLater() : null,
+    order.status === "awaiting_payment" ? getPayLaterRequestState() : null,
   ]);
   const windowOpen =
     order.status === "delivered" &&
@@ -139,7 +140,7 @@ export default async function BuyerOrderPage({
         </Alert>
       ) : null}
       {order.status === "awaiting_payment" && !pending ? (
-        <PayLaterCard orderId={order.id} standing={payLater} />
+        <PayLaterCard orderId={order.id} standing={payLater} request={payLaterRequest} />
       ) : null}
       {charge?.payment_due_at && !charge.settled_at && !charge.voided_at && order.status !== "cancelled" ? (
         <Alert tone="warning" title={`Payment due by ${formatDateTime(charge.payment_due_at)} (EAT)`}>

@@ -132,9 +132,11 @@ export default async function BuyerServicesPage() {
                   <p className="text-sm">{describePlanServices(plan.services)}</p>
                   {short ? (
                     <Alert tone="warning">
-                      You need {formatKes(plan.price_kes_cents - credit)} more website credit. Pay
-                      for it as you would for an order, and the administrator will add it to your
-                      account.
+                      You need {formatKes(plan.price_kes_cents - credit)} more website credit.{" "}
+                      <Link href="/buyer/credit" className="font-medium underline">
+                        Add credit
+                      </Link>{" "}
+                      by sending a payment and giving us the transaction ID.
                     </Alert>
                   ) : null}
                   <BuyPlanForm

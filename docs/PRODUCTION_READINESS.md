@@ -19,6 +19,9 @@ settled with your accounts, providers or a lawyer. None of them is claimed to wo
 | Critical failures alert the administrator | `delivery.test.ts`, `automation.test.ts`, `audit.test.ts` |
 | Pay later, credit, cancellation, claims, chat, notices, retention | `automation`, `delivery`, `chat`, `ledger`, `audit` tests |
 | AI subscriptions: credit purchase and ledger, quotas, private chats, 24-hour deletion, admin grant and cancel | `subscriptions.test.ts`, `ai-provider.test.ts` |
+| Credit top-ups: a claim never creates credit; credit equals the payment record; one use per transaction ID | `topups.test.ts` |
+| AI cost tracking and plan-expiry reminders | `ai-costs.test.ts`, `ai-provider.test.ts` |
+| Pay-later requests, abandoned-upload clean-up | `pay-later-requests.test.ts` |
 | Migrations apply to an existing database | `upgrade.test.ts`, `upgrade-delivery.test.ts` |
 
 Not covered by automated tests: the interface in a real browser against a real Supabase
@@ -55,8 +58,10 @@ project, real email or Telegram delivery, real payment provider responses, load.
 
 - Content-Security-Policy allows inline scripts (Next.js needs nonces for stricter
   rules). Add nonces before launch if you want it.
-- No automatic malware scanning, account deletion, email-change flow, in-site pay-later
-  request, upload clean-up of abandoned uploads, or rate limiting beyond Supabase Auth's.
+- No automatic malware scanning, account deletion, email-change flow, or rate limiting
+  beyond Supabase Auth's.
+- Top-ups have no screenshot upload. The administrator compares the transaction ID, amount,
+  currency, receiver and payer with the payment account.
 - Contact-detail filtering in chat is a deterrent. People can obscure details.
 - One correction round per claim. A suspension for a fake report or leak is lifted only
   by an administrator.

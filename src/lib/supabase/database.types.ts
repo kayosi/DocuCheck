@@ -96,9 +96,11 @@ export type Database = {
           code: string
           description: string
           enabled: boolean
+          input_cost_usd_per_mtok: number | null
           kind: string
           model: string
           name: string
+          output_cost_usd_per_mtok: number | null
           provider: string
           sort_order: number
           system_prompt: string
@@ -109,9 +111,11 @@ export type Database = {
           code: string
           description: string
           enabled?: boolean
+          input_cost_usd_per_mtok?: number | null
           kind: string
           model?: string
           name: string
+          output_cost_usd_per_mtok?: number | null
           provider?: string
           sort_order?: number
           system_prompt: string
@@ -121,9 +125,11 @@ export type Database = {
           code?: string
           description?: string
           enabled?: boolean
+          input_cost_usd_per_mtok?: number | null
           kind?: string
           model?: string
           name?: string
+          output_cost_usd_per_mtok?: number | null
           provider?: string
           sort_order?: number
           system_prompt?: string
@@ -139,7 +145,9 @@ export type Database = {
           finished_at: string | null
           id: string
           input_chars: number
+          input_tokens: number | null
           output_chars: number
+          output_tokens: number | null
           service_code: string
           status: string
           subscription_id: string
@@ -152,7 +160,9 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input_chars?: number
+          input_tokens?: number | null
           output_chars?: number
+          output_tokens?: number | null
           service_code: string
           status?: string
           subscription_id: string
@@ -164,7 +174,9 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input_chars?: number
+          input_tokens?: number | null
           output_chars?: number
+          output_tokens?: number | null
           service_code?: string
           status?: string
           subscription_id?: string
@@ -658,11 +670,90 @@ export type Database = {
           },
         ]
       }
+      credit_topup_requests: {
+        Row: {
+          buyer_id: string
+          claimed_amount: number
+          created_at: string
+          credit_record_id: string | null
+          currency: Database["public"]["Enums"]["currency_code"]
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          payer_note: string
+          request_id: string
+          status: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          claimed_amount: number
+          created_at?: string
+          credit_record_id?: string | null
+          currency: Database["public"]["Enums"]["currency_code"]
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          payer_note?: string
+          request_id: string
+          status?: string
+          transaction_id: string
+        }
+        Update: {
+          buyer_id?: string
+          claimed_amount?: number
+          created_at?: string
+          credit_record_id?: string | null
+          currency?: Database["public"]["Enums"]["currency_code"]
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          payer_note?: string
+          request_id?: string
+          status?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_topup_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_topup_requests_credit_record_id_fkey"
+            columns: ["credit_record_id"]
+            isOneToOne: false
+            referencedRelation: "provider_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_topup_requests_credit_record_id_fkey"
+            columns: ["credit_record_id"]
+            isOneToOne: false
+            referencedRelation: "unused_payment_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_topup_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_uploads: {
         Row: {
           buyer_id: string
           created_at: string
           expires_at: string
+          files_removed_at: string | null
           id: string
           incoming_path: string
           mime_type: string
@@ -681,6 +772,7 @@ export type Database = {
           buyer_id: string
           created_at?: string
           expires_at?: string
+          files_removed_at?: string | null
           id?: string
           incoming_path: string
           mime_type: string
@@ -698,6 +790,7 @@ export type Database = {
           buyer_id?: string
           created_at?: string
           expires_at?: string
+          files_removed_at?: string | null
           id?: string
           incoming_path?: string
           mime_type?: string
@@ -1388,6 +1481,49 @@ export type Database = {
             foreignKeyName: "pay_later_accounts_buyer_id_fkey"
             columns: ["buyer_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pay_later_requests: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_later_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_later_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2529,6 +2665,7 @@ export type Database = {
           created_at: string
           credit_entry_id: number | null
           ends_at: string
+          expiry_reminder_sent_at: string | null
           granted_by: string | null
           id: string
           note: string | null
@@ -2546,6 +2683,7 @@ export type Database = {
           created_at?: string
           credit_entry_id?: number | null
           ends_at: string
+          expiry_reminder_sent_at?: string | null
           granted_by?: string | null
           id?: string
           note?: string | null
@@ -2562,6 +2700,7 @@ export type Database = {
           created_at?: string
           credit_entry_id?: number | null
           ends_at?: string
+          expiry_reminder_sent_at?: string | null
           granted_by?: string | null
           id?: string
           note?: string | null
@@ -2846,6 +2985,14 @@ export type Database = {
       }
     }
     Functions: {
+      abandoned_uploads_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          incoming_path: string
+          storage_path: string
+          upload_id: string
+        }[]
+      }
       admin_account_contact: {
         Args: { p_user_id: string }
         Returns: {
@@ -2861,6 +3008,20 @@ export type Database = {
           p_request_id: string
         }
         Returns: undefined
+      }
+      admin_ai_cost_report: {
+        Args: { p_days?: number }
+        Returns: {
+          estimated_cost_usd: number
+          input_cost_usd_per_mtok: number
+          input_tokens: number
+          messages: number
+          messages_with_tokens: number
+          output_cost_usd_per_mtok: number
+          output_tokens: number
+          service_code: string
+          service_name: string
+        }[]
       }
       admin_ai_services: {
         Args: Record<PropertyKey, never>
@@ -2922,6 +3083,10 @@ export type Database = {
         Args: { p_buyer_id: string; p_note: string; p_record_id: string }
         Returns: number
       }
+      admin_decline_pay_later_request: {
+        Args: { p_buyer_id: string; p_reason: string }
+        Returns: undefined
+      }
       admin_dismiss_mismatch: {
         Args: { p_note: string; p_payment_id: string }
         Returns: undefined
@@ -2945,6 +3110,21 @@ export type Database = {
           order_id: string
           order_number: number
         }[]
+      }
+      admin_fulfil_topup: {
+        Args: { p_note: string; p_topup_id: string }
+        Returns: number
+      }
+      admin_fulfil_topup_with_receipt: {
+        Args: {
+          p_amount: number
+          p_currency: Database["public"]["Enums"]["currency_code"]
+          p_note: string
+          p_paid_at: string
+          p_receiver: string
+          p_topup_id: string
+        }
+        Returns: number
       }
       admin_grant_subscription: {
         Args: {
@@ -3004,6 +3184,18 @@ export type Database = {
           repeat_buyer: boolean
           status: string
           status_reason: string
+          unpaid: number
+        }[]
+      }
+      admin_pay_later_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_id: string
+          buyer_name: string
+          created_at: string
+          overdue: number
+          paid_orders: number
+          request_id: string
           unpaid: number
         }[]
       }
@@ -3100,6 +3292,10 @@ export type Database = {
         Args: { p_payment_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_reject_topup: {
+        Args: { p_reason: string; p_topup_id: string }
+        Returns: undefined
+      }
       admin_release_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
@@ -3177,6 +3373,14 @@ export type Database = {
           status: string
         }[]
       }
+      admin_set_ai_service_costs: {
+        Args: {
+          p_code: string
+          p_input_usd_per_mtok: number
+          p_output_usd_per_mtok: number
+        }
+        Returns: undefined
+      }
       admin_set_booking: { Args: { p_open: boolean }; Returns: undefined }
       admin_set_pay_later: {
         Args: { p_action: string; p_buyer_id: string; p_reason?: string }
@@ -3210,6 +3414,30 @@ export type Database = {
         }[]
       }
       admin_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_topups: {
+        Args: { p_status?: string }
+        Returns: {
+          buyer_email: string
+          buyer_id: string
+          buyer_name: string
+          claimed_amount: number
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          decided_at: string
+          decision_note: string
+          id: string
+          payer_note: string
+          record_amount: number
+          record_currency: string
+          record_id: string
+          record_paid_at: string
+          record_payer: string
+          record_receiver: string
+          record_used: boolean
+          status: string
+          transaction_id: string
+        }[]
+      }
       admin_unpaid_pay_later: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3330,6 +3558,15 @@ export type Database = {
           unpaid: number
         }[]
       }
+      buyer_pay_later_request: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blocked_reason: string
+          can_request: boolean
+          declined_note: string
+          is_open: boolean
+        }[]
+      }
       buyer_plans: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3342,6 +3579,20 @@ export type Database = {
           services: Json
         }[]
       }
+      buyer_request_pay_later: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      buyer_request_topup: {
+        Args: {
+          p_amount: number
+          p_currency: Database["public"]["Enums"]["currency_code"]
+          p_payer_note: string
+          p_request_id: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
       buyer_subscriptions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3352,6 +3603,20 @@ export type Database = {
           source: string
           starts_at: string
           status: string
+        }[]
+      }
+      buyer_topups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claimed_amount: number
+          created_at: string
+          credited_kes_cents: number
+          currency: Database["public"]["Enums"]["currency_code"]
+          decided_at: string
+          decision_note: string
+          id: string
+          status: string
+          transaction_id: string
         }[]
       }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
@@ -3441,7 +3706,12 @@ export type Database = {
         }[]
       }
       finish_ai_message: {
-        Args: { p_content: string; p_usage_id: string }
+        Args: {
+          p_content: string
+          p_input_tokens?: number
+          p_output_tokens?: number
+          p_usage_id: string
+        }
         Returns: undefined
       }
       finish_provider_sync: {
@@ -3598,6 +3868,10 @@ export type Database = {
           p_storage_path?: string
           p_upload_id: string
         }
+        Returns: undefined
+      }
+      record_upload_removed: {
+        Args: { p_upload_id: string }
         Returns: undefined
       }
       register_chat_upload: {
@@ -3762,6 +4036,10 @@ export type Database = {
         }[]
       }
       send_daily_summary: { Args: Record<PropertyKey, never>; Returns: string }
+      send_subscription_expiry_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       set_buyer_price: {
         Args: {
           p_price_kes_cents: number
