@@ -381,6 +381,7 @@ supabase/migrations/20261209000100_credit_topups.sql
 supabase/migrations/20261209000200_ai_costs_and_reminders.sql
 supabase/migrations/20261209000300_pay_later_requests.sql
 supabase/migrations/20261209000400_upload_cleanup.sql
+supabase/migrations/20261212000100_topup_rate_message.sql
 tests/db/access.test.ts
 tests/db/ai-costs.test.ts
 tests/db/audit.test.ts

@@ -24,6 +24,18 @@ page in the Firebase console, and tell me what it said.
 
 ## Part A: host on Firebase now
 
+> **Known risk: sign-in may not work on App Hosting.** The site's sign-in relies on cookies.
+> People running Next.js on Firebase App Hosting report that it can strip `Set-Cookie`
+> headers, so the browser never receives the sign-in cookie; Firebase has said it was fixed, and
+> later reports say it still fails
+> ([report](https://github.com/awinogrodzki/next-firebase-auth-edge/issues/188)).
+> I could not test it here. **Do A.1 to A.4, then sign in on the default `*.hosted.app` address
+> before you move your domain or switch anything off.** If you cannot stay signed in, use
+> **A.7 (Cloud Run)** or stay on Render. Do not move your real domain until sign-in works.
+
+The data stays in Supabase. The site runs on Google's infrastructure and the scheduler on
+Cloud Scheduler. You can do this now and drop Render once sign-in is proven.
+
 ### A.1 Create the project
 
 1. Open console.firebase.google.com, **Add project**, and choose a name. Note the **project ID**.
@@ -102,9 +114,31 @@ Add an uptime monitor (for example UptimeRobot) on the home page as well.
 - Authentication, SMTP: set a real email sender. The built-in one is limited and often not
   delivered.
 
-## Part B: the full Firebase setup
+### A.7 Fallback: run the same site on Cloud Run
 
-Do this when the phases that use these services are delivered. You can prepare it earlier.
+Cloud Run is the service App Hosting runs on, without the layer that strips cookies. It is in
+the same Google Cloud project and the same billing.
+
+```
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+  --project YOUR_PROJECT_ID
+gcloud run deploy docucheck --source . --project YOUR_PROJECT_ID --region YOUR_REGION \
+  --allow-unauthenticated --min-instances 1 --memory 1Gi \
+  --set-env-vars "NEXT_PUBLIC_APP_URL=https://YOUR-DOMAIN,NEXT_PUBLIC_SUPABASE_URL=...,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...,BINANCE_PAY_VERIFICATION=manual,DOCUMENT_RETENTION_DAYS=90" \
+  --set-secrets "SUPABASE_SECRET_KEY=supabase-secret-key:latest,CRON_SECRET=cron-secret:latest,AUTH_COOKIE_SECRET=auth-cookie-secret:latest"
+```
+
+`--allow-unauthenticated` only means the web needs no Google login to reach the site; the site
+has its own sign-in. Create the three secrets first in Secret Manager
+(`gcloud secrets create NAME --data-file=-`). Then map your domain in the Cloud Run console
+(**Manage custom domains**), and do A.5 with the Cloud Run address. This route uses a standard
+buildpack build of `npm run build` and `npm start`; I have not run it, so read the build log
+if it fails.
+
+## Part B: the full Firebase setup (not needed now)
+
+**You chose to keep the data in Supabase, so skip Part B.** It applies only if the data later
+moves to Firebase (see `FIREBASE_MIGRATION_PLAN.md`). Do this when the phases that use these services are delivered. You can prepare it earlier.
 
 ### B.1 Firestore
 

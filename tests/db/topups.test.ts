@@ -131,3 +131,35 @@ describe("credit top-up requests", () => {
     ).rejects.toBeTruthy();
   });
 });
+
+describe("top-up with no exchange rate", () => {
+  let kit: PaymentKit;
+  beforeAll(async () => {
+    kit = await createPaymentKit();
+    // The rates table is append-only, so the test lifts the guards to start with none.
+    await kit.db.pool.query("alter table public.exchange_rates disable trigger all");
+    await kit.db.pool.query("delete from public.exchange_rates");
+    await kit.db.pool.query("alter table public.exchange_rates enable trigger all");
+  });
+  afterAll(async () => {
+    await kit?.db.drop();
+  });
+
+  it("says to set the rate, not that the currency cannot be credited", async () => {
+    const buyer = await kit.fx.buyer();
+    const id = (await kit.call(buyer, "buyer_request_topup", "USDT", "5", kit.newTxid(), "", randomUUID())) as string;
+    await expect(
+      kit.call(kit.admin, "admin_fulfil_topup_with_receipt", id, "USDT", "2", "Receiver wallet", new Date(), "Seen in the account"),
+    ).rejects.toMatchObject({ code: "DC422", message: expect.stringContaining("exchange rate") });
+    expect(await kit.credit(buyer)).toBe(0);
+  });
+
+  it("still credits KES without a rate", async () => {
+    const buyer = await kit.fx.buyer();
+    const id = (await kit.call(buyer, "buyer_request_topup", "KES", "500", kit.newTxid(), "", randomUUID())) as string;
+    const value = Number(
+      await kit.call(kit.admin, "admin_fulfil_topup_with_receipt", id, "KES", "500", "M-Pesa till", new Date(), "Seen in the account"),
+    );
+    expect(value).toBe(50_000);
+  });
+});

@@ -1,5 +1,17 @@
 # Moving DocuCheck from Supabase to Firebase
 
+> **Decision (December 2026): the data stays in Supabase.** Phases 12 to 20 are not being
+> built. The reason is that every database call identifies the user through the Supabase
+> sign-in, so sign-in and data cannot move separately: it would be one cut-over of about 278
+> database functions and 72 files, with no benefit until the end and no way to test it against
+> real Firestore where it was written. The Phase 11 foundation (`src/lib/store`,
+> `src/lib/firebase`, the rules and App Hosting settings) is kept, unused by the running site,
+> for the day this is reopened. If you would rather not carry it, it can be removed without
+> touching anything else. The alternative worth costing first is Firebase with Cloud SQL
+> Postgres, which keeps the SQL and its tests.
+
+The plan below is what the full move would involve.
+
 The move is done in phases. After every phase the project builds and its tests pass.
 
 | Phase | What moves | Status |
