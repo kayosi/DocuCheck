@@ -1,0 +1,59 @@
+# Firebase App Hosting settings for the DocuCheck web app.
+# Values in "value" are not secret. Secrets are stored in Google Secret Manager and
+# named here with "secret"; create them with `firebase apphosting:secrets:set NAME`
+# (see docs/HOSTING-FIREBASE.md).
+
+runConfig:
+  cpu: 1
+  memoryMiB: 1024
+  # One instance always warm: orders, deadlines and the scheduler must not wait for
+  # a cold start. Raise maxInstances if traffic grows.
+  minInstances: 1
+  maxInstances: 10
+  concurrency: 80
+
+env:
+  - variable: NEXT_PUBLIC_APP_URL
+    value: https://REPLACE-WITH-YOUR-DOMAIN
+    availability:
+      - BUILD
+      - RUNTIME
+  # Supabase: needed until the data move finishes (Phase 20), then delete these three.
+  - variable: NEXT_PUBLIC_SUPABASE_URL
+    value: https://REPLACE-WITH-YOUR-PROJECT.supabase.co
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    value: REPLACE-WITH-YOUR-PUBLISHABLE-KEY
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: SUPABASE_SECRET_KEY
+    secret: supabase-secret-key
+    availability:
+      - RUNTIME
+  - variable: FIREBASE_PROJECT_ID
+    value: REPLACE-WITH-YOUR-PROJECT-ID
+    availability:
+      - RUNTIME
+  - variable: FIREBASE_STORAGE_BUCKET
+    value: REPLACE-WITH-YOUR-PROJECT-ID.firebasestorage.app
+    availability:
+      - RUNTIME
+  - variable: BINANCE_PAY_VERIFICATION
+    value: manual
+    availability:
+      - RUNTIME
+  - variable: DOCUMENT_RETENTION_DAYS
+    value: "90"
+    availability:
+      - RUNTIME
+  - variable: CRON_SECRET
+    secret: cron-secret
+    availability:
+      - RUNTIME
+  - variable: AUTH_COOKIE_SECRET
+    secret: auth-cookie-secret
+    availability:
+      - RUNTIME

@@ -23,6 +23,9 @@ export const serverEnvSchema = z.object({
   AUTH_COOKIE_SECRET: required.min(32, "must be at least 32 characters"),
   // Keys for the AI provider behind the subscription services. Both are optional:
   // a service can only be switched on for a provider whose key is set.
+  // Firebase (the move off Supabase). Optional until the app is switched over.
+  FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
+  FIREBASE_STORAGE_BUCKET: z.string().trim().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().trim().min(1).optional(),
   OPENAI_API_KEY: z.string().trim().min(1).optional(),
 });

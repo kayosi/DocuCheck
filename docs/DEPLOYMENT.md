@@ -45,6 +45,9 @@ Any Node host that runs `next start` works (Vercel, a container, a VM). Build wi
 `npm ci && npm run build`. Serve only over HTTPS; the app sends HSTS and a content
 security policy (`next.config.ts`).
 
+**Firebase.** See `docs/HOSTING-FIREBASE.md`. Part A hosts this app on Firebase App Hosting with the
+scheduler on Cloud Scheduler while the data is still in Supabase.
+
 **Render.** `render.yaml` in the project root is a blueprint for a web service and the
 one-minute scheduler cron job. In Render choose New, Blueprint, and select the repository.
 Fill in every variable marked "sync: false" (the Supabase keys, `APP_URL` for the cron job,

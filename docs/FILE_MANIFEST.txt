@@ -10,6 +10,9 @@ docs/BOOKING.md
 docs/DATABASE.md
 docs/DELIVERY.md
 docs/DEPLOYMENT.md
+docs/FIREBASE_DATA_MODEL.md
+docs/FIREBASE_MIGRATION_PLAN.md
+docs/HOSTING-FIREBASE.md
 docs/PAYMENTS.md
 docs/PRODUCTION_READINESS.md
 docs/RETENTION.md
@@ -22,6 +25,7 @@ package.json
 postcss.config.mjs
 render.yaml
 scripts/files.mjs
+scripts/firebase-make-admin.mjs
 src/app/(auth)/forgot-password/page.tsx
 src/app/(auth)/layout.tsx
 src/app/(auth)/login/page.tsx
@@ -320,10 +324,21 @@ src/lib/env/public.ts
 src/lib/env/schema.ts
 src/lib/env/server.ts
 src/lib/errors.ts
+src/lib/firebase/admin.ts
+src/lib/firebase/roles.ts
+src/lib/firebase/session.ts
 src/lib/logger.ts
 src/lib/money.ts
 src/lib/safe-redirect.ts
 src/lib/storage.ts
+src/lib/store/audit.ts
+src/lib/store/counter.ts
+src/lib/store/firestore.ts
+src/lib/store/keys.ts
+src/lib/store/ledger.ts
+src/lib/store/memory.ts
+src/lib/store/types.ts
+src/lib/store/unique.ts
 src/lib/supabase/admin.ts
 src/lib/supabase/cookie-options.ts
 src/lib/supabase/database.types.ts
@@ -391,6 +406,9 @@ tests/db/supabase-shim.sql
 tests/db/topups.test.ts
 tests/db/upgrade-delivery.test.ts
 tests/db/upgrade.test.ts
+tests/emulator/rules.emulator.test.ts
+tests/emulator/store.emulator.test.ts
+tests/store/contract.ts
 tests/stubs/server-only.ts
 tests/unit/access-control.test.ts
 tests/unit/ai-provider.test.ts
@@ -403,6 +421,7 @@ tests/unit/env.test.ts
 tests/unit/errors.test.ts
 tests/unit/files.ts
 tests/unit/finance.test.ts
+tests/unit/firebase-roles.test.ts
 tests/unit/job-documents.test.ts
 tests/unit/money.test.ts
 tests/unit/orders.test.ts
@@ -414,6 +433,7 @@ tests/unit/safe-redirect.test.ts
 tests/unit/sellers.test.ts
 tests/unit/server-actions.test.ts
 tests/unit/session.test.ts
+tests/unit/store-memory.test.ts
 tests/unit/uploads.test.ts
 tests/unit/validation.test.ts
 tsconfig.json

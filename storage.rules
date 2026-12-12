@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Documents and reports are private. They are uploaded and downloaded through the
+// server, which checks who is asking and hands out expiring signed links. Browsers
+// have no direct access to the bucket.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
