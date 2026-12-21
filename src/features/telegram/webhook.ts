@@ -30,7 +30,7 @@ export function parseTelegramUpdate(body: unknown): LinkRequest {
 
 export const REPLIES = {
   linked: "Telegram is connected. You will get new files, booking, deadline and message notices here.",
-  invalid: "That code is not valid or has expired. Make a new one on your DocuCheck account page.",
+  invalid: "That code is not valid or has expired. Make a new one on your Academic Tools Hub account page.",
   taken: "This Telegram account is already connected to another checker.",
-  help: "To connect, open your DocuCheck account page, choose Connect Telegram, then send /start followed by the code you are shown.",
+  help: "To connect, open your Academic Tools Hub account page, choose Connect Telegram, then send /start followed by the code you are shown.",
 } as const;

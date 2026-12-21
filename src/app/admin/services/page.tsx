@@ -25,7 +25,7 @@ export default async function AdminServicesPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI services and plans"
-        description="Services DocuCheck runs through a provider you pay for. Buyers subscribe with website credit. Chat text is deleted after 24 hours and is never shown to you."
+        description="Services Academic Tools Hub runs through a provider you pay for. Buyers subscribe with website credit. Chat text is deleted after 24 hours and is never shown to you."
       />
       {!keyReady.anthropic && !keyReady.openai ? (
         <Alert tone="warning" title="No provider key is set">

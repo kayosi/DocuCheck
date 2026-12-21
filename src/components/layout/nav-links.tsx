@@ -87,11 +87,13 @@ export function NavLinks({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center gap-3 rounded-control px-3 text-[0.9375rem]",
-                active ? "font-bold" : "text-ink-muted hover:bg-canvas hover:text-ink",
+                active
+                  ? "bg-brand-soft font-semibold text-brand shadow-[inset_3px_0_0_var(--color-gold)]"
+                  : "text-ink-muted hover:bg-canvas hover:text-ink",
               )}
             >
               <Icon aria-hidden className="size-5 shrink-0" />
-              <span className={cn(active && "marked")}>{item.label}</span>
+              <span>{item.label}</span>
               {item.icon === "notifications" && unread > 0 ? <UnreadCount count={unread} /> : null}
             </Link>
           </li>
@@ -103,7 +105,7 @@ export function NavLinks({
 
 export function UnreadCount({ count }: { count: number }) {
   return (
-    <span className="ml-auto min-w-6 rounded-full bg-marker px-1.5 text-center text-sm font-bold text-ink tabular-nums">
+    <span className="ml-auto min-w-6 rounded-full bg-gold px-1.5 text-center text-sm font-bold text-brand tabular-nums">
       {count > 99 ? "99+" : count}
       <span className="sr-only"> unread</span>
     </span>

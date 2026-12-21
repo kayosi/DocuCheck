@@ -43,7 +43,7 @@ export default async function BuyerServicesPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI services"
-        description="Subscribe to an AI assistant, a grammar editor and a design helper that DocuCheck runs for you. Each plan has a set number of messages."
+        description="Subscribe to an AI assistant, a grammar editor and a design helper that Academic Tools Hub runs for you. Each plan has a set number of messages."
       />
       <Alert tone="info" title="Short-lived, private chats">
         <p>{CHAT_RETENTION_NOTICE}</p>

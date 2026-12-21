@@ -9,7 +9,7 @@ export default function GlobalError(props: { error: unknown; retry: () => void }
   return (
     <html lang="en">
       <body>
-        <title>Something went wrong | DocuCheck</title>
+        <title>Something went wrong | Academic Tools Hub</title>
         <ErrorView {...props} />
       </body>
     </html>

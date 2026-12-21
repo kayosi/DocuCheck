@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated="6 December 2026">
       <p>
-        This policy explains what personal information {name} collects through DocuCheck, why, who
+        This policy explains what personal information {name} collects through Academic Tools Hub, why, who
         sees it and how long it is kept.
       </p>
 
@@ -110,7 +110,7 @@ export default function PrivacyPage() {
       </p>
 
       <h2>Children</h2>
-      <p>DocuCheck is not for people under 18.</p>
+      <p>Academic Tools Hub is not for people under 18.</p>
 
       <h2>Changes</h2>
       <p>We will show the date above when this policy changes.</p>

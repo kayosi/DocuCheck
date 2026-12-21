@@ -72,6 +72,7 @@ src/app/api/jobs/notifications/route.ts
 src/app/api/jobs/payments/route.ts
 src/app/api/jobs/run/route.ts
 src/app/api/telegram/webhook/route.ts
+src/app/apple-icon.png
 src/app/auth/confirm/route.ts
 src/app/buyer/account/page.tsx
 src/app/buyer/apply/page.tsx
@@ -95,7 +96,7 @@ src/app/dev/design-system/page.tsx
 src/app/error.tsx
 src/app/global-error.tsx
 src/app/globals.css
-src/app/icon.svg
+src/app/icon.png
 src/app/layout.tsx
 src/app/not-found.tsx
 src/app/page.tsx

@@ -97,7 +97,7 @@ export function NewOrderForm({
         <Card>
           <CardBody>
             <fieldset>
-              <legend className="font-serif text-lg font-semibold">Check type</legend>
+              <legend className="text-lg font-semibold">Check type</legend>
               <div className="mt-4 grid gap-3">
                 {checks.map((item) => (
                   <label key={item.id} className={CHOICE}>
@@ -131,7 +131,7 @@ export function NewOrderForm({
         <Card>
           <CardBody>
             <fieldset>
-              <legend className="font-serif text-lg font-semibold">Deadline</legend>
+              <legend className="text-lg font-semibold">Deadline</legend>
               <p className="mt-1 text-sm text-ink-muted">
                 The time starts when you place the order, so pay straight away.
               </p>

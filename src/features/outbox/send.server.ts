@@ -51,7 +51,7 @@ export async function runOutbox(
       result = await sendEmail(config.email, {
         to: item.email,
         subject: item.title,
-        text: `${item.body}\n\nSign in to DocuCheck to see the details.`,
+        text: `${item.body}\n\nSign in to Academic Tools Hub to see the details.`,
         key: item.notification_id,
       });
     } else if (item.channel === "telegram" && config.telegram) {

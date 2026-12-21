@@ -1,27 +1,26 @@
 @import "tailwindcss";
 
 /*
- * DocuCheck design tokens. The look borrows from marked-up paper: cool white
- * sheets, blue-black ink, a deep teal for actions and one highlighter yellow,
- * used only to show where you are or what matters.
+ * Academic Tools Hub design tokens. Navy for structure and actions, gold for
+ * the one thing to notice. Gold is used as a fill with navy text, never as
+ * text on white, where it is too faint to read.
  */
 @theme {
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
 
-  --color-canvas: #f2f4f7;
+  --color-canvas: #f5f7fa;
   --color-surface: #ffffff;
-  --color-subtle: #f7f9fb;
-  --color-ink: #17233c;
-  --color-ink-muted: #4d5a73;
-  --color-line: #dae0e9;
+  --color-subtle: #f9fafc;
+  --color-ink: #243247;
+  --color-ink-muted: #526074;
+  --color-line: #dde3ec;
   /* 3:1 against white, so form controls stay visible. */
-  --color-line-strong: #828da3;
+  --color-line-strong: #8190a5;
 
-  --color-brand: #0f5c55;
-  --color-brand-strong: #0a453f;
-  --color-brand-soft: #e1efed;
-  --color-marker: #ffe45c;
+  --color-brand: #102b50;
+  --color-brand-strong: #173d68;
+  --color-brand-soft: #e7edf5;
+  --color-gold: #d6a638;
 
   --color-success: #1b663c;
   --color-success-soft: #e2f2e7;
@@ -32,8 +31,8 @@
   --color-info: #1b518a;
   --color-info-soft: #e5eef9;
 
-  --radius-control: 0.375rem;
-  --radius-surface: 0.625rem;
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
 }
 
 @layer base {
@@ -47,26 +46,11 @@
 
   h1,
   h2 {
-    @apply font-serif;
     text-wrap: balance;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
-  }
-}
-
-@layer components {
-  /* A highlighter stroke behind text. */
-  .marked {
-    background-image: linear-gradient(
-      transparent 52%,
-      var(--color-marker) 52%,
-      var(--color-marker) 92%,
-      transparent 92%
-    );
-    box-decoration-break: clone;
-    padding-inline: 0.15em;
   }
 }
 

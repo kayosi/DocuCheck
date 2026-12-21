@@ -40,7 +40,7 @@ export async function AppShell({
       </a>
 
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
-        <Brand href={home} className="px-3" />
+        <Brand href={home} className="px-1" />
         <nav aria-label="Main" className="mt-6 flex-1 overflow-y-auto">
           <NavLinks items={items} unread={unread} />
         </nav>

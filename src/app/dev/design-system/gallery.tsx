@@ -25,7 +25,7 @@ const SWATCHES = [
   ["Surface", "bg-surface"],
   ["Ink", "bg-ink"],
   ["Brand", "bg-brand"],
-  ["Marker", "bg-marker"],
+  ["Gold", "bg-gold"],
   ["Danger", "bg-danger"],
 ] as const;
 
@@ -45,7 +45,7 @@ export function DesignSystemGallery() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 font-serif text-3xl font-semibold">Source Serif for headings</p>
+          <p className="mt-5 text-3xl font-semibold">Public Sans for headings</p>
           <p className="mt-1">Public Sans for body text, controls and tables.</p>
         </CardBody>
       </Card>

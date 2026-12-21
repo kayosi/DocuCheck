@@ -1,4 +1,4 @@
-# DocuCheck
+# Academic Tools Hub
 
 A managed marketplace for document checks: buyers order, approved checkers do the
 work, and the administrator controls prices, rates, approvals and money.
@@ -10,7 +10,7 @@ order completion with checker earnings, claims and the administrator's claim
 workflow, private order chat, and email and Telegram messages are in place, as are pay later, payouts, scheduled automation and the
 administrator's control centre ([Automation](docs/AUTOMATION.md)). An automatic
 malware scanner, legal pages and backups are not built yet. See also
-[Delivery, disputes and chat](docs/DELIVERY.md). Subscriptions to AI services DocuCheck runs
+[Delivery, disputes and chat](docs/DELIVERY.md). Subscriptions to AI services Academic Tools Hub runs
 itself, with private chats deleted after 24 hours, are described in
 [AI service subscriptions](docs/SUBSCRIPTIONS.md).
 

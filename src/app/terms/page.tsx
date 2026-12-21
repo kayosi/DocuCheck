@@ -9,13 +9,13 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of service" updated="6 December 2026">
       <p>
-        These terms apply when you use DocuCheck, run by {name} (&ldquo;we&rdquo;). By creating an
+        These terms apply when you use Academic Tools Hub, run by {name} (&ldquo;we&rdquo;). By creating an
         account you agree to them.
       </p>
 
-      <h2>What DocuCheck is</h2>
+      <h2>What Academic Tools Hub is</h2>
       <p>
-        DocuCheck is a managed marketplace. Buyers order AI-writing and similarity reports for a
+        Academic Tools Hub is a managed marketplace. Buyers order AI-writing and similarity reports for a
         document. Independent checkers, approved by us, prepare the reports. We set prices, approve
         checkers, verify payments, hold funds, handle disputes and pay checkers. We are not
         affiliated with the makers of any checking tool, and checkers are not our employees.
@@ -97,7 +97,7 @@ export default function TermsPage() {
       <h2>AI services</h2>
       <ul>
         <li>
-          AI services are tools DocuCheck runs for you. Each plan gives you a set number of messages
+          AI services are tools Academic Tools Hub runs for you. Each plan gives you a set number of messages
           for a set time. Unused messages do not carry over.
         </li>
         <li>
@@ -117,7 +117,7 @@ export default function TermsPage() {
           to share your access with other people. We may end a subscription that is used this way.
         </li>
         <li>
-          DocuCheck is not affiliated with, or endorsed by, any AI provider, writing tool or
+          Academic Tools Hub is not affiliated with, or endorsed by, any AI provider, writing tool or
           similarity checker.
         </li>
       </ul>

@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 import type { ComponentProps } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "accent" | "outline-light";
 export type ButtonSize = "sm" | "md";
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -10,6 +10,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: "border border-line-strong bg-surface text-ink hover:bg-subtle",
   ghost: "text-ink hover:bg-canvas",
   danger: "bg-danger text-white hover:brightness-90",
+  // For use on a navy background.
+  accent: "bg-gold text-brand hover:brightness-105",
+  "outline-light": "border border-white/60 text-white hover:bg-white/10",
 };
 
 const SIZES: Record<ButtonSize, string> = {

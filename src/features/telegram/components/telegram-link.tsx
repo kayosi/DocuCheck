@@ -53,7 +53,7 @@ export function TelegramLink({ linked, botName }: { linked: boolean; botName: st
         ) : code ? (
           <div className="space-y-2">
             <p>
-              Open {botName ? `@${botName}` : "the DocuCheck bot"} in Telegram and send this
+              Open {botName ? `@${botName}` : "the Academic Tools Hub bot"} in Telegram and send this
               message within 15 minutes:
             </p>
             <p className="rounded-control bg-subtle px-3 py-2 font-mono text-lg select-all">

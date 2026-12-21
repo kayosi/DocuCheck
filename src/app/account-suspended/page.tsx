@@ -18,7 +18,7 @@ export default async function AccountSuspendedPage() {
     <main className="mx-auto max-w-lg px-6 py-16 text-center">
       <h1 className="text-2xl font-semibold">Your account is suspended</h1>
       <p className="mt-2 text-ink-muted">
-        You cannot use DocuCheck while the suspension is in place. Contact the administrator if
+        You cannot use Academic Tools Hub while the suspension is in place. Contact the administrator if
         you think this is a mistake.
       </p>
       <form action={signOutAction} className="mt-6">

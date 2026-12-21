@@ -1,16 +1,33 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { cn } from "@/lib/cn";
 
 import type { Route } from "next";
 
-export function Brand({ href = "/", className }: { href?: Route; className?: string }) {
+/** The logo mark and name. Use tone="light" on a navy background. */
+export function Brand({
+  href = "/",
+  className,
+  tone = "dark",
+}: {
+  href?: Route;
+  className?: string;
+  tone?: "dark" | "light";
+}) {
   return (
     <Link
       href={href}
-      className={cn("inline-flex min-h-11 items-center font-serif text-xl font-bold", className)}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2.5 text-base font-bold",
+        tone === "light" ? "text-white focus-visible:outline-gold" : "text-brand",
+        className,
+      )}
     >
-      <span className="marked">DocuCheck</span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-control bg-brand">
+        <Image src="/logo-mark.png" alt="" width={22} height={22} priority />
+      </span>
+      Academic Tools Hub
     </Link>
   );
 }

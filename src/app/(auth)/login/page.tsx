@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       title="Sign in"
       footer={
         <p>
-          New to DocuCheck?{" "}
+          New to Academic Tools Hub?{" "}
           <Link href="/register" className={textLinkStyles}>
             Create an account
           </Link>
