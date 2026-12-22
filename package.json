@@ -1,5 +1,5 @@
 {
-  "name": "docucheck",
+  "name": "academic-tools-hub",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -18,8 +18,8 @@
     "files:check": "node scripts/files.mjs",
     "files:update": "node scripts/files.mjs update",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-docucheck \"vitest run --config vitest.emulator.config.ts\"",
-    "emulators": "firebase emulators:start --project demo-docucheck"
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-academic-tools-hub \"vitest run --config vitest.emulator.config.ts\"",
+    "emulators": "firebase emulators:start --project demo-academic-tools-hub"
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "5.3.0",

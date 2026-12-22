@@ -1,4 +1,4 @@
-# Moving DocuCheck from Supabase to Firebase
+# Moving Academic Tools Hub from Supabase to Firebase
 
 > **Decision (December 2026): the data stays in Supabase.** Phases 12 to 20 are not being
 > built. The reason is that every database call identifies the user through the Supabase

@@ -1,4 +1,4 @@
-# Hosting DocuCheck on Firebase
+# Hosting Academic Tools Hub on Firebase
 
 This guide has two parts.
 
@@ -46,7 +46,7 @@ Cloud Scheduler. You can do this now and drop Render once sign-in is proven.
 ### A.2 Fill in `apphosting.yaml`
 
 Replace every `REPLACE-WITH-...` value:
-- `NEXT_PUBLIC_APP_URL`: your site's final address, for example `https://docucheck.example.com`.
+- `NEXT_PUBLIC_APP_URL`: your site's final address, for example `https://hub.example.com`.
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: from your Supabase
   project. These two are public and safe to commit.
 - `FIREBASE_PROJECT_ID` and `FIREBASE_STORAGE_BUCKET`: from your Firebase project.
@@ -76,7 +76,7 @@ firebase apphosting:secrets:set auth-cookie-secret
 1. In the console open **App Hosting**, **Get started**, and connect your GitHub repository.
 2. Choose the live branch (`main`), the root directory `/`, and a region.
    The region cannot be changed later.
-3. Name the backend `docucheck` (it matches `firebase.json`).
+3. Name the backend `academic-tools-hub` (it matches `firebase.json`).
 4. Every push to the live branch now builds and rolls out. Watch the first rollout under
    **App Hosting, Rollouts**. A build error is shown there; the usual cause is a missing
    variable or secret.
@@ -91,7 +91,7 @@ The site must call `/api/jobs/run` every minute. This replaces the Render cron j
 
 ```
 gcloud services enable cloudscheduler.googleapis.com --project YOUR_PROJECT_ID
-gcloud scheduler jobs create http docucheck-scheduler \
+gcloud scheduler jobs create http hub-scheduler \
   --project YOUR_PROJECT_ID --location YOUR_REGION \
   --schedule "* * * * *" --time-zone "Africa/Nairobi" \
   --uri "https://YOUR-DOMAIN/api/jobs/run" --http-method POST \
@@ -122,7 +122,7 @@ the same Google Cloud project and the same billing.
 ```
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   --project YOUR_PROJECT_ID
-gcloud run deploy docucheck --source . --project YOUR_PROJECT_ID --region YOUR_REGION \
+gcloud run deploy academic-tools-hub --source . --project YOUR_PROJECT_ID --region YOUR_REGION \
   --allow-unauthenticated --min-instances 1 --memory 1Gi \
   --set-env-vars "NEXT_PUBLIC_APP_URL=https://YOUR-DOMAIN,NEXT_PUBLIC_SUPABASE_URL=...,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...,BINANCE_PAY_VERIFICATION=manual,DOCUMENT_RETENTION_DAYS=90" \
   --set-secrets "SUPABASE_SECRET_KEY=supabase-secret-key:latest,CRON_SECRET=cron-secret:latest,AUTH_COOKIE_SECRET=auth-cookie-secret:latest"

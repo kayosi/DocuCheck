@@ -7,7 +7,7 @@
     "rules": "storage.rules"
   },
   "apphosting": {
-    "backendId": "docucheck",
+    "backendId": "academic-tools-hub",
     "rootDir": "/",
     "ignore": [
       "node_modules",

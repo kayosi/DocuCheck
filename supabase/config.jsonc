@@ -2,7 +2,7 @@
   "$schema": "https://supabase.com/schemas/config/v1.json",
   // Used by the Supabase CLI for local development. Hosted projects are
   // configured in the dashboard: mirror the "auth" settings there.
-  "project_id": "docucheck",
+  "project_id": "academic-tools-hub",
   "api": {
     "enabled": true,
     "port": 54321,

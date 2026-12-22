@@ -144,7 +144,7 @@ function definitions(): JobDefinition[] {
       },
     },
     {
-      // Old job records, and files buyers picked but never ordered (older than 24 hours).
+      // Old job records, support chats older than 90 days, and files buyers picked but never ordered (older than 24 hours).
       name: "housekeeping",
       run: async () => {
         const removed = unwrap("prune job runs", await admin.rpc("prune_job_runs"));
@@ -168,7 +168,8 @@ function definitions(): JobDefinition[] {
           if (recorded.error) failures += 1;
           else uploads += 1;
         }
-        return { summary: { removed, uploads }, failures };
+        const chats = unwrap("remove old support chats", await admin.rpc("purge_support_chats"));
+        return { summary: { removed, uploads, chats }, failures };
       },
     },
   ];

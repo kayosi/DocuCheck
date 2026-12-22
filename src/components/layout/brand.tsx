@@ -19,7 +19,7 @@ export function Brand({
     <Link
       href={href}
       className={cn(
-        "inline-flex min-h-11 items-center gap-2.5 text-base font-bold",
+        "inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap text-sm font-bold sm:text-base",
         tone === "light" ? "text-white focus-visible:outline-gold" : "text-brand",
         className,
       )}

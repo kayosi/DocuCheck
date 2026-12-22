@@ -1,7 +1,7 @@
 # AI service subscriptions
 
-Buyers can subscribe to three services that DocuCheck runs itself: an AI assistant, a grammar
-and editing tool, and a design helper. DocuCheck calls an AI provider's API with a key it pays for.
+Buyers can subscribe to three services that Academic Tools Hub runs itself: an AI assistant, a grammar
+and editing tool, and a design helper. Academic Tools Hub calls an AI provider's API with a key it pays for.
 **No third-party account is shared or resold.** Selling shared logins to other companies' products
 breaks their terms and is not supported here.
 

@@ -1,6 +1,6 @@
 # Deployment
 
-DocuCheck is a Next.js application backed by one Supabase project (Postgres, Auth,
+Academic Tools Hub is a Next.js application backed by one Supabase project (Postgres, Auth,
 private Storage). Nothing is deployed from this repository automatically.
 
 ## 1. Supabase
@@ -36,7 +36,7 @@ is a secret and must never be committed or exposed to the browser.
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | for Telegram | Checker and administrator notices |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | for AI services | Key of the provider each service uses. See `docs/SUBSCRIPTIONS.md` |
 | `DOCUMENT_RETENTION_DAYS` | optional | Days finished-order files are kept; default 90, `0` keeps forever, minimum 7 |
-| `SITE_OPERATOR_NAME`, `SUPPORT_EMAIL` | yes | Named on the legal pages |
+| `SITE_OPERATOR_NAME` | yes | Named on the legal pages |
 | `LOG_LEVEL` | optional | `info` by default |
 
 ## 3. Host

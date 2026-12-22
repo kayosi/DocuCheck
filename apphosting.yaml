@@ -1,4 +1,4 @@
-# Firebase App Hosting settings for the DocuCheck web app.
+# Firebase App Hosting settings for the Academic Tools Hub web app.
 # Values in "value" are not secret. Secrets are stored in Google Secret Manager and
 # named here with "secret"; create them with `firebase apphosting:secrets:set NAME`
 # (see docs/HOSTING-FIREBASE.md).

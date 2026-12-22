@@ -46,7 +46,7 @@ project, real email or Telegram delivery, real payment provider responses, load.
 6. **Legal review.** The terms, privacy policy and refund policy are templates written
    for this application, not legal advice. Have a lawyer review them for your country
    (for Kenya, including Data Protection Act registration and cross-border transfer rules
-   for Supabase, email and Telegram), and set `SITE_OPERATOR_NAME` and `SUPPORT_EMAIL`.
+   for Supabase, email and Telegram), and set `SITE_OPERATOR_NAME`.
 7. **Backups.** Turn on and test them (`docs/BACKUP_RECOVERY.md`).
 8. **The Document Checking Website Guide was never available to the assistant.** The
    requirements came from the project instructions and phase prompts. Someone must read

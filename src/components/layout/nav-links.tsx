@@ -27,6 +27,7 @@ import {
   Sparkles,
   CirclePlus,
   ArrowDownToLine,
+  MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -61,6 +62,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   subscriptions: Repeat,
   addCredit: CirclePlus,
   topups: ArrowDownToLine,
+  support: MessagesSquare,
 };
 
 export function NavLinks({

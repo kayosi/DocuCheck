@@ -96,7 +96,7 @@ describe("parseTelegramUpdate", () => {
       chatId: "4242",
       code: "A1B2C3D4E5",
     });
-    expect(parseTelegramUpdate(update("/link@DocuCheckBot A1B2C3D4E5")).kind).toBe("link");
+    expect(parseTelegramUpdate(update("/link@AcademicToolsHubBot A1B2C3D4E5")).kind).toBe("link");
   });
 
   it("answers anything else with help, but never in a group", () => {

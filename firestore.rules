@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// DocuCheck reads and writes Firestore only from its own server, through the
+// Academic Tools Hub reads and writes Firestore only from its own server, through the
 // Firebase Admin SDK, which is not subject to these rules. Browsers get no access
 // at all: every permission check lives in server code, and nothing a user's
 // device can send reaches the database directly.

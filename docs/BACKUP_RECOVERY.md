@@ -12,7 +12,7 @@ payment evidence). The database is the record of money; protect it first.
 2. **Your own off-site copy, weekly at least.** From a trusted machine:
 
    ```
-   pg_dump "$DIRECT_DATABASE_URL" --format=custom --no-owner --file=docucheck-$(date +%F).dump
+   pg_dump "$DIRECT_DATABASE_URL" --format=custom --no-owner --file=hub-$(date +%F).dump
    ```
 
    Use the direct connection string from the Supabase dashboard, keep it out of the
@@ -40,7 +40,7 @@ A backup that has never been restored is not a backup.
 1. **Stop the scheduler** (disable the cron) and put the site in maintenance so no
    job or user writes during recovery.
 2. Restore: point-in-time recovery from the Supabase dashboard to the chosen minute, or
-   create a new project and `pg_restore --no-owner --dbname "$NEW_URL" docucheck.dump`.
+   create a new project and `pg_restore --no-owner --dbname "$NEW_URL" hub.dump`.
 3. Apply any migrations newer than the backup (`supabase db push`).
 4. Run `admin_ledger_check()`. Investigate any failure before reopening. The ledger is
    append-only, so a failing check means the restore is incomplete or wrong.

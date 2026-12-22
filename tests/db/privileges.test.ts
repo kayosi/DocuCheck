@@ -98,6 +98,10 @@ describe("database privileges and shared rules", () => {
       [
         ...[
           "admin_ai_services",
+          "admin_support_close",
+          "admin_support_conversations",
+          "admin_support_reply",
+          "admin_support_thread",
           "admin_cancel_subscription",
           "admin_ai_cost_report",
           "admin_decline_pay_later_request",

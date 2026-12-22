@@ -31,8 +31,6 @@ services:
         generateValue: true
       - key: SITE_OPERATOR_NAME
         sync: false
-      - key: SUPPORT_EMAIL
-        sync: false
       - key: BINANCE_PAY_VERIFICATION
         value: manual
       - key: DOCUMENT_RETENTION_DAYS

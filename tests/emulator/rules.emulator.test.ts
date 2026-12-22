@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (!host) throw new Error("Run this with: npm run test:emulator (it starts the Firestore emulator).");
 
-const base = `http://${host}/v1/projects/demo-docucheck/databases/(default)/documents`;
+const base = `http://${host}/v1/projects/demo-academic-tools-hub/databases/(default)/documents`;
 const unsigned = (claims: Record<string, unknown>) => {
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `${part({ alg: "none", typ: "JWT" })}.${part({ iss: "https://securetoken.google.com/demo-docucheck", aud: "demo-docucheck", sub: "u1", user_id: "u1", ...claims })}.`;
+  return `${part({ alg: "none", typ: "JWT" })}.${part({ iss: "https://securetoken.google.com/demo-academic-tools-hub", aud: "demo-academic-tools-hub", sub: "u1", user_id: "u1", ...claims })}.`;
 };
 
 async function call(method: string, path: string, token?: string, body?: unknown) {

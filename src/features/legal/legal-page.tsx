@@ -9,18 +9,15 @@ import type { ReactNode } from "react";
 export function operator() {
   return {
     name: process.env.SITE_OPERATOR_NAME?.trim() || "the operator of this site",
-    email: process.env.SUPPORT_EMAIL?.trim() || null,
   };
 }
 
+/** Points to the Contact us page. No personal address is printed on the site. */
 export function ContactLine() {
-  const { email } = operator();
-  return email ? (
-    <a className="font-semibold underline" href={`mailto:${email}`}>
-      {email}
-    </a>
-  ) : (
-    <span>the support address shown on your account page</span>
+  return (
+    <Link className="font-semibold underline" href="/contact">
+      the Contact us page
+    </Link>
   );
 }
 
@@ -41,6 +38,11 @@ export function LegalLinks({ className }: { className?: string }) {
         <li>
           <Link href="/refunds" className="inline-block py-1 underline">
             Refund policy
+          </Link>
+        </li>
+        <li>
+          <Link href="/contact" className="inline-block py-1 underline">
+            Contact us
           </Link>
         </li>
       </ul>

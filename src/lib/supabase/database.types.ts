@@ -2741,6 +2741,91 @@ export type Database = {
           },
         ]
       }
+      support_conversations: {
+        Row: {
+          awaiting_reply: boolean
+          created_at: string
+          display_name: string
+          id: string
+          key_hash: string
+          last_message_at: string
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          awaiting_reply?: boolean
+          created_at?: string
+          display_name: string
+          id?: string
+          key_hash: string
+          last_message_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          awaiting_reply?: boolean
+          created_at?: string
+          display_name?: string
+          id?: string
+          key_hash?: string
+          last_message_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_conversations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          from_admin: boolean
+          id: string
+          sender_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          from_admin: boolean
+          id?: string
+          sender_id?: string | null
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          from_admin?: boolean
+          id?: string
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_link_codes: {
         Row: {
           code: string
@@ -3413,6 +3498,37 @@ export type Database = {
           status: string
         }[]
       }
+      admin_support_close: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+      admin_support_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          awaiting_reply: boolean
+          display_name: string
+          id: string
+          is_account: boolean
+          last_body: string
+          last_message_at: string
+          status: string
+        }[]
+      }
+      admin_support_reply: {
+        Args: { p_body: string; p_conversation_id: string }
+        Returns: undefined
+      }
+      admin_support_thread: {
+        Args: { p_conversation_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          display_name: string
+          from_admin: boolean
+          id: string
+          status: string
+        }[]
+      }
       admin_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_topups: {
         Args: { p_status?: string }
@@ -3767,6 +3883,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      purge_support_chats: { Args: Record<PropertyKey, never>; Returns: number }
       raise_payment_cases: { Args: Record<PropertyKey, never>; Returns: number }
       record_chat_inspection: {
         Args: {
@@ -4099,6 +4216,25 @@ export type Database = {
           p_tools_description: string
         }
         Returns: string
+      }
+      support_send: {
+        Args: {
+          p_body: string
+          p_key_hash: string
+          p_name: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      support_thread: {
+        Args: { p_key_hash: string }
+        Returns: {
+          body: string
+          created_at: string
+          from_admin: boolean
+          id: string
+          status: string
+        }[]
       }
       suspend_seller: {
         Args: { p_reason: string; p_seller_id: string }

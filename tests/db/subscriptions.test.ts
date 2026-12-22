@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createPaymentKit, type PaymentKit } from "./payments-kit";
 
-// Phase 9: subscriptions to DocuCheck's own AI services. These tests state the
+// Phase 9: subscriptions to Academic Tools Hub's own AI services. These tests state the
 // rules that matter: money goes through the ledger, quotas cannot be overdrawn,
 // chats are private and short-lived, and nobody else can read them.
 

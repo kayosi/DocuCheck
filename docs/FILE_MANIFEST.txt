@@ -65,12 +65,15 @@ src/app/admin/sellers/applications/[applicationId]/page.tsx
 src/app/admin/sellers/page.tsx
 src/app/admin/services/page.tsx
 src/app/admin/subscriptions/page.tsx
+src/app/admin/support/[id]/page.tsx
+src/app/admin/support/page.tsx
 src/app/admin/topups/page.tsx
 src/app/api/chat-files/[uploadId]/route.ts
 src/app/api/jobs/deadlines/route.ts
 src/app/api/jobs/notifications/route.ts
 src/app/api/jobs/payments/route.ts
 src/app/api/jobs/run/route.ts
+src/app/api/support/thread/route.ts
 src/app/api/telegram/webhook/route.ts
 src/app/apple-icon.png
 src/app/auth/confirm/route.ts
@@ -91,6 +94,7 @@ src/app/buyer/page.tsx
 src/app/buyer/payments/page.tsx
 src/app/buyer/services/[code]/page.tsx
 src/app/buyer/services/page.tsx
+src/app/contact/page.tsx
 src/app/dev/design-system/gallery.tsx
 src/app/dev/design-system/page.tsx
 src/app/error.tsx
@@ -303,6 +307,12 @@ src/features/sellers/queries.ts
 src/features/sellers/rules.ts
 src/features/sellers/schemas.ts
 src/features/sellers/status.ts
+src/features/support/actions.ts
+src/features/support/components/reply-form.tsx
+src/features/support/components/support-chat.tsx
+src/features/support/queries.ts
+src/features/support/rules.ts
+src/features/support/visitor.server.ts
 src/features/telegram/actions.ts
 src/features/telegram/components/telegram-link.tsx
 src/features/telegram/webhook.ts
@@ -383,6 +393,8 @@ supabase/migrations/20261209000200_ai_costs_and_reminders.sql
 supabase/migrations/20261209000300_pay_later_requests.sql
 supabase/migrations/20261209000400_upload_cleanup.sql
 supabase/migrations/20261212000100_topup_rate_message.sql
+supabase/migrations/20261221000100_support_chat.sql
+supabase/migrations/20261221000200_summary_name.sql
 tests/db/access.test.ts
 tests/db/ai-costs.test.ts
 tests/db/audit.test.ts
@@ -405,6 +417,7 @@ tests/db/privileges.test.ts
 tests/db/rules.test.ts
 tests/db/subscriptions.test.ts
 tests/db/supabase-shim.sql
+tests/db/support.test.ts
 tests/db/topups.test.ts
 tests/db/upgrade-delivery.test.ts
 tests/db/upgrade.test.ts
@@ -435,6 +448,7 @@ tests/unit/safe-redirect.test.ts
 tests/unit/sellers.test.ts
 tests/unit/server-actions.test.ts
 tests/unit/session.test.ts
+tests/unit/storage-errors.test.ts
 tests/unit/store-memory.test.ts
 tests/unit/uploads.test.ts
 tests/unit/validation.test.ts

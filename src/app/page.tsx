@@ -24,6 +24,35 @@ const STEPS = [
   },
 ];
 
+// Plain starting points for people who do not know which check they need.
+const STARTING_POINTS = [
+  {
+    need: "I want to know if my work looks copied.",
+    note: "You are worried about matching text.",
+    action: "Order a plagiarism check. The report shows which passages match other sources.",
+  },
+  {
+    need: "I want to see if my work reads as AI-written.",
+    note: "A teacher or a platform asked for it.",
+    action: "Order an AI check. The result is an indicator, not proof of who wrote it.",
+  },
+  {
+    need: "I need both reports.",
+    note: "A submission asks for plagiarism and AI results.",
+    action: "Order one of each, or a check that includes both if one is listed. You see the price before you pay.",
+  },
+  {
+    need: "I need it by a certain time.",
+    note: "A deadline is close.",
+    action: "Pick your deadline when you order. Late orders are cancelled and credited in full.",
+  },
+  {
+    need: "I am not sure yet.",
+    note: "You have questions first.",
+    action: "Start a live chat. You do not need an account.",
+  },
+];
+
 const PROMISES = [
   {
     title: "Private by default",
@@ -45,24 +74,32 @@ export default function HomePage() {
       <div className="bg-brand text-white">
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
           <header className="flex items-center justify-between gap-2 py-3">
-            <Brand tone="light" />
-            <Link
-              href="/login"
-              className={buttonStyles({ variant: "outline-light", size: "sm" })}
-            >
-              Sign in
-            </Link>
+            <Brand tone="light" className="min-w-0" />
+            <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-3">
+              <Link
+                href="/contact"
+                className="hidden min-h-11 items-center px-2 text-sm font-semibold text-white/90 sm:inline-flex underline-offset-4 hover:underline"
+              >
+                Contact us
+              </Link>
+              <Link
+                href="/login"
+                className={buttonStyles({ variant: "outline-light", size: "sm" })}
+              >
+                Sign in
+              </Link>
+            </nav>
           </header>
 
-          <section className="py-14 sm:py-20">
-            <h1 className="max-w-2xl text-4xl leading-tight font-semibold sm:text-5xl">
+          <section className="py-10 sm:py-16 lg:py-20">
+            <h1 className="max-w-2xl text-[clamp(1.875rem,6vw,3rem)] leading-tight font-semibold">
               Document checks, done by approved checkers
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-white/85">
+            <p className="mt-4 max-w-xl text-base text-white/85 sm:mt-5 sm:text-lg">
               Academic Tools Hub connects you with independent checkers who prepare AI and
               similarity reports. Your file stays private from upload to delivery.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row [&>a]:w-full sm:[&>a]:w-auto">
               <Link href="/register" className={buttonStyles({ variant: "accent" })}>
                 Create an account
               </Link>
@@ -96,6 +133,40 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section aria-labelledby="start-heading" className="mt-14">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
+            <div>
+              <h2 id="start-heading" className="text-2xl font-semibold text-brand">
+                You do not need to know which check to pick
+              </h2>
+              <p className="mt-3 text-ink-muted">
+                Most people start with a worry, not a product name. Tell us what you are facing and
+                we will point you to the right check.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row [&>a]:w-full sm:[&>a]:w-auto">
+                <Link href="/register" className={buttonStyles({ variant: "primary" })}>
+                  Create an account
+                </Link>
+                <Link href="/contact" className={buttonStyles({ variant: "secondary" })}>
+                  Chat with us
+                </Link>
+              </div>
+            </div>
+            <ul className="space-y-3">
+              {STARTING_POINTS.map((point) => (
+                <li key={point.need} className="rounded-surface border border-line bg-surface p-4">
+                  <p className="font-semibold">{point.need}</p>
+                  <p className="text-sm text-ink-muted">{point.note}</p>
+                  <p className="mt-3 border-t border-line pt-3 text-sm">
+                    <span className="font-semibold text-brand">What to do: </span>
+                    {point.action}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section aria-labelledby="promise-heading" className="mt-14">

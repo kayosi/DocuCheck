@@ -82,7 +82,7 @@ describe("outbox configuration", () => {
 });
 
 describe("message providers", () => {
-  const email = { apiKey: "re_key", from: "DocuCheck <no-reply@example.test>", baseUrl: "https://api.resend.com" };
+  const email = { apiKey: "re_key", from: "Academic Tools Hub <no-reply@example.test>", baseUrl: "https://api.resend.com" };
   const telegram = { token: TOKEN, chatId: "42", baseUrl: "https://api.telegram.org" };
 
   it("posts an email with a bearer key and an idempotency key", async () => {

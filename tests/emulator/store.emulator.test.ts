@@ -13,7 +13,7 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
   throw new Error("Run this with: npm run test:emulator (it starts the Firestore emulator).");
 }
 
-const app = initializeApp({ projectId: "demo-docucheck" }, `emulator-${Date.now()}`);
+const app = initializeApp({ projectId: "demo-academic-tools-hub" }, `emulator-${Date.now()}`);
 const db = getFirestore(app);
 db.settings({ ignoreUndefinedProperties: true });
 afterAll(async () => {

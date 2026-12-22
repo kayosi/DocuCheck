@@ -10,6 +10,7 @@ import { requireRole } from "@/features/auth/session";
 import { JOB_LABELS } from "@/features/ops/labels";
 import { getSystemHealth } from "@/features/ops/queries";
 import { formatDateTime } from "@/lib/dates";
+import { checkStorage } from "@/lib/storage";
 
 import type { Metadata } from "next";
 
@@ -18,6 +19,10 @@ export const metadata: Metadata = { title: "System health" };
 export default async function AdminHealthPage() {
   await requireRole("admin");
   const health = await getSystemHealth();
+  // A storage check that cannot run is shown as a problem, not as a crash.
+  const storage = await checkStorage().catch(() => null);
+  const storageProblems = storage?.filter((b) => b.problem) ?? [];
+  const keyIsWrong = storageProblems.some((b) => b.problem === "bad_key");
   const stale = health.jobs.filter((j) => j.stale);
 
   return (
@@ -35,6 +40,22 @@ export default async function AdminHealthPage() {
       ) : (
         <Alert tone="success" title="Scheduled jobs are running">
           Every scheduled job has run within the last 10 minutes.
+        </Alert>
+      )}
+
+      {storage === null || storageProblems.length > 0 ? (
+        <Alert tone="danger" title="File storage has a problem">
+          {keyIsWrong
+            ? "The server was refused by storage. SUPABASE_SECRET_KEY on your host is probably wrong. Copy the secret key from Supabase under Project Settings, API Keys, and save it on the host."
+            : storageProblems.some((b) => b.problem === "missing_bucket")
+              ? `These storage buckets are missing: ${storageProblems.filter((b) => b.problem === "missing_bucket").map((b) => b.bucket).join(", ")}. Uploading a file recreates a missing bucket, or run the storage migrations.`
+              : storageProblems.some((b) => b.problem === "public_bucket")
+                ? "A storage bucket is public. Make it private in Supabase under Storage."
+                : "Storage could not be reached. Check NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY on your host."}
+        </Alert>
+      ) : (
+        <Alert tone="success" title="File storage is working">
+          All {storage.length} private buckets are present and private.
         </Alert>
       )}
 

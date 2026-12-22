@@ -20,7 +20,7 @@ export async function createTestDatabase({ upTo }: { upTo?: string } = {}) {
   if (!LOCAL_HOSTS.has(url.hostname)) {
     throw new Error("TEST_DATABASE_URL must point at a local PostgreSQL server");
   }
-  const name = `docucheck_test_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  const name = `hub_test_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
 
   const server = new pg.Client({ connectionString: url.toString() });
   await server.connect();

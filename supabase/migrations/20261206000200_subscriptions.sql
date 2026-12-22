@@ -1,6 +1,6 @@
--- Phase 9: subscriptions to DocuCheck's own AI services.
+-- Phase 9: subscriptions to the site's own AI services.
 --
--- These are services DocuCheck runs itself through a provider API it pays for.
+-- These are services the site runs itself through a provider API it pays for.
 -- No third party account is shared or resold. Each buyer has a private
 -- workspace, and what they type is deleted 24 hours after each message.
 --
