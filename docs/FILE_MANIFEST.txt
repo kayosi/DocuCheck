@@ -12,6 +12,7 @@ docs/DELIVERY.md
 docs/DEPLOYMENT.md
 docs/FIREBASE_DATA_MODEL.md
 docs/FIREBASE_MIGRATION_PLAN.md
+docs/HOMEWORK_HELP.md
 docs/HOSTING-FIREBASE.md
 docs/PAYMENTS.md
 docs/PRODUCTION_READINESS.md
@@ -45,6 +46,8 @@ src/app/admin/finance/credit/[buyerId]/page.tsx
 src/app/admin/finance/credit/page.tsx
 src/app/admin/finance/page.tsx
 src/app/admin/health/page.tsx
+src/app/admin/homework/[id]/page.tsx
+src/app/admin/homework/page.tsx
 src/app/admin/layout.tsx
 src/app/admin/loading.tsx
 src/app/admin/notifications/page.tsx
@@ -69,6 +72,7 @@ src/app/admin/support/[id]/page.tsx
 src/app/admin/support/page.tsx
 src/app/admin/topups/page.tsx
 src/app/api/chat-files/[uploadId]/route.ts
+src/app/api/homework/[id]/file/route.ts
 src/app/api/jobs/deadlines/route.ts
 src/app/api/jobs/notifications/route.ts
 src/app/api/jobs/payments/route.ts
@@ -82,6 +86,9 @@ src/app/buyer/apply/page.tsx
 src/app/buyer/credit/page.tsx
 src/app/buyer/error.tsx
 src/app/buyer/help/page.tsx
+src/app/buyer/homework/[id]/page.tsx
+src/app/buyer/homework/new/page.tsx
+src/app/buyer/homework/page.tsx
 src/app/buyer/layout.tsx
 src/app/buyer/loading.tsx
 src/app/buyer/notifications/page.tsx
@@ -226,6 +233,15 @@ src/features/finance/matching.ts
 src/features/finance/queries.ts
 src/features/finance/rules.ts
 src/features/finance/schemas.ts
+src/features/homework/actions.ts
+src/features/homework/components/actions-panel.tsx
+src/features/homework/components/new-request-form.tsx
+src/features/homework/components/request-view.tsx
+src/features/homework/components/status-badge.tsx
+src/features/homework/components/thread.tsx
+src/features/homework/queries.ts
+src/features/homework/rules.ts
+src/features/homework/uploads.ts
 src/features/jobs/retention.ts
 src/features/jobs/run.server.ts
 src/features/jobs/runner.ts
@@ -395,6 +411,7 @@ supabase/migrations/20261209000400_upload_cleanup.sql
 supabase/migrations/20261212000100_topup_rate_message.sql
 supabase/migrations/20261221000100_support_chat.sql
 supabase/migrations/20261221000200_summary_name.sql
+supabase/migrations/20261222000100_homework_help.sql
 tests/db/access.test.ts
 tests/db/ai-costs.test.ts
 tests/db/audit.test.ts
@@ -406,6 +423,7 @@ tests/db/chat.test.ts
 tests/db/delivery-kit.ts
 tests/db/delivery.test.ts
 tests/db/harness.ts
+tests/db/homework.test.ts
 tests/db/ledger.test.ts
 tests/db/onboarding.test.ts
 tests/db/orders.test.ts
@@ -437,6 +455,7 @@ tests/unit/errors.test.ts
 tests/unit/files.ts
 tests/unit/finance.test.ts
 tests/unit/firebase-roles.test.ts
+tests/unit/homework-rules.test.ts
 tests/unit/job-documents.test.ts
 tests/unit/money.test.ts
 tests/unit/orders.test.ts

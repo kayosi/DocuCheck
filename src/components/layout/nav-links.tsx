@@ -27,6 +27,7 @@ import {
   Sparkles,
   CirclePlus,
   ArrowDownToLine,
+  GraduationCap,
   MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
@@ -63,6 +64,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   addCredit: CirclePlus,
   topups: ArrowDownToLine,
   support: MessagesSquare,
+  homework: GraduationCap,
 };
 
 export function NavLinks({

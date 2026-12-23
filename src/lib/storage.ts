@@ -21,6 +21,7 @@ const BUCKETS: Record<string, { fileSizeLimit: number; allowedMimeTypes: string[
   reports: { fileSizeLimit: 25 * MB, allowedMimeTypes: [PDF, ...IMAGES] },
   "payment-evidence": { fileSizeLimit: 10 * MB, allowedMimeTypes: [PDF, ...IMAGES] },
   chat: { fileSizeLimit: 10 * MB, allowedMimeTypes: [PDF, DOCX, ...IMAGES] },
+  homework: { fileSizeLimit: 25 * MB, allowedMimeTypes: [PDF, DOCX, ...IMAGES] },
 };
 
 export type StorageProblem = "missing_bucket" | "bad_key" | "unreachable";

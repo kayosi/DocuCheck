@@ -98,6 +98,23 @@ describe("database privileges and shared rules", () => {
       [
         ...[
           "admin_ai_services",
+          "admin_homework_accept",
+          "admin_homework_close",
+          "admin_homework_confirm_payment",
+          "admin_homework_file",
+          "admin_homework_list",
+          "admin_homework_offer",
+          "admin_homework_send",
+          "buyer_create_homework",
+          "buyer_homework_accept",
+          "buyer_homework_close",
+          "buyer_homework_list",
+          "buyer_homework_offer",
+          "buyer_homework_pay",
+          "buyer_homework_send",
+          "homework_request",
+          "homework_thread",
+          "register_homework_upload",
           "admin_support_close",
           "admin_support_conversations",
           "admin_support_reply",
@@ -237,6 +254,7 @@ describe("database privileges and shared rules", () => {
     ).toEqual([
       { id: "chat", public: false },
       { id: "documents", public: false },
+      { id: "homework", public: false },
       { id: "payment-evidence", public: false },
       { id: "reports", public: false },
     ]);

@@ -83,6 +83,14 @@ export default function PrivacyPage() {
           Order records, payment records, the financial ledger and audit logs are kept as
           accounting and security records and are not deleted when files are removed.
         </li>
+        <li>
+          Live chat on the Contact us page is deleted after 90 days without a new message.
+        </li>
+        <li>
+          Homework help requests (your file, notes and chat) are visible only to you and our team.
+          They are deleted after 30 days without activity. If you paid for a request, we keep only
+          the amount, payment method, transaction ID and dates, as an accounting record.
+        </li>
         <li>Account details are kept while your account exists.</li>
       </ul>
 

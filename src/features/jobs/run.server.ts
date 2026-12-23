@@ -2,6 +2,7 @@ import "server-only";
 
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
 import { DOCUMENT_BUCKET } from "@/features/documents/rules";
+import { HOMEWORK_BUCKET } from "@/features/homework/rules";
 import { runOutbox } from "@/features/outbox/send.server";
 import { runPaymentCheck } from "@/features/payments/verification.server";
 import { unwrap } from "@/lib/errors";
@@ -169,7 +170,9 @@ function definitions(): JobDefinition[] {
           else uploads += 1;
         }
         const chats = unwrap("remove old support chats", await admin.rpc("purge_support_chats"));
-        return { summary: { removed, uploads, chats }, failures };
+        const homework = await clearExpiredHomework(admin);
+        failures += homework.failed;
+        return { summary: { removed, uploads, chats, homework: homework.cleared }, failures };
       },
     },
   ];
@@ -200,4 +203,34 @@ export async function runAllJobs(): Promise<RunSummary> {
     });
   }
   return summary;
+}
+
+/**
+ * Homework requests with 30 days of silence: the stored files go first, then the
+ * database rows (the database keeps only the money facts of a paid request).
+ * A file that cannot be removed leaves its row for the next run.
+ */
+async function clearExpiredHomework(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+): Promise<{ cleared: number; failed: number }> {
+  const due = unwrap("list expired homework", await admin.rpc("homework_expired", { p_limit: 50 }));
+  let cleared = 0;
+  let failed = 0;
+  for (const item of due) {
+    const paths = [item.storage_path, item.incoming_path].filter(
+      (path): path is string => typeof path === "string" && path.length > 0,
+    );
+    if (paths.length > 0) {
+      // Removing a path that is already gone is not an error.
+      const result = await admin.storage.from(HOMEWORK_BUCKET).remove(paths);
+      if (result.error) {
+        failed += 1;
+        continue;
+      }
+    }
+    const recorded = await admin.rpc("record_homework_removed", { p_kind: item.kind, p_id: item.id });
+    if (recorded.error) failed += 1;
+    else cleared += 1;
+  }
+  return { cleared, failed };
 }

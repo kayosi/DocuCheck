@@ -915,6 +915,210 @@ export type Database = {
           },
         ]
       }
+      homework_messages: {
+        Row: {
+          amount_cents: number | null
+          body: string | null
+          created_at: string
+          from_admin: boolean
+          id: string
+          kind: string
+          payment_method: string | null
+          payment_reference: string | null
+          request_id: string
+          sender_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number | null
+          body?: string | null
+          created_at?: string
+          from_admin: boolean
+          id?: string
+          kind: string
+          payment_method?: string | null
+          payment_reference?: string | null
+          request_id: string
+          sender_id?: string | null
+        }
+        Update: {
+          amount_cents?: number | null
+          body?: string | null
+          created_at?: string
+          from_admin?: boolean
+          id?: string
+          kind?: string
+          payment_method?: string | null
+          payment_reference?: string | null
+          request_id?: string
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "homework_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_requests: {
+        Row: {
+          agreed_cents: number | null
+          awaiting_reply_from: string
+          buyer_id: string
+          client_request_id: string
+          closed_reason: string | null
+          confirmed_by: string | null
+          created_at: string
+          currency: string
+          due_at: string
+          files_removed_at: string | null
+          id: string
+          last_activity_at: string
+          notes: string | null
+          paid_at: string | null
+          paid_cents: number | null
+          paid_method: string | null
+          paid_reference: string | null
+          payment_claimed_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_cents?: number | null
+          awaiting_reply_from?: string
+          buyer_id: string
+          client_request_id: string
+          closed_reason?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          currency: string
+          due_at: string
+          files_removed_at?: string | null
+          id?: string
+          last_activity_at?: string
+          notes?: string | null
+          paid_at?: string | null
+          paid_cents?: number | null
+          paid_method?: string | null
+          paid_reference?: string | null
+          payment_claimed_at?: string | null
+          status?: string
+        }
+        Update: {
+          agreed_cents?: number | null
+          awaiting_reply_from?: string
+          buyer_id?: string
+          client_request_id?: string
+          closed_reason?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          currency?: string
+          due_at?: string
+          files_removed_at?: string | null
+          id?: string
+          last_activity_at?: string
+          notes?: string | null
+          paid_at?: string | null
+          paid_cents?: number | null
+          paid_method?: string | null
+          paid_reference?: string | null
+          payment_claimed_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_requests_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_uploads: {
+        Row: {
+          created_at: string
+          id: string
+          incoming_path: string
+          mime_type: string
+          original_filename: string
+          rejection_reason: string | null
+          request_id: string | null
+          scan_status: Database["public"]["Enums"]["scan_status"]
+          scanned_at: string | null
+          sha256: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["upload_status"]
+          storage_path: string | null
+          uploader_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          incoming_path: string
+          mime_type: string
+          original_filename: string
+          rejection_reason?: string | null
+          request_id?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          uploader_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          incoming_path?: string
+          mime_type?: string
+          original_filename?: string
+          rejection_reason?: string | null
+          request_id?: string | null
+          scan_status?: Database["public"]["Enums"]["scan_status"]
+          scanned_at?: string | null
+          sha256?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["upload_status"]
+          storage_path?: string | null
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_uploads_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "homework_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_uploads_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_heartbeats: {
         Row: {
           failures: number
@@ -3220,6 +3424,51 @@ export type Database = {
         }
         Returns: string
       }
+      admin_homework_accept: { Args: { p_id: string }; Returns: undefined }
+      admin_homework_close: {
+        Args: { p_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      admin_homework_confirm_payment: {
+        Args: {
+          p_id: string
+          p_method: string
+          p_note?: string
+          p_reference: string
+        }
+        Returns: undefined
+      }
+      admin_homework_file: {
+        Args: { p_id: string }
+        Returns: {
+          original_filename: string
+          scan_status: string
+          storage_path: string
+        }[]
+      }
+      admin_homework_list: {
+        Args: { p_status?: string }
+        Returns: {
+          agreed_cents: number
+          awaiting_reply_from: string
+          buyer_name: string
+          currency: string
+          due_at: string
+          id: string
+          last_activity_at: string
+          latest_offer_cents: number
+          notes: string
+          status: string
+        }[]
+      }
+      admin_homework_offer: {
+        Args: { p_amount_cents: number; p_id: string }
+        Returns: undefined
+      }
+      admin_homework_send: {
+        Args: { p_body: string; p_id: string }
+        Returns: undefined
+      }
       admin_late_jobs: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3649,6 +3898,50 @@ export type Database = {
           status: Database["public"]["Enums"]["claim_status"]
         }[]
       }
+      buyer_create_homework: {
+        Args: {
+          p_currency: string
+          p_due_at: string
+          p_notes: string
+          p_offer_cents: number
+          p_request_id: string
+          p_upload_id: string
+        }
+        Returns: string
+      }
+      buyer_homework_accept: { Args: { p_id: string }; Returns: undefined }
+      buyer_homework_close: { Args: { p_id: string }; Returns: undefined }
+      buyer_homework_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agreed_cents: number
+          awaiting_reply_from: string
+          created_at: string
+          currency: string
+          due_at: string
+          id: string
+          last_activity_at: string
+          notes: string
+          status: string
+        }[]
+      }
+      buyer_homework_offer: {
+        Args: { p_amount_cents: number; p_id: string }
+        Returns: undefined
+      }
+      buyer_homework_pay: {
+        Args: {
+          p_id: string
+          p_method: string
+          p_note: string
+          p_reference: string
+        }
+        Returns: undefined
+      }
+      buyer_homework_send: {
+        Args: { p_body: string; p_id: string }
+        Returns: undefined
+      }
       buyer_order_reports: {
         Args: { p_order_id: string }
         Returns: {
@@ -3839,6 +4132,53 @@ export type Database = {
         }
         Returns: undefined
       }
+      homework_expired: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+          incoming_path: string
+          kind: string
+          storage_path: string
+        }[]
+      }
+      homework_request: {
+        Args: { p_id: string }
+        Returns: {
+          agreed_cents: number
+          awaiting_reply_from: string
+          buyer_id: string
+          buyer_name: string
+          closed_reason: string
+          created_at: string
+          currency: string
+          due_at: string
+          file_name: string
+          file_scan_status: string
+          has_file: boolean
+          id: string
+          last_activity_at: string
+          notes: string
+          paid_at: string
+          paid_cents: number
+          paid_method: string
+          paid_reference: string
+          payment_claimed_at: string
+          status: string
+        }[]
+      }
+      homework_thread: {
+        Args: { p_id: string }
+        Returns: {
+          amount_cents: number
+          body: string
+          created_at: string
+          from_admin: boolean
+          id: string
+          kind: string
+          payment_method: string
+          payment_reference: string
+        }[]
+      }
       link_telegram: {
         Args: { p_chat_id: string; p_code: string }
         Returns: string
@@ -3924,6 +4264,21 @@ export type Database = {
         Args: { p_file_id: string; p_kind: string }
         Returns: undefined
       }
+      record_homework_inspection: {
+        Args: {
+          p_accepted: boolean
+          p_reason?: string
+          p_scan_status: Database["public"]["Enums"]["scan_status"]
+          p_sha256: string
+          p_storage_path?: string
+          p_upload_id: string
+        }
+        Returns: undefined
+      }
+      record_homework_removed: {
+        Args: { p_id: string; p_kind: string }
+        Returns: undefined
+      }
       record_job_result: {
         Args: {
           p_duration_ms: number
@@ -4005,6 +4360,13 @@ export type Database = {
       }
       register_evidence_upload: {
         Args: { p_mime_type: string; p_order_id: string; p_size_bytes: number }
+        Returns: {
+          incoming_path: string
+          upload_id: string
+        }[]
+      }
+      register_homework_upload: {
+        Args: { p_filename: string; p_mime_type: string; p_size_bytes: number }
         Returns: {
           incoming_path: string
           upload_id: string

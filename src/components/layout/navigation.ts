@@ -27,7 +27,8 @@ export type NavIcon =
   | "subscriptions"
   | "addCredit"
   | "topups"
-  | "support";
+  | "support"
+  | "homework";
 
 export type NavItem = { href: Route; label: string; icon: NavIcon };
 
@@ -37,6 +38,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { href: "/buyer/orders", label: "Orders", icon: "orders" },
     { href: "/buyer/services", label: "AI services", icon: "aiServices" },
     { href: "/buyer/payments", label: "Payments", icon: "payments" },
+    { href: "/buyer/homework", label: "Homework help", icon: "homework" },
     { href: "/buyer/credit", label: "Add credit", icon: "addCredit" },
     { href: "/buyer/notifications", label: "Notifications", icon: "notifications" },
     { href: "/buyer/help", label: "Get help", icon: "claims" },
@@ -66,6 +68,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { href: "/admin/pricing", label: "Pricing", icon: "pricing" },
     { href: "/admin/services", label: "AI services", icon: "aiServices" },
     { href: "/admin/subscriptions", label: "Subscriptions", icon: "subscriptions" },
+    { href: "/admin/homework", label: "Homework help", icon: "homework" },
     { href: "/admin/support", label: "Live chat", icon: "support" },
     { href: "/admin/claims", label: "Claims", icon: "claims" },
     { href: "/admin/scans", label: "Scans", icon: "scans" },
