@@ -35,9 +35,9 @@ constraints, triggers, row locks, and 278 functions). Firestore enforces none of
 | `creditCancellations/{orderId}` | the one-credit-per-cancelled-order index | | built |
 | `journal/{id}`, `journalLines/{id}_{n}` | `ledger_journal`, `ledger_lines` | create-only. Lines are signed integers that sum to zero. | built |
 | `orderAccounts/{orderId}` | `order_account_balance()` | per-order account totals and whether a sale was posted | built |
-| `orders/{id}`, `orders/{id}/history/{n}` | `orders`, status history | | Phase 13 |
+| `orders/{id}`, `orders/{id}/history/{n}` | `orders`, status history | charge snapshot lives on the order; history ids are zero-padded sequence numbers | engine built |
 | `documents`, `uploads` | `documents`, `document_uploads` | files live in Cloud Storage, private | Phase 13 |
-| `bookings` | active jobs per seller | the two-job limit and one-seller-per-file rule | Phase 13 |
+| `assignments/{id}`, `sellers/{uid}`, `sellerRates/{id}` | `order_assignments`, `seller_profiles`, `seller_rates` | the two-job limit is a query on `orders` (assigned to the seller) inside the booking transaction | engine built |
 | `providerTransactions/{id}`, uniqueness by transaction ID | `provider_transactions` | | Phase 14 |
 | `payments`, `topups`, `paymentMethods`, `exchangeRates` | same names | | Phase 14 |
 | `payLater/{buyerId}`, `payLaterRequests` | `pay_later_*` | | Phase 15 |
