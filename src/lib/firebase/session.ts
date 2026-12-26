@@ -39,12 +39,18 @@ export const sessionCookieOptions = {
   maxAge: SESSION_MS / 1000,
 };
 
+export type Account = Viewer & {
+  status: "active" | "suspended";
+  fullName: string;
+  phone: string | null;
+};
+
 /**
- * Who is signed in, or null. The cookie is checked for revocation, and the profile
- * document is read so a suspension takes effect at once instead of when the cookie
- * expires.
+ * The signed-in account, suspended ones included (so the site can show them the
+ * suspension page), or null. The cookie is checked for revocation and the role in
+ * it must match the profile.
  */
-export async function currentViewer(): Promise<Viewer | null> {
+export async function currentAccount(): Promise<Account | null> {
   const value = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!value) return null;
   const decoded = await adminAuth()
@@ -53,8 +59,25 @@ export async function currentViewer(): Promise<Viewer | null> {
   const role = roleFromClaims(decoded);
   if (!decoded || !role) return null;
   const profile = await store().get(`users/${decoded.uid}`);
-  if (!profile || profile.status === "suspended" || profile.role !== role) return null;
-  return { uid: decoded.uid, role, email: decoded.email ?? null };
+  if (!profile || profile.role !== role) return null;
+  return {
+    uid: decoded.uid,
+    role,
+    email: decoded.email ?? null,
+    status: profile.status === "active" ? "active" : "suspended",
+    fullName: typeof profile.fullName === "string" ? profile.fullName : "",
+    phone: typeof profile.phone === "string" ? profile.phone : null,
+  };
+}
+
+/**
+ * Who may act: like currentAccount, but a suspension takes effect at once, so a
+ * suspended person is treated as signed out.
+ */
+export async function currentViewer(): Promise<Viewer | null> {
+  const account = await currentAccount();
+  if (!account || account.status !== "active") return null;
+  return { uid: account.uid, role: account.role, email: account.email };
 }
 
 /** Throws unless the signed-in user has one of the roles. Call this on every protected action. */

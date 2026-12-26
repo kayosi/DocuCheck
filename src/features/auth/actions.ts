@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { recordAudit } from "@/features/audit/record";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
+import { backend } from "@/lib/backend";
 import { publicEnv } from "@/lib/env/public";
 import { AppError, unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -43,6 +44,9 @@ async function enterAccount(
 }
 
 export async function signInAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseSignIn(formData);
+  }
   return runFormAction({
     name: "auth.sign_in",
     schema: signInSchema(phoneAuthEnabled()),
@@ -73,6 +77,9 @@ export async function signInAction(_: ActionState, formData: FormData): Promise<
 }
 
 export async function signUpAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseSignUp(formData);
+  }
   return runFormAction({
     name: "auth.sign_up",
     schema: signUpSchema(phoneAuthEnabled()),
@@ -148,6 +155,9 @@ export async function requestPasswordResetAction(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseRequestPasswordReset(formData);
+  }
   return runFormAction({
     name: "auth.request_password_reset",
     schema: passwordResetRequestSchema(phoneAuthEnabled()),
@@ -291,6 +301,9 @@ export async function signOutOtherDevicesAction(): Promise<ActionState> {
 }
 
 export async function signOutAction() {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseSignOut();
+  }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) logger.warn("Sign out reported an error", { code: error.code });

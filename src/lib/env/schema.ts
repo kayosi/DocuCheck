@@ -26,6 +26,8 @@ export const serverEnvSchema = z.object({
   // Firebase (the move off Supabase). Optional until the app is switched over.
   FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
   FIREBASE_STORAGE_BUCKET: z.string().trim().min(1).optional(),
+  // Web API key of the Firebase project (Project settings > General). Not secret, but kept on the server.
+  FIREBASE_WEB_API_KEY: z.string().trim().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().trim().min(1).optional(),
   OPENAI_API_KEY: z.string().trim().min(1).optional(),
 });

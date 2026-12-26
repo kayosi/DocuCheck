@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isProtectedPath } from "@/features/auth/roles";
+import { backend } from "@/lib/backend";
 import { logger } from "@/lib/logger";
 import { refreshSession } from "@/lib/supabase/proxy";
 
@@ -9,9 +10,14 @@ import { refreshSession } from "@/lib/supabase/proxy";
  * away early. Pages, actions and the database enforce authorisation themselves.
  */
 export async function proxy(request: NextRequest) {
-  let session: Awaited<ReturnType<typeof refreshSession>>;
+  let session: { isSignedIn: boolean; response: NextResponse };
   try {
-    session = await refreshSession(request);
+    // Firebase: only look for the session cookie here. Pages and actions verify
+    // it with the Admin SDK, which cannot run in this lightweight layer.
+    session =
+      backend() === "firebase"
+        ? { isSignedIn: request.cookies.has("__session"), response: NextResponse.next() }
+        : await refreshSession(request);
   } catch (error) {
     logger.error("Session check failed", { error });
     // Fail closed: nothing protected is served when the check cannot run.

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { AppError, unwrap } from "@/lib/errors";
+import { backend } from "@/lib/backend";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { decideAccess, type AccountStatus, type Role } from "./roles";
@@ -25,6 +26,20 @@ export type Viewer = {
  * database, never from the browser or token metadata. Cached per request.
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
+  if (backend() === "firebase") {
+    const { currentAccount } = await import("@/lib/firebase/session");
+    const account = await currentAccount();
+    if (!account) return null;
+    return {
+      id: account.uid,
+      email: account.email ?? "",
+      signInPhone: null,
+      role: account.role,
+      status: account.status,
+      fullName: account.fullName,
+      phone: account.phone,
+    };
+  }
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
   if (isAuthRetryableFetchError(error)) {

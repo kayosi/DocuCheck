@@ -41,6 +41,22 @@ env:
     value: REPLACE-WITH-YOUR-PROJECT-ID.firebasestorage.app
     availability:
       - RUNTIME
+  - variable: FIREBASE_WEB_API_KEY
+    value: REPLACE-WITH-YOUR-WEB-API-KEY
+    availability:
+      - RUNTIME
+  - variable: SITE_OPERATOR_NAME
+    value: REPLACE-WITH-YOUR-BUSINESS-NAME
+    availability:
+      - RUNTIME
+  - variable: LOG_LEVEL
+    value: info
+    availability:
+      - RUNTIME
+  - variable: PHONE_AUTH_ENABLED
+    value: "false"
+    availability:
+      - RUNTIME
   - variable: BINANCE_PAY_VERIFICATION
     value: manual
     availability:
@@ -57,3 +73,39 @@ env:
     secret: auth-cookie-secret
     availability:
       - RUNTIME
+
+  # ---------------------------------------------------------------------------
+  # Optional services. Add each block ONLY after you have created its secret
+  # (docs/FIREBASE_STEP_BY_STEP.md, Part 10). A reference to a secret that does
+  # not exist makes the rollout fail.
+  # ---------------------------------------------------------------------------
+  # Email through Resend:
+  #   - variable: EMAIL_PROVIDER
+  #     value: resend
+  #     availability: [RUNTIME]
+  #   - variable: EMAIL_FROM
+  #     value: Academic Tools Hub <no-reply@YOUR-DOMAIN>
+  #     availability: [RUNTIME]
+  #   - variable: RESEND_API_KEY
+  #     secret: resend-api-key
+  #     availability: [RUNTIME]
+  # Telegram alerts:
+  #   - variable: TELEGRAM_BOT_TOKEN
+  #     secret: telegram-bot-token
+  #     availability: [RUNTIME]
+  #   - variable: TELEGRAM_WEBHOOK_SECRET
+  #     secret: telegram-webhook-secret
+  #     availability: [RUNTIME]
+  #   - variable: TELEGRAM_ADMIN_CHAT_ID
+  #     value: "REPLACE-WITH-YOUR-CHAT-ID"
+  #     availability: [RUNTIME]
+  #   - variable: TELEGRAM_BOT_USERNAME
+  #     value: REPLACE_WITH_BOT_USERNAME
+  #     availability: [RUNTIME]
+  # AI services (use the provider you chose):
+  #   - variable: ANTHROPIC_API_KEY
+  #     secret: anthropic-api-key
+  #     availability: [RUNTIME]
+  #   - variable: OPENAI_API_KEY
+  #     secret: openai-api-key
+  #     availability: [RUNTIME]

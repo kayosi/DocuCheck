@@ -1,5 +1,8 @@
 # Hosting Academic Tools Hub on Firebase
 
+> **New to Google Cloud?** Follow `FIREBASE_STEP_BY_STEP.md` instead. It starts from creating the
+> Google account and shows where every key comes from. This page is the shorter reference.
+
 This guide has two parts.
 
 - **Part A: host the app on Firebase today.** The data still lives in Supabase until the
@@ -33,7 +36,7 @@ page in the Firebase console, and tell me what it said.
 > before you move your domain or switch anything off.** If you cannot stay signed in, use
 > **A.7 (Cloud Run)** or stay on Render. Do not move your real domain until sign-in works.
 
-The data stays in Supabase. The site runs on Google's infrastructure and the scheduler on
+For now the data still lives in Supabase while the move to Firestore is built phase by phase (docs/FIREBASE_MIGRATION_PLAN.md). The site runs on Google's infrastructure and the scheduler on
 Cloud Scheduler. You can do this now and drop Render once sign-in is proven.
 
 ### A.1 Create the project

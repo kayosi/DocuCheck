@@ -1,23 +1,23 @@
 # Moving Academic Tools Hub from Supabase to Firebase
 
-> **Decision (December 2026): the data stays in Supabase.** Phases 12 to 20 are not being
-> built. The reason is that every database call identifies the user through the Supabase
-> sign-in, so sign-in and data cannot move separately: it would be one cut-over of about 278
-> database functions and 72 files, with no benefit until the end and no way to test it against
-> real Firestore where it was written. The Phase 11 foundation (`src/lib/store`,
-> `src/lib/firebase`, the rules and App Hosting settings) is kept, unused by the running site,
-> for the day this is reopened. If you would rather not carry it, it can be removed without
-> touching anything else. The alternative worth costing first is Firebase with Cloud SQL
-> Postgres, which keeps the SQL and its tests.
-
-The plan below is what the full move would involve.
+> **Decision (December 2026): everything moves to Firebase, with Firestore as the database.**
+> This reverses an earlier note that kept the data in Supabase. Supabase stays the live
+> backend until phase 20; Firebase code is built next to it and chosen with `BACKEND=firebase`.
+> Until phase 20 a Firebase-backed run is for development only, because pages not yet moved
+> still read Supabase.
+>
+> Scope note: the code base also holds features added after this plan was first written. Each
+> must move with its phase: support chat and Contact us (phase 16), Homework help (phase 16),
+> wallet top-ups (phase 14), pay-later requests (phase 15), AI usage and costs (phase 18), the
+> health page and storage checks (phase 19). Phone sign-in needs a browser reCAPTCHA step and
+> is tracked as its own item after phase 12.
 
 The move is done in phases. After every phase the project builds and its tests pass.
 
 | Phase | What moves | Status |
 |---|---|---|
-| 11 | Foundation: transaction layer, credit ledger and journal, unique values, counters, audit, Firebase Admin setup, session cookies, locked-down rules, App Hosting config, hosting guide | **This delivery** |
-| 12 | Sign-up and sign-in (email and phone) on Firebase Auth, profiles, roles, the admin bootstrap, route protection | next |
+| 11 | Foundation: transaction layer, credit ledger and journal, unique values, counters, audit, Firebase Admin setup, session cookies, locked-down rules, App Hosting config, hosting guide | delivered |
+| 12 | Sign-up and sign-in (email and phone) on Firebase Auth, profiles, roles, the admin bootstrap, route protection | **Email part delivered**: sign-up, sign-in, reset, session, route protection. Phone sign-in not yet |
 | 13 | Orders, document upload and download (Cloud Storage), booking, deadlines | |
 | 14 | Payments, transaction verification, credit top-ups | |
 | 15 | Pay later | |
