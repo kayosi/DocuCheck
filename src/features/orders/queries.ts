@@ -1,5 +1,7 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
+
 import { unwrap, unwrapCount } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -17,7 +19,7 @@ const PAST_ORDER_STATUSES: OrderStatus[] = ["completed", "cancelled"];
 
 // Each query filters by owner as well as relying on row level security.
 
-export async function listBuyerOrders(buyerId: string, limit = LIST_LIMIT) {
+async function listBuyerOrdersSupabase(buyerId: string, limit = LIST_LIMIT) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list buyer orders",
@@ -31,7 +33,7 @@ export async function listBuyerOrders(buyerId: string, limit = LIST_LIMIT) {
 }
 
 /** One page of a buyer's history, newest first. */
-export async function pageBuyerOrders(buyerId: string, view: OrderView, page: number) {
+async function pageBuyerOrdersSupabase(buyerId: string, view: OrderView, page: number) {
   const supabase = await createSupabaseServerClient();
   const from = (page - 1) * PAGE_SIZE;
   let query = supabase.from("orders").select(BUYER_ROW).eq("buyer_id", buyerId);
@@ -46,7 +48,7 @@ export async function pageBuyerOrders(buyerId: string, view: OrderView, page: nu
 }
 
 /** Everything a buyer may see about one of their orders. Null if it is not theirs. */
-export async function getBuyerOrder(buyerId: string, orderId: string) {
+async function getBuyerOrderSupabase(buyerId: string, orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load buyer order",
@@ -67,7 +69,7 @@ export async function getBuyerOrder(buyerId: string, orderId: string) {
   );
 }
 
-export async function getOrderTimeline(orderId: string) {
+async function getOrderTimelineSupabase(orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load order timeline",
@@ -75,7 +77,7 @@ export async function getOrderTimeline(orderId: string) {
   );
 }
 
-export async function countOpenBuyerOrders(buyerId: string) {
+async function countOpenBuyerOrdersSupabase(buyerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count open buyer orders",
@@ -87,7 +89,7 @@ export async function countOpenBuyerOrders(buyerId: string) {
   );
 }
 
-export async function countActiveSellerJobs(sellerId: string) {
+async function countActiveSellerJobsSupabase(sellerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count active seller jobs",
@@ -126,4 +128,44 @@ export async function countOrdersWithStatus(status: OrderStatus) {
       .select("id", { count: "exact", head: true })
       .eq("status", status),
   );
+}
+
+async function fb() {
+  const [views, runtime] = await Promise.all([
+    import("@/features/orders-firebase/views"),
+    import("@/features/orders-firebase/runtime"),
+  ]);
+  return { views, ...runtime };
+}
+
+// With BACKEND=firebase these read Firestore and return the same shapes.
+export async function listBuyerOrders(...args: Parameters<typeof listBuyerOrdersSupabase>): ReturnType<typeof listBuyerOrdersSupabase> {
+  if (backend() !== "firebase") return listBuyerOrdersSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.listBuyerOrders(orderDeps().store, args[0], args[1])) as never;
+}
+export async function pageBuyerOrders(...args: Parameters<typeof pageBuyerOrdersSupabase>): ReturnType<typeof pageBuyerOrdersSupabase> {
+  if (backend() !== "firebase") return pageBuyerOrdersSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.pageBuyerOrders(orderDeps().store, args[0], args[1], args[2], PAGE_SIZE)) as never;
+}
+export async function getBuyerOrder(...args: Parameters<typeof getBuyerOrderSupabase>): ReturnType<typeof getBuyerOrderSupabase> {
+  if (backend() !== "firebase") return getBuyerOrderSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.getBuyerOrder(orderDeps().store, args[0], args[1])) as never;
+}
+export async function getOrderTimeline(...args: Parameters<typeof getOrderTimelineSupabase>): ReturnType<typeof getOrderTimelineSupabase> {
+  if (backend() !== "firebase") return getOrderTimelineSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.getOrderTimeline(orderDeps().store, args[0])) as never;
+}
+export async function countOpenBuyerOrders(...args: Parameters<typeof countOpenBuyerOrdersSupabase>): ReturnType<typeof countOpenBuyerOrdersSupabase> {
+  if (backend() !== "firebase") return countOpenBuyerOrdersSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.countOpenBuyerOrders(orderDeps().store, args[0])) as never;
+}
+export async function countActiveSellerJobs(...args: Parameters<typeof countActiveSellerJobsSupabase>): ReturnType<typeof countActiveSellerJobsSupabase> {
+  if (backend() !== "firebase") return countActiveSellerJobsSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.countActiveSellerJobs(orderDeps().store, args[0])) as never;
 }

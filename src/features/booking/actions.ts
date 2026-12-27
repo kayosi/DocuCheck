@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/features/auth/session";
+import { backend } from "@/lib/backend";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
 import { unwrap } from "@/lib/errors";
@@ -26,9 +27,18 @@ export async function bookJobAction(_: ActionState, formData: FormData): Promise
     schema: bookJobSchema,
     formData,
     handler: async ({ orderId, rateId, minutes }) => {
-      await requireRole("seller");
+      const viewer = await requireRole("seller");
       // Frees a job of their own that has run out of time before counting them.
       await runDeadlineSweep();
+      if (backend() === "firebase") {
+        const [{ bookOrder }, { orderDeps }] = await Promise.all([
+          import("../orders-firebase/engine"),
+          import("../orders-firebase/runtime"),
+        ]);
+        await bookOrder(orderDeps(), { sellerId: viewer.id, orderId, rateId, deliveryMinutes: minutes });
+        revalidatePath("/", "layout");
+        redirect(`/seller/jobs/${orderId}?done=booked`);
+      }
       const supabase = await createSupabaseServerClient();
       const result = await supabase.rpc("book_order", {
         p_order_id: orderId,

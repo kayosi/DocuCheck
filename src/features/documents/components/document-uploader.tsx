@@ -60,6 +60,7 @@ export function DocumentUploader({
         file,
         type: documentTypeFor(file.name)!,
         apiKey,
+        headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => setProgress({ step: "sending", name: file.name, percent }),
       });

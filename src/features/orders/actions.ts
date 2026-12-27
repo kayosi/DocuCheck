@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/features/auth/session";
+import { backend } from "@/lib/backend";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
 import { unwrap } from "@/lib/errors";
@@ -20,7 +21,23 @@ export async function placeOrderAction(
     schema: placeOrderSchema,
     formData,
     handler: async (input) => {
-      await requireRole("buyer");
+      const viewer = await requireRole("buyer");
+      if (backend() === "firebase") {
+        const [{ placeOrder }, { orderDeps }] = await Promise.all([
+          import("../orders-firebase/engine"),
+          import("../orders-firebase/runtime"),
+        ]);
+        let orderId: string;
+        try {
+          orderId = await placeOrder(orderDeps(), { buyerId: viewer.id, ...input });
+        } catch (error) {
+          // A refusal often means prices changed: show the current ones.
+          revalidatePath("/buyer/orders/new");
+          throw error;
+        }
+        revalidatePath("/", "layout");
+        redirect(`/buyer/orders/${orderId}?done=placed`);
+      }
       const supabase = await createSupabaseServerClient();
       const result = await supabase.rpc("place_order", {
         p_upload_id: input.uploadId,
@@ -47,7 +64,21 @@ export async function cancelOrderAction(
     schema: cancelOrderSchema,
     formData,
     handler: async ({ orderId }) => {
-      await requireRole("buyer");
+      const viewer = await requireRole("buyer");
+      if (backend() === "firebase") {
+        const [{ buyerCancelOrder }, { orderDeps }] = await Promise.all([
+          import("../orders-firebase/engine"),
+          import("../orders-firebase/runtime"),
+        ]);
+        try {
+          await buyerCancelOrder(orderDeps(), viewer.id, orderId);
+        } catch (error) {
+          revalidatePath(`/buyer/orders/${orderId}`);
+          throw error;
+        }
+        revalidatePath("/", "layout");
+        redirect(`/buyer/orders/${orderId}?done=cancelled`);
+      }
       const supabase = await createSupabaseServerClient();
       const result = await supabase.rpc("cancel_order", { p_order_id: orderId });
       if (result.error) revalidatePath(`/buyer/orders/${orderId}`);

@@ -7,22 +7,30 @@ export function sendFile(options: {
   file: Blob;
   type: string;
   apiKey: string;
+  /** Cloud Storage: send the raw file with these headers instead of the Supabase form. */
+  headers?: Record<string, string>;
   signal: AbortSignal;
   onProgress: (percent: number) => void;
 }): Promise<void> {
-  const { url, file, type, apiKey, signal, onProgress } = options;
+  const { url, file, type, apiKey, headers, signal, onProgress } = options;
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Upload stopped"));
-    const body = new FormData();
-    body.append("cacheControl", "3600");
     // Phones often report no type for .docx files, so state it explicitly.
-    body.append("", new Blob([file], { type }));
+    const body = headers ? new Blob([file], { type }) : new FormData();
+    if (body instanceof FormData) {
+      body.append("cacheControl", "3600");
+      body.append("", new Blob([file], { type }));
+    }
 
     const request = new XMLHttpRequest();
     const stop = () => request.abort();
     request.open("PUT", url);
-    request.setRequestHeader("apikey", apiKey);
-    request.setRequestHeader("x-upsert", "false");
+    if (headers) {
+      for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    } else {
+      request.setRequestHeader("apikey", apiKey);
+      request.setRequestHeader("x-upsert", "false");
+    }
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.floor((event.loaded / event.total) * 100));
     };

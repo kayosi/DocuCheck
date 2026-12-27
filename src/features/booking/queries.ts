@@ -1,5 +1,7 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
+
 import { unwrap, unwrapCount } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -8,7 +10,7 @@ import { toBlocker } from "./rules";
 // Checkers learn about orders they do not hold only through the database
 // functions, which return nothing about the buyer, the price or the file.
 
-export async function getBookingStatus() {
+async function getBookingStatusSupabase() {
   const supabase = await createSupabaseServerClient();
   const rows = unwrap("load booking status", await supabase.rpc("seller_booking_status"));
   const row = rows[0];
@@ -20,7 +22,7 @@ export async function getBookingStatus() {
   };
 }
 
-export async function listOpenJobs() {
+async function listOpenJobsSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap("list open jobs", await supabase.rpc("seller_open_jobs"));
 }
@@ -28,7 +30,7 @@ export async function listOpenJobs() {
 export type OpenJob = Awaited<ReturnType<typeof listOpenJobs>>[number];
 
 /** The signed-in checker's jobs: active ones first, then the newest. */
-export async function listOwnJobs(orderId?: string) {
+async function listOwnJobsSupabase(orderId?: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list own jobs",
@@ -43,7 +45,7 @@ export type Job = Awaited<ReturnType<typeof listOwnJobs>>[number];
  * holds the order, on time, and the file has passed scanning. It never returns
  * the buyer's file name.
  */
-export async function listJobDocuments(orderId: string) {
+async function listJobDocumentsSupabase(orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list job documents",
@@ -149,4 +151,37 @@ export async function findOrderDocument(orderId: string, documentId: string) {
       .is("deleted_at", null)
       .maybeSingle(),
   );
+}
+
+async function fb() {
+  const [views, runtime] = await Promise.all([
+    import("@/features/orders-firebase/views"),
+    import("@/features/orders-firebase/runtime"),
+  ]);
+  return { views, ...runtime };
+}
+
+async function sellerId() {
+  const { requireRole } = await import("@/features/auth/session");
+  return (await requireRole("seller")).id;
+}
+export async function getBookingStatus(): ReturnType<typeof getBookingStatusSupabase> {
+  if (backend() !== "firebase") return getBookingStatusSupabase();
+  const { views, orderDeps } = await fb();
+  return (await views.getBookingStatus(orderDeps(), await sellerId())) as never;
+}
+export async function listOpenJobs(): ReturnType<typeof listOpenJobsSupabase> {
+  if (backend() !== "firebase") return listOpenJobsSupabase();
+  const { views, orderDeps } = await fb();
+  return (await views.listOpenJobs(orderDeps(), await sellerId())) as never;
+}
+export async function listOwnJobs(...args: Parameters<typeof listOwnJobsSupabase>): ReturnType<typeof listOwnJobsSupabase> {
+  if (backend() !== "firebase") return listOwnJobsSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.listOwnJobs(orderDeps(), await sellerId(), args[0])) as never;
+}
+export async function listJobDocuments(...args: Parameters<typeof listJobDocumentsSupabase>): ReturnType<typeof listJobDocumentsSupabase> {
+  if (backend() !== "firebase") return listJobDocumentsSupabase(...args);
+  const { views, orderDeps } = await fb();
+  return (await views.listJobDocuments(orderDeps(), await sellerId(), args[0])) as never;
 }

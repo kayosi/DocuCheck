@@ -14,7 +14,7 @@ import {
   listPaymentMethods,
 } from "@/features/pricing/queries";
 import { formatRate } from "@/features/pricing/rules";
-import { publicEnv } from "@/lib/env/public";
+import { uploadApiKey } from "@/features/documents/upload-key";
 
 import type { Metadata } from "next";
 
@@ -41,7 +41,7 @@ export default async function NewOrderPage() {
           checks={checks}
           exchangeRateId={rate.id}
           rateLabel={`At 1 USDT = KES ${formatRate(rate.kes_per_usdt)}`}
-          apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+          apiKey={uploadApiKey()}
         />
       ) : (
         <Card>

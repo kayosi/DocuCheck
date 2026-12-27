@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -20,6 +21,18 @@ export type DeadlineSummary = {
  * any time and from several servers at once. Null if it could not run.
  */
 export async function runDeadlineSweep(): Promise<DeadlineSummary | null> {
+  if (backend() === "firebase") {
+    try {
+      const [{ sweepDeadlines }, { orderDeps }] = await Promise.all([
+        import("@/features/orders-firebase/sweep"),
+        import("@/features/orders-firebase/runtime"),
+      ]);
+      return await sweepDeadlines(orderDeps());
+    } catch (error) {
+      logger.error("Deadline check did not run", { error });
+      return null;
+    }
+  }
   try {
     const admin = createSupabaseAdminClient();
     const due = unwrap(
@@ -60,6 +73,11 @@ export async function runDeadlineSweep(): Promise<DeadlineSummary | null> {
  * from the failed request.
  */
 export async function reportFault(key: string, summary: string): Promise<void> {
+  // Administrator fault alerts on Firebase arrive with phase 19; until then the log is the record.
+  if (backend() === "firebase") {
+    logger.error("System fault", { key, summary });
+    return;
+  }
   try {
     unwrap(
       "record system fault",
@@ -77,6 +95,13 @@ export async function reportFault(key: string, summary: string): Promise<void> {
 export async function runScheduledDeadlines() {
   const summary = await runDeadlineSweep();
   if (!summary) return null;
+  if (backend() === "firebase") {
+    const { orderDeps } = await import("@/features/orders-firebase/runtime");
+    await orderDeps().store.transaction(async (tx) =>
+      tx.set("jobRuns/deadlines", { ranAt: new Date().toISOString(), failures: summary.errors }),
+    );
+    return summary;
+  }
   try {
     unwrap(
       "record deadline run",

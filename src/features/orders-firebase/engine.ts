@@ -71,7 +71,7 @@ export type PlaceOrderInput = {
   buyerId: string;
   uploadId: string;
   priceId: string;
-  exchangeRateId: string;
+  exchangeRateId: string | number;
   requiresScreenshot: boolean;
   evidenceNote: string;
 };

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { AppError, publicMessageFor } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
@@ -35,9 +36,13 @@ export async function sendDocument(
     if (file.infected) {
       return refuse(403, "This file failed the security scan and cannot be downloaded.");
     }
-    const url = bucket
-      ? await privateBucket(bucket).createDownloadUrl(file.storagePath, file.name)
-      : await createDownloadUrl(file.storagePath, file.name);
+    // Buyers' documents are on Cloud Storage under Firebase. Other buckets move with their phases.
+    const url =
+      !bucket && backend() === "firebase"
+        ? await (await import("@/lib/firebase/object-store")).cloudObjectStore().createDownloadUrl(file.storagePath, file.name)
+        : bucket
+          ? await privateBucket(bucket).createDownloadUrl(file.storagePath, file.name)
+          : await createDownloadUrl(file.storagePath, file.name);
     return new Response(null, { status: 303, headers: { ...PRIVATE, location: url } });
   } catch (error) {
     logger.error("Document download failed", { error });

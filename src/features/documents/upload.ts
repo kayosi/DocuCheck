@@ -11,7 +11,12 @@ import { documentTypeFor, MAX_DOCUMENT_BYTES, type DocumentMimeType } from "./ru
 import { getMalwareScanner, runScan, type ScanStatus } from "./scanner";
 import { claimUpload, createUploadUrl, removeFile } from "./storage";
 
-export type UploadTicket = { uploadId: string; uploadUrl: string };
+export type UploadTicket = {
+  uploadId: string;
+  uploadUrl: string;
+  /** Cloud Storage uploads: headers the browser must send with the raw file. */
+  headers?: Record<string, string>;
+};
 
 export type UploadOutcome =
   | { accepted: true; scanStatus: ScanStatus }

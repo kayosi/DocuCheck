@@ -1,0 +1,11 @@
+import "server-only";
+
+import { cloudObjectStore } from "@/lib/firebase/object-store";
+import { store } from "@/lib/firebase/admin";
+
+import type { Deps as OrderDeps } from "./engine";
+import type { Deps as DocumentDeps } from "../documents-firebase/service";
+
+/** The real Firestore store and Cloud Storage behind the order flow. */
+export const orderDeps = (): OrderDeps => ({ store: store(), now: () => new Date() });
+export const documentDeps = (): DocumentDeps => ({ store: store(), objects: cloudObjectStore(), now: () => new Date() });

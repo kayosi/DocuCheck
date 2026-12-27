@@ -17,7 +17,12 @@ const HOUR = 3_600_000;
 export const UPLOADS_PER_HOUR = 20;
 export const UPLOAD_VALID_MS = 2 * HOUR;
 
-export type UploadTicket = { uploadId: string; uploadUrl: string };
+export type UploadTicket = {
+  uploadId: string;
+  uploadUrl: string;
+  /** What the browser must send with the file. */
+  headers: Record<string, string>;
+};
 
 export async function registerUpload(
   deps: Deps,
@@ -60,7 +65,11 @@ export async function registerUpload(
     });
   });
   const uploadUrl = await deps.objects.createUploadUrl(incomingPath, { mimeType, maxBytes: MAX_DOCUMENT_BYTES });
-  return { uploadId, uploadUrl };
+  return {
+    uploadId,
+    uploadUrl,
+    headers: { "content-type": mimeType, "x-goog-content-length-range": `0,${MAX_DOCUMENT_BYTES}` },
+  };
 }
 
 /** Judges and scans the bytes that arrived, then records the result. */
