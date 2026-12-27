@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { getMalwareScanner, runScan, type ScanStatus } from "@/features/documents/scanner";
 import { AppError } from "@/lib/errors";
 
-import type { privateBucket } from "@/lib/storage";
+import type { ObjectStore } from "@/lib/object-store";
 
 export type UploadOutcome =
   | { accepted: true; scanStatus: ScanStatus }
@@ -26,12 +26,14 @@ export type Recorded = {
  * request recorded this upload first, and `settled` then reports that result.
  */
 export async function processUpload(options: {
-  bucket: ReturnType<typeof privateBucket>;
+  bucket: Pick<ObjectStore, "claimUpload" | "removeFile">;
   id: string;
   incomingPath: string;
   sizeBytes: number;
   mimeType: string;
   contentProblem: (bytes: Buffer, mimeType: string) => string | null;
+  /** Defaults to the configured scanner. */
+  scan?: (file: { bytes: Buffer; sha256: string }) => Promise<ScanStatus>;
   record: (result: Recorded) => Promise<boolean>;
   settled: () => Promise<UploadOutcome>;
 }): Promise<UploadOutcome> {
@@ -46,7 +48,9 @@ export async function processUpload(options: {
       : "The file changed or was cut short during upload. Try again.";
   let scanStatus: ScanStatus = "pending";
   if (!reason) {
-    scanStatus = await runScan(getMalwareScanner(), { bytes, sha256 });
+    scanStatus = options.scan
+      ? await options.scan({ bytes, sha256 })
+      : await runScan(getMalwareScanner(), { bytes, sha256 });
     if (scanStatus === "infected") {
       reason = "This file failed the security scan and was not accepted.";
     }

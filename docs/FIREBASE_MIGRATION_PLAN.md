@@ -18,7 +18,7 @@ The move is done in phases. After every phase the project builds and its tests p
 |---|---|---|
 | 11 | Foundation: transaction layer, credit ledger and journal, unique values, counters, audit, Firebase Admin setup, session cookies, locked-down rules, App Hosting config, hosting guide | delivered |
 | 12 | Sign-up and sign-in (email and phone) on Firebase Auth, profiles, roles, the admin bootstrap, route protection | **Email part delivered**: sign-up, sign-in, reset, session, route protection. Phone sign-in not yet |
-| 13 | Orders, document upload and download (Cloud Storage), booking, deadlines | **Engine delivered** (place order, book, deadlines, cancel with credit, history). Upload/download, buyer and seller pages still to do |
+| 13 | Orders, document upload and download (Cloud Storage), booking, deadlines | **Delivered so far**: order engine; document upload, content check, scan result and download rules; Cloud Storage adapter. **Still to do**: browser upload step, buyer and seller pages on Firestore |
 | 14 | Payments, transaction verification, credit top-ups | |
 | 15 | Pay later | |
 | 16 | Claims, chat, reports, notifications and the outbox | |
