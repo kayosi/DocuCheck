@@ -9,6 +9,7 @@
 import { MAX_ACTIVE_JOBS_PER_SELLER, ORDER_TRANSITIONS, type OrderStatus } from "@/features/orders/status";
 import { AppError } from "@/lib/errors";
 import { kesCentsToUsdt } from "@/lib/money";
+import { prepareOpenRequests } from "./payment-requests";
 import { writeAudit } from "@/lib/store/audit";
 import { keyId, newId } from "@/lib/store/keys";
 import { prepareCreditEntry } from "@/lib/store/ledger";
@@ -24,10 +25,10 @@ const NAIROBI_OFFSET_MS = 3 * 60 * MINUTE; // Nairobi has no daylight saving.
 
 export type Deps = { store: Store; now: () => Date };
 
-const iso = (ms: number) => new Date(ms).toISOString();
-const ms = (value: unknown) => new Date(value as string).getTime();
-const kes = (cents: number) => `KES ${(cents / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const ref = (orderNumber: unknown) => `DC-${orderNumber}`;
+export const iso = (ms: number) => new Date(ms).toISOString();
+export const ms = (value: unknown) => new Date(value as string).getTime();
+export const kes = (cents: number) => `KES ${(cents / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const ref = (orderNumber: unknown) => `DC-${orderNumber}`;
 
 /** The calendar day in Nairobi, "2026-12-26". */
 export const nairobiDay = (value: string) => iso(ms(value) + NAIROBI_OFFSET_MS).slice(0, 10);
@@ -38,19 +39,19 @@ export function nairobiTime(value: string): string {
   return `${d.getUTCDate()} ${month}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} EAT`;
 }
 
-function notify(tx: Tx, userId: string, kind: string, title: string, body: string, dedupe: string, at: string) {
+export function notify(tx: Tx, userId: string, kind: string, title: string, body: string, dedupe: string, at: string) {
   // The id comes from the dedupe key, so the same event cannot notify twice.
   tx.create(`notifications/${keyId(`${userId}:${dedupe}`)}`, {
     userId, audience: "user", kind, title, body, readAt: null, at,
   });
 }
-function notifyAdmins(tx: Tx, kind: string, title: string, body: string, dedupe: string, at: string) {
+export function notifyAdmins(tx: Tx, kind: string, title: string, body: string, dedupe: string, at: string) {
   tx.create(`notifications/${keyId(`admins:${dedupe}`)}`, {
     userId: null, audience: "admin", kind, title, body, readAt: null, at,
   });
 }
 
-function transition(
+export function transition(
   tx: Tx, orderId: string, order: Doc, to: OrderStatus, reason: string, patch: Doc, at: string, actorId: string | null,
 ) {
   const from = order.status as OrderStatus;
@@ -93,7 +94,7 @@ export async function placeOrder(deps: Deps, input: PlaceOrderInput): Promise<st
       throw new AppError("CONFLICT", "This upload has expired. Upload the file again");
     }
 
-    const methods = await tx.query({ collection: "paymentMethods", where: [["retired", false]], limit: 1 });
+    const methods = await tx.query({ collection: "paymentMethods", where: [["retired", false]], limit: 10 });
     if (methods.length === 0) throw new AppError("CONFLICT", "Ordering is not available yet");
 
     const price = await tx.get(`buyerPrices/${input.priceId}`);
@@ -118,6 +119,10 @@ export async function placeOrder(deps: Deps, input: PlaceOrderInput): Promise<st
 
     const counter = await prepareNext(tx, "orders");
     const orderId = newId();
+    const requests = await prepareOpenRequests(tx, {
+      orderId, buyerId: input.buyerId, outstandingKesCents: price.priceKesCents as number,
+      kesPerUsdt: rate.kesPerUsdt as string, at,
+    });
     const turnaround = price.turnaroundMinutes as number;
     const priceKes = price.priceKesCents as number;
 
@@ -157,6 +162,7 @@ export async function placeOrder(deps: Deps, input: PlaceOrderInput): Promise<st
       deletedAt: null, createdAt: at,
     });
     tx.update(`uploads/${input.uploadId}`, { status: "used", orderId });
+    requests.apply();
     return orderId;
   });
 }
@@ -167,13 +173,15 @@ export async function placeOrder(deps: Deps, input: PlaceOrderInput): Promise<st
 type Cancelled = { creditedKesCents: number };
 
 /** Reads what is needed now; the returned function writes. Call inside a transaction. */
-async function prepareCancel(
+export async function prepareCancel(
   tx: Tx, orderId: string, order: Doc, reason: string, at: string, actorId: string | null,
-  options: { releaseActiveAssignment: boolean },
+  options: { releaseActiveAssignment: boolean; receivedKesCents?: number },
 ): Promise<{ apply(): void; credited: number }> {
   const charge = (order.charge ?? null) as Doc | null;
   let received = 0;
-  if (charge) {
+  if (options.receivedKesCents !== undefined) {
+    received = options.receivedKesCents;
+  } else if (charge) {
     received = charge.settledAt
       ? (charge.priceKesCents as number)
       : (charge.creditAppliedKesCents as number) + (charge.receivedKesCents as number);
@@ -181,6 +189,10 @@ async function prepareCancel(
   const assignments = options.releaseActiveAssignment
     ? await tx.query({ collection: "assignments", where: [["orderId", orderId], ["releasedAt", null]] })
     : [];
+  const requests = await prepareOpenRequests(tx, {
+    orderId, buyerId: order.buyerId as string, outstandingKesCents: 0,
+    kesPerUsdt: (charge?.kesPerUsdt as string | undefined) ?? "1", at,
+  });
   const entry =
     received > 0
       ? await prepareCreditEntry(tx, {
@@ -206,6 +218,7 @@ async function prepareCancel(
         ...(charge && !charge.settledAt && !charge.voidedAt ? { charge: { ...charge, voidedAt: at } } : {}),
       }, at, actorId);
       entry?.apply();
+      requests.apply();
     },
   };
 }

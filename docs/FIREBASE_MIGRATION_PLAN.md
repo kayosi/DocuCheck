@@ -19,7 +19,7 @@ The move is done in phases. After every phase the project builds and its tests p
 | 11 | Foundation: transaction layer, credit ledger and journal, unique values, counters, audit, Firebase Admin setup, session cookies, locked-down rules, App Hosting config, hosting guide | delivered |
 | 12 | Sign-up and sign-in (email and phone) on Firebase Auth, profiles, roles, the admin bootstrap, route protection | **Email part delivered**: sign-up, sign-in, reset, session, route protection. Phone sign-in not yet |
 | 13 | Orders, document upload and download (Cloud Storage), booking, deadlines | **Delivered**: engine, documents, Cloud Storage adapter, and the order flow wired in behind `BACKEND` (new order, orders list and detail, cancel, upload, download, seller pool, booking, deadline sweep). Not yet: reports, claims, payments on the order page (phases 14 and 16) |
-| 14 | Payments, transaction verification, credit top-ups | |
+| 14 | Payments, transaction verification, credit top-ups | **Part a delivered**: payment requests, submit/withdraw, provider-record verification, admin confirm/reject/dismiss, website credit, buyer views, payment checker. Not yet (14b): admin finance pages, credit record/receipt/adjust/cash refund, admin cancel, top-ups, admin pricing and catalogue writes, payment screenshot upload |
 | 15 | Pay later | |
 | 16 | Claims, chat, reports, notifications and the outbox | |
 | 17 | Earnings and payouts | |

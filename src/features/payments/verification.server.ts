@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -19,7 +20,14 @@ const BATCH = 100;
 export const paymentConfig = (): PaymentConfig => readPaymentConfig(process.env);
 
 /** The database through the service role: only these system functions. */
-function databaseStore(): PaymentStore {
+async function databaseStore(): Promise<PaymentStore> {
+  if (backend() === "firebase") {
+    const [{ firestorePaymentStore }, { orderDeps }] = await Promise.all([
+      import("../orders-firebase/payment-store"),
+      import("../orders-firebase/runtime"),
+    ]);
+    return firestorePaymentStore(orderDeps());
+  }
   const admin = createSupabaseAdminClient();
   return {
     async listPending(provider) {
@@ -92,7 +100,7 @@ export async function runPaymentCheck(): Promise<CheckSummary | null> {
     const summary = await checkPendingPayments({
       mode: config.mode,
       provider: config.credentials ? createBinancePayProvider(config.credentials) : null,
-      store: databaseStore(),
+      store: await databaseStore(),
       onError: (message, error) => logger.error(message, { error }),
     });
     if (summary.sync === "failed" || summary.errors > 0) {

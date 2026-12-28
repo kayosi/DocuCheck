@@ -8,6 +8,7 @@ import { requireRole } from "@/features/auth/session";
 import { runPaymentCheck } from "@/features/payments/verification.server";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -44,6 +45,24 @@ function finish(path: string, done: string): never {
 const paymentPath = (id: string) => `/admin/payments/${id}`;
 const buyerPath = (id: string) => `/admin/finance/credit/${id}`;
 
+async function firebaseParts() {
+  const [payments, { orderDeps }] = await Promise.all([
+    import("../orders-firebase/payments"),
+    import("../orders-firebase/runtime"),
+  ]);
+  return { payments, deps: orderDeps() };
+}
+
+/** Runs a Firestore administrator step; a refusal shows the current record. */
+async function firebaseStep<T>(paymentId: string, step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch (error) {
+    revalidatePath(paymentPath(paymentId));
+    throw error;
+  }
+}
+
 async function confirm(
   paymentId: string,
   args: {
@@ -54,6 +73,28 @@ async function confirm(
     p_record_mismatch: boolean;
   },
 ): Promise<never> {
+  if (backend() === "firebase") {
+    const { payments, deps } = await firebaseParts();
+    const adminId = (await requireRole("admin")).id;
+    const details =
+      args.p_amount === undefined
+        ? undefined
+        : {
+            currency: args.p_currency as string,
+            amount: args.p_amount as unknown as string,
+            receiver: args.p_receiver as string,
+            paidAt: args.p_paid_at as string,
+          };
+    const outcome = await firebaseStep(paymentId, () =>
+      payments.adminConfirmPayment(deps, {
+        adminId,
+        paymentId,
+        details,
+        recordMismatch: args.p_record_mismatch,
+      }),
+    );
+    finish(paymentPath(paymentId), CONFIRM_RESULTS[outcome] ?? "payment-released");
+  }
   const supabase = await createSupabaseServerClient();
   const result = await supabase.rpc("admin_confirm_payment", {
     p_payment_id: paymentId,
@@ -113,7 +154,14 @@ export async function rejectPaymentAction(
     schema: rejectPaymentSchema,
     formData,
     handler: async ({ paymentId, reason }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { payments, deps } = await firebaseParts();
+        await firebaseStep(paymentId, () =>
+          payments.adminRejectPayment(deps, { adminId: admin.id, paymentId, reason }),
+        );
+        finish(paymentPath(paymentId), "payment-rejected");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "reject payment",
@@ -136,7 +184,14 @@ export async function dismissMismatchAction(
     schema: dismissMismatchSchema,
     formData,
     handler: async ({ paymentId, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { payments, deps } = await firebaseParts();
+        await firebaseStep(paymentId, () =>
+          payments.adminDismissMismatch(deps, { adminId: admin.id, paymentId, note }),
+        );
+        finish(paymentPath(paymentId), "mismatch-closed");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "close mismatch",

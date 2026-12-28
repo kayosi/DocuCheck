@@ -1,12 +1,21 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap, unwrapCount } from "@/lib/errors";
+import { store } from "@/lib/firebase/admin";
+
+import * as views from "../orders-firebase/payment-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const HISTORY_LIMIT = 50;
 
 /** Website credit in KES cents. Zero when the buyer has no ledger entries. */
 export async function getBuyerCreditBalance(buyerId: string): Promise<number> {
+  if (backend() === "firebase") return (await views.getBuyerCreditBalance(store(), buyerId)) as never;
+  return getBuyerCreditBalanceSupabase(buyerId);
+}
+
+async function getBuyerCreditBalanceSupabase(buyerId: string): Promise<number> {
   const supabase = await createSupabaseServerClient();
   const row = unwrap(
     "load credit balance",
@@ -20,6 +29,8 @@ export async function getBuyerCreditBalance(buyerId: string): Promise<number> {
 }
 
 export async function getPayLaterStatus(buyerId: string) {
+  // Pay later is not on Firestore yet: nobody has it.
+  if (backend() === "firebase") return null;
   const supabase = await createSupabaseServerClient();
   const row = unwrap(
     "load pay later status",
@@ -33,6 +44,11 @@ export async function getPayLaterStatus(buyerId: string) {
 }
 
 export async function countPendingPayments() {
+  if (backend() === "firebase") return (await views.countPendingPayments(store())) as never;
+  return countPendingPaymentsSupabase();
+}
+
+async function countPendingPaymentsSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count pending payments",
@@ -48,6 +64,11 @@ export async function countPendingPayments() {
  * any they replaced, which someone may already have paid.
  */
 export async function listPaymentRequests(buyerId: string, orderId: string) {
+  if (backend() === "firebase") return (await views.listPaymentRequests(store(), buyerId, orderId)) as never;
+  return listPaymentRequestsSupabase(buyerId, orderId);
+}
+
+async function listPaymentRequestsSupabase(buyerId: string, orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list payment requests",
@@ -69,6 +90,11 @@ const HISTORY_ROW = `id, order_id, status, provider, provider_transaction_id, cu
   orders ( order_number )` as const;
 
 export async function listBuyerPayments(buyerId: string, orderId?: string) {
+  if (backend() === "firebase") return (await views.listBuyerPayments(store(), buyerId, orderId)) as never;
+  return listBuyerPaymentsSupabase(buyerId, orderId);
+}
+
+async function listBuyerPaymentsSupabase(buyerId: string, orderId?: string) {
   const supabase = await createSupabaseServerClient();
   let query = supabase.from("payments").select(HISTORY_ROW).eq("buyer_id", buyerId);
   if (orderId) query = query.eq("order_id", orderId);
@@ -79,6 +105,11 @@ export async function listBuyerPayments(buyerId: string, orderId?: string) {
 }
 
 export async function listCreditEntries(buyerId: string) {
+  if (backend() === "firebase") return (await views.listCreditEntries(store(), buyerId)) as never;
+  return listCreditEntriesSupabase(buyerId);
+}
+
+async function listCreditEntriesSupabase(buyerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list credit entries",
