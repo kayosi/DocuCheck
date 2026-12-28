@@ -63,6 +63,14 @@ async function firebaseStep<T>(paymentId: string, step: () => Promise<T>): Promi
   }
 }
 
+async function creditParts() {
+  const [credit, { orderDeps }] = await Promise.all([
+    import("../orders-firebase/credit-admin"),
+    import("../orders-firebase/runtime"),
+  ]);
+  return { credit, deps: orderDeps() };
+}
+
 async function confirm(
   paymentId: string,
   args: {
@@ -214,7 +222,12 @@ export async function creditRecordAction(
     schema: creditRecordSchema,
     formData,
     handler: async ({ recordId, buyerId, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { credit, deps } = await creditParts();
+        await credit.adminCreditRecord(deps, { adminId: admin.id, recordId, buyerId, note });
+        finish(buyerPath(buyerId), "record-credited");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "credit record",
@@ -238,7 +251,23 @@ export async function recordReceiptAction(
     schema: receiptSchema,
     formData,
     handler: async (input) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { credit, deps } = await creditParts();
+        await credit.adminRecordReceipt(deps, {
+          adminId: admin.id,
+          buyerId: input.buyerId,
+          receipt: {
+            transactionId: input.transactionId,
+            currency: input.currency,
+            amount: input.amount,
+            receiver: input.receiver,
+            paidAt: input.paidAt,
+          },
+          note: input.note,
+        });
+        finish(buyerPath(input.buyerId), "record-credited");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "record receipt",
@@ -266,7 +295,18 @@ export async function adjustCreditAction(
     schema: adjustCreditSchema,
     formData,
     handler: async ({ buyerId, requestId, direction, amount, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { credit, deps } = await creditParts();
+        await credit.adminAdjustCredit(deps, {
+          adminId: admin.id,
+          buyerId,
+          amountKesCents: direction === "add" ? amount : -amount,
+          note,
+          requestId,
+        });
+        finish(buyerPath(buyerId), "credit-adjusted");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "adjust credit",
@@ -291,7 +331,20 @@ export async function recordCashRefundAction(
     schema: cashRefundSchema,
     formData,
     handler: async (input) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { credit, deps } = await creditParts();
+        await credit.adminRecordCashRefund(deps, {
+          adminId: admin.id,
+          buyerId: input.buyerId,
+          amountKesCents: input.amount,
+          method: input.method,
+          reference: input.reference,
+          note: input.note,
+          requestId: input.requestId,
+        });
+        finish(buyerPath(input.buyerId), "refund-recorded");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "record cash refund",
@@ -318,7 +371,12 @@ export async function adminCancelOrderAction(
     schema: adminCancelOrderSchema,
     formData,
     handler: async ({ orderId, reason }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { credit, deps } = await creditParts();
+        await credit.adminCancelOrder(deps, { adminId: admin.id, orderId, reason });
+        finish(`/admin/orders/${orderId}`, "order-cancelled");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "cancel order",
