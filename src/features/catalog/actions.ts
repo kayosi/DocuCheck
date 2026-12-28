@@ -5,10 +5,19 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/features/auth/session";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { checkTypeActiveSchema, checkTypeSchema } from "./schemas";
+
+async function firebaseParts() {
+  const [catalog, { orderDeps }] = await Promise.all([
+    import("../orders-firebase/catalog-admin"),
+    import("../orders-firebase/runtime"),
+  ]);
+  return { catalog, deps: orderDeps() };
+}
 
 export async function createCheckTypeAction(
   _: ActionState,
@@ -19,7 +28,13 @@ export async function createCheckTypeAction(
     schema: checkTypeSchema,
     formData,
     handler: async ({ code, name, description, required }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.createCheckType(deps, { adminId: admin.id, code, name, description, required });
+        revalidatePath("/", "layout");
+        return { status: "success", message: `${name} added.` };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "create check type",
@@ -45,7 +60,13 @@ export async function setCheckTypeActiveAction(
     schema: checkTypeActiveSchema,
     formData,
     handler: async ({ serviceTypeId, active }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.setCheckTypeActive(deps, { adminId: admin.id, serviceTypeId, active });
+        revalidatePath("/", "layout");
+        return { status: "success" };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "change check type",

@@ -17,7 +17,7 @@ import { TXID, units } from "./payments";
 
 const invalid = (message: string) => new AppError("VALIDATION", message);
 const conflict = (message: string) => new AppError("CONFLICT", message);
-const recordKey = (transactionId: string) => keyId(`ptx:${transactionId.toLowerCase()}`);
+export const recordKey = (transactionId: string) => keyId(`ptx:${transactionId.toLowerCase()}`);
 const PAYMENT_TX = "payment-tx";
 const REFUND_REF = "refund-ref";
 
@@ -65,7 +65,7 @@ export async function quoteRecordCredit(deps: Deps, recordId: string, buyerId: s
 }
 
 /** Reads everything first and returns the writes, so a caller may add its own reads before applying. */
-async function prepareCreditRecord(
+export async function prepareCreditRecord(
   tx: Tx,
   input: { recordId: string; buyerId: string; note: string; adminId: string; at: string; fresh?: Doc },
 ): Promise<{ value: number; apply(): void }> {

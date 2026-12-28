@@ -1,6 +1,10 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap, unwrapCount } from "@/lib/errors";
+import { store } from "@/lib/firebase/admin";
+
+import * as views from "../orders-firebase/finance-views";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { LedgerAccount } from "./rules";
@@ -18,6 +22,11 @@ const PAYMENT_ROW = `id, order_id, buyer_id, status, provider, provider_transact
 
 /** Oldest first: the longest wait is the most urgent. */
 export async function listPendingPayments() {
+  if (backend() === "firebase") return (await views.listPendingPayments(store())) as never;
+  return listPendingPaymentsSupabase();
+}
+
+async function listPendingPaymentsSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list pending payments",
@@ -31,6 +40,11 @@ export async function listPendingPayments() {
 }
 
 export async function listOpenMismatches() {
+  if (backend() === "firebase") return (await views.listOpenMismatches(store())) as never;
+  return listOpenMismatchesSupabase();
+}
+
+async function listOpenMismatchesSupabase() {
   const supabase = await createSupabaseServerClient();
   const ids = unwrap(
     "list open mismatches",
@@ -49,6 +63,11 @@ export async function listOpenMismatches() {
 
 /** Money received that no payment has claimed and nobody has credited. */
 export async function listUnclaimedRecords() {
+  if (backend() === "firebase") return (await views.listUnclaimedRecords(store())) as never;
+  return listUnclaimedRecordsSupabase();
+}
+
+async function listUnclaimedRecordsSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list unclaimed records",
@@ -62,6 +81,11 @@ export async function listUnclaimedRecords() {
 }
 
 export async function listDuplicateAttempts() {
+  if (backend() === "firebase") return (await views.listDuplicateAttempts(store())) as never;
+  return listDuplicateAttemptsSupabase();
+}
+
+async function listDuplicateAttemptsSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list duplicate attempts",
@@ -78,6 +102,11 @@ export async function listDuplicateAttempts() {
 }
 
 export async function pagePayments(status: PaymentStatus | null, page: number) {
+  if (backend() === "firebase") return (await views.pagePayments(store(), status, page)) as never;
+  return pagePaymentsSupabase(status, page);
+}
+
+async function pagePaymentsSupabase(status: PaymentStatus | null, page: number) {
   const supabase = await createSupabaseServerClient();
   const from = (page - 1) * PAGE_SIZE;
   let query = supabase.from("payments").select(PAYMENT_ROW);
@@ -90,6 +119,11 @@ export async function pagePayments(status: PaymentStatus | null, page: number) {
 }
 
 export async function getProviderSyncState() {
+  if (backend() === "firebase") return (await views.getProviderSyncState(store())) as never;
+  return getProviderSyncStateSupabase();
+}
+
+async function getProviderSyncStateSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load provider sync state",
@@ -102,6 +136,11 @@ export async function getProviderSyncState() {
 }
 
 export async function getAdminPayment(paymentId: string) {
+  if (backend() === "firebase") return (await views.getAdminPayment(store(), paymentId)) as never;
+  return getAdminPaymentSupabase(paymentId);
+}
+
+async function getAdminPaymentSupabase(paymentId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load payment",
@@ -126,6 +165,11 @@ const RECORD_ROW = `id, provider, transaction_id, currency, amount, receiver, pa
 
 /** The trusted record with this transaction id, whatever its letter case. */
 export async function getRecordByTransactionId(transactionId: string) {
+  if (backend() === "firebase") return (await views.getRecordByTransactionId(store(), transactionId)) as never;
+  return getRecordByTransactionIdSupabase(transactionId);
+}
+
+async function getRecordByTransactionIdSupabase(transactionId: string) {
   const supabase = await createSupabaseServerClient();
   // "_" and "%" are wildcards in a pattern match, and ids may contain "_".
   const pattern = transactionId.replace(/[\\%_]/g, "\\$&");
@@ -141,6 +185,11 @@ export async function getRecordByTransactionId(transactionId: string) {
 
 /** The screenshot attached to a payment, and where else the same file was used. */
 export async function getEvidenceDetails(paymentId: string) {
+  if (backend() === "firebase") return (await views.getEvidenceDetails()) as never;
+  return getEvidenceDetailsSupabase(paymentId);
+}
+
+async function getEvidenceDetailsSupabase(paymentId: string) {
   const supabase = await createSupabaseServerClient();
   const upload = unwrap(
     "load evidence",
@@ -164,6 +213,11 @@ export async function getEvidenceDetails(paymentId: string) {
 }
 
 export async function quoteRecordCredit(recordId: string, buyerId: string) {
+  if (backend() === "firebase") return (await views.quoteRecordCredit(store(), recordId, buyerId)) as never;
+  return quoteRecordCreditSupabase(recordId, buyerId);
+}
+
+async function quoteRecordCreditSupabase(recordId: string, buyerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "quote record credit",
@@ -175,6 +229,11 @@ export async function quoteRecordCredit(recordId: string, buyerId: string) {
 }
 
 export async function findBuyers(search: string) {
+  if (backend() === "firebase") return (await views.findBuyers(store(), search)) as never;
+  return findBuyersSupabase(search);
+}
+
+async function findBuyersSupabase(search: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "find buyers",
@@ -183,6 +242,11 @@ export async function findBuyers(search: string) {
 }
 
 export async function getBuyerName(buyerId: string) {
+  if (backend() === "firebase") return (await views.getBuyerName(store(), buyerId)) as never;
+  return getBuyerNameSupabase(buyerId);
+}
+
+async function getBuyerNameSupabase(buyerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load buyer",
@@ -197,6 +261,11 @@ export async function getBuyerName(buyerId: string) {
 
 /** The administrator's notes on a buyer's credit entries, by entry id. */
 export async function getCreditNotes(buyerId: string) {
+  if (backend() === "firebase") return (await views.getCreditNotes(store(), buyerId)) as never;
+  return getCreditNotesSupabase(buyerId);
+}
+
+async function getCreditNotesSupabase(buyerId: string) {
   const supabase = await createSupabaseServerClient();
   const rows = unwrap(
     "load credit notes",
@@ -206,6 +275,11 @@ export async function getCreditNotes(buyerId: string) {
 }
 
 export async function getLedgerBalances() {
+  if (backend() === "firebase") return (await views.getLedgerBalances(store())) as never;
+  return getLedgerBalancesSupabase();
+}
+
+async function getLedgerBalancesSupabase() {
   const supabase = await createSupabaseServerClient();
   const rows = unwrap(
     "load ledger balances",
@@ -217,11 +291,21 @@ export async function getLedgerBalances() {
 }
 
 export async function runLedgerCheck() {
+  if (backend() === "firebase") return (await views.runLedgerCheck(store())) as never;
+  return runLedgerCheckSupabase();
+}
+
+async function runLedgerCheckSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap("check ledger", await supabase.rpc("admin_ledger_check"));
 }
 
 export async function pageJournal(page: number) {
+  if (backend() === "firebase") return (await views.pageJournal(store(), page)) as never;
+  return pageJournalSupabase(page);
+}
+
+async function pageJournalSupabase(page: number) {
   const supabase = await createSupabaseServerClient();
   const from = (page - 1) * PAGE_SIZE;
   const rows = unwrap(
@@ -243,6 +327,11 @@ export async function pageJournal(page: number) {
 
 /** One order with its money, for the administrator. */
 export async function getAdminOrder(orderId: string) {
+  if (backend() === "firebase") return (await views.getAdminOrder(store(), orderId)) as never;
+  return getAdminOrderSupabase(orderId);
+}
+
+async function getAdminOrderSupabase(orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load order for administrator",

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/features/auth/session";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -19,6 +20,14 @@ import {
 
 // Administrator settings. Each database function checks the administrator,
 // makes the change and writes the audit entry in one transaction.
+
+async function firebaseParts() {
+  const [catalog, { orderDeps }] = await Promise.all([
+    import("../orders-firebase/catalog-admin"),
+    import("../orders-firebase/runtime"),
+  ]);
+  return { catalog, deps: orderDeps() };
+}
 
 function saved(message: string): ActionState {
   revalidatePath("/", "layout");
@@ -40,7 +49,12 @@ export async function setBuyerPriceAction(
     schema: priceSchema,
     formData,
     handler: async ({ serviceTypeId, turnaroundMinutes, price }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.setBuyerPrice(deps, { adminId: admin.id, serviceTypeId, turnaroundMinutes, priceKesCents: price });
+        return saved("Price saved. It applies to new orders.");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set buyer price",
@@ -64,7 +78,12 @@ export async function retireBuyerPriceAction(
     schema: retirePriceSchema,
     formData,
     handler: async ({ priceId }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.retireBuyerPrice(deps, { adminId: admin.id, priceId });
+        finish("price-withdrawn");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "withdraw price",
@@ -84,7 +103,12 @@ export async function setExchangeRateAction(
     schema: exchangeRateSchema,
     formData,
     handler: async ({ kesPerUsdt }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.setExchangeRate(deps, { adminId: admin.id, kesPerUsdt: Number(kesPerUsdt) });
+        return saved("Exchange rate saved. It applies to new orders.");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set exchange rate",
@@ -104,7 +128,12 @@ export async function setPaymentMethodAction(
     schema: paymentMethodSchema,
     formData,
     handler: async ({ currency, name, receiver, instructions, provider }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.setPaymentMethod(deps, { adminId: admin.id, currency, name, receiver, instructions, provider });
+        return saved(`${currency} payment details saved. Buyers see them now.`);
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set payment method",
@@ -130,7 +159,12 @@ export async function retirePaymentMethodAction(
     schema: retirePaymentMethodSchema,
     formData,
     handler: async ({ methodId }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { catalog, deps } = await firebaseParts();
+        await catalog.retirePaymentMethod(deps, { adminId: admin.id, methodId });
+        finish("method-removed");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "remove payment method",

@@ -29,8 +29,9 @@ async function getBuyerCreditBalanceSupabase(buyerId: string): Promise<number> {
 }
 
 export async function getPayLaterStatus(buyerId: string) {
-  // Pay later is not on Firestore yet: nobody has it.
-  if (backend() === "firebase") return null;
+  if (backend() === "firebase") {
+    return (((await store().get(`payLaterAccounts/${buyerId}`))?.status as string | undefined) ?? null) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const row = unwrap(
     "load pay later status",
