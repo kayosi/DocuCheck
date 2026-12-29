@@ -18,6 +18,7 @@ import { newId } from "@/lib/store/keys";
 import type { ObjectStore } from "@/lib/object-store";
 import type { Doc, Found, Store, Tx } from "@/lib/store/types";
 
+import { claimEvent, STANDARD_CLAIM } from "./claim-core";
 import { iso, kes, ms, nairobiTime, notify, notifyAdmins, ref, transition, type Deps } from "./engine";
 import { prepareStartPaymentClock } from "./pay-later";
 
@@ -43,12 +44,27 @@ async function activeSeller(tx: Pick<Tx, "get">, sellerId: string): Promise<bool
   return (await tx.get(`sellers/${sellerId}`))?.status === "active";
 }
 
-/** Whether the checker may hand in files now. Reads only. */
-function assertInitialMode(order: Doc | null, sellerId: string, now: number): asserts order is Doc {
+type Mode = { mode: "initial" } | { mode: "correction"; claim: Found };
+
+/**
+ * Whether the checker may hand in files now, and for what: the first delivery, or a
+ * correction the buyer asked for within the checker's answer time. Reads only.
+ */
+async function modeOf(tx: Pick<Tx, "query">, orderId: string, order: Doc | null, sellerId: string, now: number): Promise<Mode> {
   if (!order || order.assignedSellerId !== sellerId) throw new AppError("NOT_FOUND", "This job is not yours");
-  if (order.status !== "assigned") throw conflict("This job is not accepting reports");
-  if (order.reportsSubmittedAt) throw conflict("Your reports are submitted and waiting for the security check");
-  if (ms(order.uploadDueAt) <= now || ms(order.buyerDeadlineAt) <= now) throw conflict("The upload time has passed");
+  if (order.status === "assigned") {
+    if (order.reportsSubmittedAt) throw conflict("Your reports are submitted and waiting for the security check");
+    if (ms(order.uploadDueAt) <= now || ms(order.buyerDeadlineAt) <= now) throw conflict("The upload time has passed");
+    return { mode: "initial" };
+  }
+  if (order.status === "delivered") {
+    const claims = await tx.query({ collection: "claims", where: [["orderId", orderId]], limit: 100 });
+    const claim = claims.find((c) =>
+      c.data.sellerId === sellerId && STANDARD_CLAIM.includes(c.data.category as string) && c.data.status === "open"
+      && !c.data.sellerAction && ms(c.data.sellerResponseDueAt) > now);
+    if (claim) return { mode: "correction", claim };
+  }
+  throw conflict("This job is not accepting reports");
 }
 
 // ---------------------------------------------------------------------------
@@ -69,8 +85,8 @@ export async function registerReportUpload(
     const now = deps.now();
     const [seller, order] = await Promise.all([activeSeller(tx, input.sellerId), tx.get(`orders/${input.orderId}`)]);
     if (!seller) throw new AppError("FORBIDDEN", "Your checker account is not active");
-    assertInitialMode(order, input.sellerId, now.getTime());
-    if (!(await requiredKinds(tx, order)).includes(input.kind)) throw invalid("This order does not ask for that file");
+    await modeOf(tx, input.orderId, order, input.sellerId, now.getTime());
+    if (!(await requiredKinds(tx, order!)).includes(input.kind)) throw invalid("This order does not ask for that file");
     const recent = await tx.query({ collection: "reportUploads", where: [["sellerId", input.sellerId]], orderBy: ["createdAt", "desc"], limit: UPLOADS_PER_HOUR });
     if (recent.filter((u) => now.getTime() - ms(u.data.createdAt) < HOUR).length >= UPLOADS_PER_HOUR) {
       throw new AppError("RATE_LIMITED", "Too many uploads. Try again in an hour");
@@ -119,7 +135,7 @@ export async function completeReportUpload(
 // ---------------------------------------------------------------------------
 // Delivery
 // ---------------------------------------------------------------------------
-type Context = { orderId: string; order: Doc; at: string; uploads: Found[]; existing: Found[] };
+type Context = { orderId: string; order: Doc; at: string; uploads: Found[]; existing: Found[]; claim?: Found | null; claimPatch?: Doc };
 
 async function load(tx: Tx, orderId: string, order: Doc): Promise<Pick<Context, "uploads" | "existing">> {
   const sellerId = order.assignedSellerId as string;
@@ -138,13 +154,16 @@ async function load(tx: Tx, orderId: string, order: Doc): Promise<Pick<Context, 
 function planDelivery(tx: Tx, ctx: Context, sellerActive: boolean): { outcome: "delivered" | "awaiting_scan" | "nothing"; apply(): void } {
   const none = { outcome: "nothing" as const, apply: () => undefined };
   const { order, orderId, at } = ctx;
-  if (order.status !== "assigned" || !order.reportsSubmittedAt || ms(order.buyerDeadlineAt) <= ms(at) || !sellerActive) return none;
+  const correcting = order.status === "delivered";
+  if (correcting) {
+    if (!ctx.claim || ctx.claim.data.status !== "open" || ctx.claim.data.sellerAction !== "corrected" || !sellerActive) return none;
+  } else if (order.status !== "assigned" || !order.reportsSubmittedAt || ms(order.buyerDeadlineAt) <= ms(at) || !sellerActive) return none;
   const submitted = ctx.uploads.filter((u) => u.data.status === "verified" && u.data.submittedAt);
   if (submitted.length === 0) return none;
   if (submitted.some((u) => u.data.scanStatus !== "clean")) return { outcome: "awaiting_scan", apply: () => undefined };
 
   const ends = iso(ms(at) + PROBLEM_MINUTES * MINUTE);
-  const clock = prepareStartPaymentClock(tx, orderId, order, at);
+  const clock = correcting ? null : prepareStartPaymentClock(tx, orderId, order, at);
   const reference = ref(order.orderNumber);
   return {
     outcome: "delivered",
@@ -161,20 +180,29 @@ function planDelivery(tx: Tx, ctx: Context, sellerActive: boolean): { outcome: "
         });
         tx.update(item.path, { status: "used", reportId });
       }
-      transition(tx, orderId, order, "delivered", "Reports delivered", { deliveredAt: at, reviewEndsAt: ends }, at, null);
-      clock.apply();
-      notify(tx, order.buyerId as string, "order.delivered", `Your reports for ${reference} are ready`,
-        `Download them from the order. Report any problem by ${nairobiTime(ends)}. You have ${PROBLEM_MINUTES} minutes from delivery.`, `order-delivered:${orderId}`, at);
-      notify(tx, order.assignedSellerId as string, "job.delivered", `Reports delivered for ${reference}`,
-        `Your earning is recorded if no problem is reported by ${nairobiTime(ends)}.`, `job-delivered:${orderId}`, at);
+      if (!correcting) {
+        transition(tx, orderId, order, "delivered", "Reports delivered", { deliveredAt: at, reviewEndsAt: ends }, at, null);
+        clock!.apply();
+        notify(tx, order.buyerId as string, "order.delivered", `Your reports for ${reference} are ready`,
+          `Download them from the order. Report any problem by ${nairobiTime(ends)}. You have ${PROBLEM_MINUTES} minutes from delivery.`, `order-delivered:${orderId}`, at);
+        notify(tx, order.assignedSellerId as string, "job.delivered", `Reports delivered for ${reference}`,
+          `Your earning is recorded if no problem is reported by ${nairobiTime(ends)}.`, `job-delivered:${orderId}`, at);
+        return;
+      }
+      // Corrected reports: the buyer gets a fresh review window to say if the problem remains.
+      tx.update(`orders/${orderId}`, { reviewEndsAt: ends, updatedAt: at });
+      tx.update(ctx.claim!.path, { ...(ctx.claimPatch ?? {}), status: "corrected" });
+      claimEvent(tx, ctx.claim!.path.split("/")[1]!, "system", null, "Corrected reports delivered", null, at, 1);
+      notify(tx, order.buyerId as string, "claim.corrected", `Corrected reports for ${reference}`,
+        `Check them by ${nairobiTime(ends)}. If you do not report that the problem remains, the order completes.`, `claim-corrected:${ctx.claim!.path.split("/")[1]}:${at}`, at);
     },
   };
 }
 
-/** The checker hands in their files. Returns 'delivered', 'awaiting_scan' or 'reused_file'. */
+/** The checker hands in their files. Returns 'delivered', 'corrected', 'awaiting_scan' or 'reused_file'. */
 export async function submitReports(
   deps: Deps, input: { sellerId: string; orderId: string; note?: string | null },
-): Promise<"delivered" | "awaiting_scan" | "reused_file"> {
+): Promise<"delivered" | "corrected" | "awaiting_scan" | "reused_file"> {
   const note = input.note?.trim() || null;
   if (note) {
     if (note.length > 1000) throw invalid("Use 1000 characters or fewer");
@@ -185,9 +213,10 @@ export async function submitReports(
     const at = deps.now().toISOString();
     const [sellerActive, order] = await Promise.all([activeSeller(tx, input.sellerId), tx.get(`orders/${input.orderId}`)]);
     if (!sellerActive) throw new AppError("FORBIDDEN", "Your checker account is not active");
-    assertInitialMode(order, input.sellerId, ms(at));
-    const required = await requiredKinds(tx, order);
-    const { uploads, existing } = await load(tx, input.orderId, order);
+    const mode = await modeOf(tx, input.orderId, order, input.sellerId, ms(at));
+    const required = await requiredKinds(tx, order!);
+    const { uploads, existing } = await load(tx, input.orderId, order!);
+    const current = existing.filter((r) => !r.data.supersededAt);
 
     // The newest usable upload of each required kind.
     const chosen = new Map<string, Found>();
@@ -195,13 +224,18 @@ export async function submitReports(
       const kind = u.data.kind as string;
       if (required.includes(kind) && !chosen.has(kind) && u.data.status === "verified" && !u.data.submittedAt && u.data.scanStatus !== "infected") chosen.set(kind, u);
     }
-    const missing = required.filter((k) => !chosen.has(k));
-    if (missing.length > 0) throw invalid(`Add every required file first. Missing: ${missing.map(label).join(", ")}`);
+    if (mode.mode === "initial") {
+      const missing = required.filter((k) => !chosen.has(k));
+      if (missing.length > 0) throw invalid(`Add every required file first. Missing: ${missing.map(label).join(", ")}`);
+    } else if (chosen.size === 0) throw invalid("Upload at least one corrected file first");
 
+    // The set as the buyer would receive it: new files, and delivered ones that stay.
+    const finalHashes = required.map((k) => (chosen.get(k)?.data.sha256 ?? current.find((r) => r.data.kind === k)?.data.sha256) as string | undefined).filter((h): h is string => !!h);
+    if (new Set(finalHashes).size !== finalHashes.length) throw invalid("Each report must be a different file");
     const hashes = [...chosen.values()].map((u) => u.data.sha256 as string);
-    if (new Set(hashes).size !== hashes.length) throw invalid("Each report must be a different file");
     const documents = await tx.query({ collection: "documents", where: [["orderId", input.orderId]], limit: 20 });
     if (documents.some((d) => hashes.includes(d.data.sha256 as string))) throw invalid("One file is the buyer's own document, not a report");
+    if (current.some((r) => chosen.get(r.data.kind as string)?.data.sha256 === r.data.sha256)) throw invalid("A corrected file is the same as the one already delivered");
     let reused = false;
     for (const hash of hashes) {
       const [reports, others] = await Promise.all([
@@ -213,7 +247,7 @@ export async function submitReports(
     if (reused) {
       // Returned rather than raised, so that the attempt is recorded.
       writeAudit(tx, { actorId: input.sellerId, action: "report.reused_file_refused", entityType: "orders", entityId: input.orderId, details: { sellerId: input.sellerId }, at });
-      notifyAdmins(tx, "report.reused", `A reused report file was refused on ${ref(order.orderNumber)}`,
+      notifyAdmins(tx, "report.reused", `A reused report file was refused on ${ref(order!.orderNumber)}`,
         "The checker submitted a file already submitted for another order.", `report-reused:${input.orderId}:${at}`, at);
       return "reused_file";
     }
@@ -229,20 +263,32 @@ export async function submitReports(
       if (chosenPaths.has(u.path)) tx.update(u.path, { submittedAt: at });
       else if (u.data.status === "verified" && !u.data.submittedAt) tx.update(u.path, { status: "rejected", rejectionReason: "Replaced by a later upload" });
     }
-    const submittedOrder = { ...order, reportsSubmittedAt: at };
-    const plan = planDelivery(tx, { orderId: input.orderId, order: submittedOrder, at, uploads: after, existing }, sellerActive);
-    if (plan.outcome === "delivered") {
+
+    if (mode.mode === "initial") {
+      const submittedOrder = { ...order!, reportsSubmittedAt: at };
+      const plan = planDelivery(tx, { orderId: input.orderId, order: submittedOrder, at, uploads: after, existing }, sellerActive);
       // One write to the order carries both the submission time and the delivery.
-      tx.update(`orders/${input.orderId}`, { reportsSubmittedAt: at, sellerNote: note });
+      tx.update(`orders/${input.orderId}`, plan.outcome === "delivered" ? { reportsSubmittedAt: at, sellerNote: note } : { reportsSubmittedAt: at, sellerNote: note, updatedAt: at });
       plan.apply();
-    } else {
-      tx.update(`orders/${input.orderId}`, { reportsSubmittedAt: at, sellerNote: note, updatedAt: at });
+      if (plan.outcome === "awaiting_scan") {
+        notifyAdmins(tx, "report.scan_needed", `Reports for ${ref(order!.orderNumber)} need a security scan`,
+          "They reach the buyer once every file passes. Open Scans.", `report-scan:${input.orderId}:${[...chosenPaths].map(idOf).join(",")}`, at);
+      }
+      return plan.outcome === "delivered" ? "delivered" : "awaiting_scan";
     }
-    if (plan.outcome === "awaiting_scan") {
-      notifyAdmins(tx, "report.scan_needed", `Reports for ${ref(order.orderNumber)} need a security scan`,
+
+    const claimId = mode.claim.path.split("/")[1]!;
+    const claimPatch = { sellerAction: "corrected", sellerRespondedAt: at, sellerResponse: note };
+    const claimed = { path: mode.claim.path, data: { ...mode.claim.data, ...claimPatch } };
+    claimEvent(tx, claimId, "seller", input.sellerId, "Sent corrected reports", note, at, 0);
+    const plan = planDelivery(tx, { orderId: input.orderId, order: order!, at, uploads: after, existing, claim: claimed, claimPatch }, sellerActive);
+    if (plan.outcome === "delivered") plan.apply();
+    else {
+      tx.update(mode.claim.path, claimPatch);
+      notifyAdmins(tx, "report.scan_needed", `Corrected reports for ${ref(order!.orderNumber)} need a security scan`,
         "They reach the buyer once every file passes. Open Scans.", `report-scan:${input.orderId}:${[...chosenPaths].map(idOf).join(",")}`, at);
     }
-    return plan.outcome === "delivered" ? "delivered" : "awaiting_scan";
+    return plan.outcome === "delivered" ? "corrected" : "awaiting_scan";
   });
 }
 
@@ -262,6 +308,8 @@ export async function applyReportScan(deps: Deps, uploadId: string, status: Scan
     const sellerId = order.assignedSellerId as string | null;
     const sellerActive = sellerId ? await activeSeller(tx, sellerId) : false;
     const { uploads, existing } = sellerId ? await load(tx, upload.orderId as string, order) : { uploads: [], existing: [] };
+    const claims = order.status === "delivered" ? await tx.query({ collection: "claims", where: [["orderId", upload.orderId as string]], limit: 100 }) : [];
+    const correcting = claims.find((c) => c.data.sellerId === sellerId && c.data.status === "open" && c.data.sellerAction === "corrected" && STANDARD_CLAIM.includes(c.data.category as string)) ?? null;
 
     if (status === "infected") {
       tx.update(`reportUploads/${uploadId}`, { scanStatus: "infected", scannedAt: at, status: "rejected", submittedAt: null, rejectionReason: "This file failed the security scan" });
@@ -269,6 +317,7 @@ export async function applyReportScan(deps: Deps, uploadId: string, status: Scan
         // The rest of the set goes back to the checker.
         for (const u of uploads) if (u.path !== `reportUploads/${uploadId}` && u.data.status === "verified" && u.data.submittedAt) tx.update(u.path, { submittedAt: null });
         if (order.status === "assigned") tx.update(`orders/${upload.orderId as string}`, { reportsSubmittedAt: null, updatedAt: at });
+        else if (correcting) tx.update(correcting.path, { sellerAction: null, sellerRespondedAt: null });
         notify(tx, upload.sellerId as string, "report.infected", `A file for ${ref(order.orderNumber)} failed the security scan`,
           `Upload a clean ${label(upload.kind as string)} and submit again before your time runs out.`, `report-infected:${uploadId}`, at);
       }
@@ -277,7 +326,7 @@ export async function applyReportScan(deps: Deps, uploadId: string, status: Scan
     tx.update(`reportUploads/${uploadId}`, { scanStatus: status, scannedAt: at });
     if (status !== "clean") return "awaiting_scan";
     const after = uploads.map((u) => (u.path === `reportUploads/${uploadId}` ? { path: u.path, data: { ...u.data, scanStatus: "clean" } } : u));
-    const plan = planDelivery(tx, { orderId: upload.orderId as string, order, at, uploads: after, existing }, sellerActive);
+    const plan = planDelivery(tx, { orderId: upload.orderId as string, order, at, uploads: after, existing, claim: correcting }, sellerActive);
     plan.apply();
     return plan.outcome === "delivered" ? "delivered" : plan.outcome === "awaiting_scan" ? "awaiting_scan" : "nothing";
   });
@@ -336,25 +385,6 @@ export function prepareCompleteOrder(
       notify(tx, order.buyerId as string, "order.completed", `${reference} is complete`, "The time to report a problem with the reports has ended.", `order-completed:${orderId}`, at);
     },
   };
-}
-
-const OPEN_CLAIM = ["open", "seller_responded", "corrected", "escalated"];
-const REPORT_CLAIM = ["missing_report", "incorrect_report", "quality", "suspected_fake_report", "other"];
-
-/** The end of the buyer's review time: completes the order unless a report claim is still open. */
-export async function processReviewEnd(deps: Deps, orderId: string): Promise<"completed" | "nothing"> {
-  return deps.store.transaction(async (tx) => {
-    const at = deps.now().toISOString();
-    const order = await tx.get(`orders/${orderId}`);
-    if (!order || order.status !== "delivered" || ms(order.reviewEndsAt) > ms(at)) return "nothing";
-    const claims = await tx.query({ collection: "claims", where: [["orderId", orderId]], limit: 100 });
-    const open = claims.filter((c) => OPEN_CLAIM.includes(c.data.status as string));
-    if (open.some((c) => REPORT_CLAIM.includes(c.data.category as string))) return "nothing";
-    const [assignment] = await tx.query({ collection: "assignments", where: [["orderId", orderId], ["releasedAt", null]], limit: 1 });
-    const held = open.some((c) => c.data.severity === "serious");
-    prepareCompleteOrder(tx, orderId, order, assignment ?? null, held, "No problem left open", at).apply();
-    return "completed";
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -488,13 +518,14 @@ export async function adminPendingScans(store: Store) {
   for (const scan of ["pending", "failed"]) {
     await add("document", (await store.query({ collection: "documents", where: [["scanStatus", scan]], limit: 200 })).filter((d) => !d.data.deletedAt), (d) => d.createdAt as string);
     await add("report", (await store.query({ collection: "reportUploads", where: [["status", "verified"], ["scanStatus", scan]], limit: 200 })).filter((u) => u.data.submittedAt), (d) => d.submittedAt as string);
+    await add("chat", await store.query({ collection: "chatUploads", where: [["status", "used"], ["scanStatus", scan]], limit: 200 }), (d) => d.createdAt as string);
   }
   return rows.sort((a, b) => a.waiting_since.localeCompare(b.waiting_since) || a.item_id.localeCompare(b.item_id)).slice(0, 200);
 }
 
 /** Where to fetch a file the administrator needs to scan or inspect. Recorded. */
 export async function adminScanFile(deps: Deps, adminId: string, kind: string, itemId: string) {
-  const collection = kind === "document" ? "documents" : kind === "report" ? "reportUploads" : null;
+  const collection = kind === "document" ? "documents" : kind === "report" ? "reportUploads" : kind === "chat" ? "chatUploads" : null;
   if (!collection) return null;
   return deps.store.transaction(async (tx) => {
     const item = await tx.get(`${collection}/${itemId}`);

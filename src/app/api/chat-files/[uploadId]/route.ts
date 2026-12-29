@@ -1,6 +1,7 @@
 import { getViewer } from "@/features/auth/session";
 import { findChatAttachment } from "@/features/chat/queries";
 import { CHAT_BUCKET } from "@/features/chat/rules";
+import { backend } from "@/lib/backend";
 import { fileNotFound, sendDocument } from "@/features/documents/download";
 import { uuidSchema } from "@/lib/validation";
 
@@ -18,5 +19,5 @@ export async function GET(_: Request, context: RouteContext<"/api/chat-files/[up
     return file
       ? { storagePath: file.storage_path, name: file.original_filename, infected: false }
       : null;
-  }, CHAT_BUCKET);
+  }, backend() === "firebase" ? undefined : CHAT_BUCKET);
 }

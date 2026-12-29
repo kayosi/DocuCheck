@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -39,6 +40,12 @@ export async function runOutbox(
   if (!config.email) summary.unconfigured.push("email");
   if (!config.telegram) summary.unconfigured.push("telegram");
   if (channels.length === 0) return summary;
+
+  if (backend() === "firebase") {
+    const [{ runOutbox: run }, { orderDeps }] = await Promise.all([import("../orders-firebase/outbox"), import("../orders-firebase/runtime")]);
+    const result = await run(orderDeps(), { email: config.email, telegram: config.telegram, sendEmail, sendTelegram });
+    return { ...summary, sent: result.sent, failed: result.failed };
+  }
 
   const admin = createSupabaseAdminClient();
   const queued = unwrap(

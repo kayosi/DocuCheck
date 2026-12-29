@@ -39,15 +39,24 @@ export function nairobiTime(value: string): string {
   return `${d.getUTCDate()} ${month}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} EAT`;
 }
 
+// What may leave the website as email or Telegram. The sender decides the channel
+// when it sends, from the person's role, so these only mark a message as worth trying.
+const OUTBOUND_USER = /^(order|claim|payment|paylater|account|job|pool|chat|seller|report)\./;
+const OUTBOUND_ADMIN = /^claim\.(opened|escalated|disagreed|system)$|^report\.expired$/;
+const outboundFields = (eligible: boolean, at: string) => ({ dispatch: eligible ? "pending" : "none", attempts: 0, nextAttemptAt: at, sentAt: null, lastError: null });
+
+/** Where a notification is stored, so a caller can tell whether it was already sent. */
+export const notificationPath = (userId: string, dedupe: string) => `notifications/${keyId(`${userId}:${dedupe}`)}`;
+
 export function notify(tx: Tx, userId: string, kind: string, title: string, body: string, dedupe: string, at: string) {
   // The id comes from the dedupe key, so the same event cannot notify twice.
   tx.create(`notifications/${keyId(`${userId}:${dedupe}`)}`, {
-    userId, audience: "user", kind, title, body, readAt: null, at,
+    userId, audience: "user", kind, title, body, readAt: null, at, ...outboundFields(OUTBOUND_USER.test(kind), at),
   });
 }
 export function notifyAdmins(tx: Tx, kind: string, title: string, body: string, dedupe: string, at: string) {
   tx.create(`notifications/${keyId(`admins:${dedupe}`)}`, {
-    userId: null, audience: "admin", kind, title, body, readAt: null, at,
+    userId: null, audience: "admin", kind, title, body, readAt: null, at, ...outboundFields(OUTBOUND_ADMIN.test(kind), at),
   });
 }
 
@@ -374,6 +383,9 @@ export async function dueDeadlines(deps: Deps, limit = 100): Promise<string[]> {
   }
   const reviewing = await deps.store.query({ collection: "orders", where: [["status", "delivered"]], orderBy: ["reviewEndsAt", "asc"], limit });
   for (const o of reviewing) if (ms(o.data.reviewEndsAt) <= now) ids.add(o.path.split("/")[1]!);
+  // A complaint the checker did not answer in time goes to the administrator.
+  const unanswered = await deps.store.query({ collection: "claims", where: [["status", "open"]], orderBy: ["openedAt", "asc"], limit });
+  for (const c of unanswered) if (!c.data.sellerAction && c.data.orderId && ms(c.data.sellerResponseDueAt) <= now) ids.add(c.data.orderId as string);
   const open = await deps.store.query({ collection: "orders", where: [["status", "available"]], orderBy: ["buyerDeadlineAt", "asc"], limit });
   for (const o of open) if (ms(o.data.buyerDeadlineAt) <= now) ids.add(o.path.split("/")[1]!);
   return [...ids].slice(0, limit);

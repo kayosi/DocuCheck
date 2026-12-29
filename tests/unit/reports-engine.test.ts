@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { dueDeadlines } from "@/features/orders-firebase/engine";
+import { processReviewEnd } from "@/features/orders-firebase/claims";
 import * as r from "@/features/orders-firebase/reports";
 import { sweepDeadlines } from "@/features/orders-firebase/sweep";
 import type { ObjectStore } from "@/lib/object-store";
@@ -229,7 +230,7 @@ describe("downloads and views", () => {
     expect(await r.sellerReportFiles(store, "other", O)).toEqual([]);
     const jobs = await r.sellerJobs(store, S);
     expect(jobs[0]).toMatchObject({ order_number: 1, rate_kes_cents: 8000, order_status: "delivered", service_name: "AI and plagiarism" });
-    expect(JSON.stringify(jobs)).not.toMatch(/20000|price|buyerId|b1|Amina/);
+    expect(JSON.stringify(jobs)).not.toMatch(/20000|price|buyerId|"b1"|Amina/);
   });
   it("lists working orders for the administrator", async () => {
     const queue = await r.adminOrderQueue(store);
@@ -257,10 +258,10 @@ describe("completion and deadlines", () => {
     await delivered();
     await store.transaction(async (tx) => tx.create("claims/c1", { orderId: O, sellerId: S, category: "incorrect_report", status: "open", severity: "standard" }));
     clock = new Date(at(31));
-    expect(await r.processReviewEnd(deps, O)).toBe("nothing");
+    expect(await processReviewEnd(deps, O)).toBe("nothing");
     await store.transaction(async (tx) => tx.update("claims/c1", { status: "resolved" }));
     await store.transaction(async (tx) => tx.create("claims/c2", { orderId: O, sellerId: S, category: "privacy_leak", status: "escalated", severity: "serious" }));
-    expect(await r.processReviewEnd(deps, O)).toBe("completed");
+    expect(await processReviewEnd(deps, O)).toBe("completed");
     expect(await store.get(`sellerEarnings/${O}`)).toMatchObject({ status: "held" });
   });
   it("cancels handed-in reports that never cleared before the buyer's deadline, with credit", async () => {
