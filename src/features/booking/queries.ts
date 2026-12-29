@@ -57,9 +57,20 @@ async function listJobDocumentsSupabase(orderId: string) {
 // Administrator
 // ---------------------------------------------------------------------------
 
-export async function listOrderQueue() {
+async function listOrderQueueSupabase() {
   const supabase = await createSupabaseServerClient();
   return unwrap("list order queue", await supabase.rpc("admin_order_queue"));
+}
+
+export async function listOrderQueue(): ReturnType<typeof listOrderQueueSupabase> {
+  if (backend() !== "firebase") return listOrderQueueSupabase();
+  const [{ adminOrderQueue }, { orderDeps }, { requireRole }] = await Promise.all([
+    import("@/features/orders-firebase/reports"),
+    import("@/features/orders-firebase/runtime"),
+    import("@/features/auth/session"),
+  ]);
+  await requireRole("admin");
+  return (await adminOrderQueue(orderDeps().store)) as never;
 }
 
 export type QueueOrder = Awaited<ReturnType<typeof listOrderQueue>>[number];

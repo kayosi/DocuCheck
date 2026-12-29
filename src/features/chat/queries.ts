@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -39,11 +40,25 @@ export async function listFlaggedChats() {
 }
 
 export async function listPendingScans() {
+  if (backend() === "firebase") {
+    const [{ adminPendingScans }, { orderDeps }, { requireRole }] = await Promise.all([
+      import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
+    ]);
+    await requireRole("admin");
+    return (await adminPendingScans(orderDeps().store)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap("list pending scans", await supabase.rpc("admin_pending_scans"));
 }
 
 export async function findScanFile(kind: string, itemId: string) {
+  if (backend() === "firebase") {
+    const [{ adminScanFile }, { reportDeps }, { requireRole }] = await Promise.all([
+      import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
+    ]);
+    const admin = await requireRole("admin");
+    return (await adminScanFile(reportDeps(), admin.id, kind, itemId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const rows = unwrap(
     "find file to scan",

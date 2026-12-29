@@ -367,7 +367,13 @@ export async function dueDeadlines(deps: Deps, limit = 100): Promise<string[]> {
   const now = deps.now().getTime();
   const ids = new Set<string>();
   const assigned = await deps.store.query({ collection: "orders", where: [["status", "assigned"]], orderBy: ["uploadDueAt", "asc"], limit });
-  for (const o of assigned) if (ms(o.data.uploadDueAt) <= now) ids.add(o.path.split("/")[1]!);
+  for (const o of assigned) {
+    // Reports handed in but still waiting for the security check expire with the buyer's deadline.
+    const due = o.data.reportsSubmittedAt ? ms(o.data.buyerDeadlineAt) : ms(o.data.uploadDueAt);
+    if (due <= now) ids.add(o.path.split("/")[1]!);
+  }
+  const reviewing = await deps.store.query({ collection: "orders", where: [["status", "delivered"]], orderBy: ["reviewEndsAt", "asc"], limit });
+  for (const o of reviewing) if (ms(o.data.reviewEndsAt) <= now) ids.add(o.path.split("/")[1]!);
   const open = await deps.store.query({ collection: "orders", where: [["status", "available"]], orderBy: ["buyerDeadlineAt", "asc"], limit });
   for (const o of open) if (ms(o.data.buyerDeadlineAt) <= now) ids.add(o.path.split("/")[1]!);
   return [...ids].slice(0, limit);
@@ -395,7 +401,11 @@ export async function processOrderDeadline(deps: Deps, orderId: string): Promise
     const buyerGone = ms(order.buyerDeadlineAt) <= now.getTime();
     let outcome: "reopened" | "cancelled" | "missed_cancelled";
     let missedDue: string | null = null;
-    if (order.status === "assigned" && ms(order.uploadDueAt) <= now.getTime()) {
+    if (order.status === "assigned" && order.reportsSubmittedAt) {
+      // Handed in on time but not cleared before the buyer's deadline: cancelled, with credit.
+      if (!buyerGone || waiting) return "nothing";
+      outcome = "cancelled";
+    } else if (order.status === "assigned" && ms(order.uploadDueAt) <= now.getTime()) {
       missedDue = order.uploadDueAt as string;
       outcome = buyerGone && !waiting ? "missed_cancelled" : "reopened";
     } else if (order.status === "available" && buyerGone && !waiting) {
@@ -435,6 +445,11 @@ export async function processOrderDeadline(deps: Deps, orderId: string): Promise
       notify(tx, order.buyerId as string, "order.cancelled", `${ref(order.orderNumber)} was cancelled`,
         `No report was delivered before the deadline. ${credited > 0 ? `${kes(credited)} was added to your website credit.` : "Nothing is owed for it."}`,
         `order-deadline-cancelled:${orderId}`, at);
+      if (order.reportsSubmittedAt) {
+        notifyAdmins(tx, "report.expired", `Reports for ${ref(order.orderNumber)} were not cleared in time`,
+          "They were handed in on time but did not pass the security check before the buyer's deadline. The order was cancelled. Review the checker's payment.",
+          `reports-expired:${orderId}`, at);
+      }
       notifyAdmins(tx, "order.cancelled", `${ref(order.orderNumber)} was not delivered in time`,
         `It was cancelled at its deadline${credited > 0 ? ` and ${kes(credited)} was credited to the buyer.` : "."}`,
         `order-deadline-cancelled:${orderId}`, at);

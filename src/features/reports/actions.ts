@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/session";
+import { backend } from "@/lib/backend";
 import { cleanFilename } from "@/features/documents/rules";
 import type { UploadTicket } from "@/features/documents/upload";
 import { dispatchOutboxSoon } from "@/features/outbox/dispatch";
@@ -37,7 +38,7 @@ export async function startReportUploadAction(input: {
   size: number;
 }): Promise<ActionResult<UploadTicket>> {
   return runDataAction("reports.start_upload", async () => {
-    await requireRole("seller");
+    const viewer = await requireRole("seller");
     const parsed = startSchema.safeParse(input);
     if (!parsed.success || !isReportKind(parsed.data.kind)) {
       throw new AppError("VALIDATION", "Choose a file to upload.");
@@ -45,6 +46,13 @@ export async function startReportUploadAction(input: {
     const { orderId, kind, name, size } = parsed.data;
     const problem = reportProblem(kind, name, size);
     if (problem) throw new AppError("VALIDATION", problem);
+    if (backend() === "firebase") {
+      const [{ registerReportUpload }, { reportDeps }] = await Promise.all([
+        import("../orders-firebase/reports"),
+        import("../orders-firebase/runtime"),
+      ]);
+      return registerReportUpload(reportDeps(), { sellerId: viewer.id, orderId, kind, filename: name, sizeBytes: size });
+    }
     return startReportUpload({ orderId, kind, name, size, type: reportTypeFor(kind, name)! });
   });
 }
@@ -56,6 +64,14 @@ export async function finishReportUploadAction(
     const viewer = await requireRole("seller");
     const parsed = uuidSchema.safeParse(uploadId);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Upload not found.");
+    if (backend() === "firebase") {
+      const [{ completeReportUpload: complete }, { reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([
+        import("../orders-firebase/reports"),
+        import("../orders-firebase/runtime"),
+        import("../documents/scanner"),
+      ]);
+      return complete(reportDeps(), viewer.id, parsed.data, (file) => runScan(getMalwareScanner(), file));
+    }
     return completeReportUpload(viewer.id, parsed.data);
   });
 }
@@ -75,12 +91,21 @@ export async function submitReportsAction(
     schema: submitReportsSchema,
     formData,
     handler: async ({ orderId, note }) => {
-      await requireRole("seller");
-      const supabase = await createSupabaseServerClient();
-      const outcome = unwrap(
-        "submit reports",
-        await supabase.rpc("submit_reports", { p_order_id: orderId, p_note: note ?? undefined }),
-      );
+      const viewer = await requireRole("seller");
+      let outcome: string;
+      if (backend() === "firebase") {
+        const [{ submitReports }, { reportDeps }] = await Promise.all([
+          import("../orders-firebase/reports"),
+          import("../orders-firebase/runtime"),
+        ]);
+        outcome = await submitReports(reportDeps(), { sellerId: viewer.id, orderId, note });
+      } else {
+        const supabase = await createSupabaseServerClient();
+        outcome = unwrap(
+          "submit reports",
+          await supabase.rpc("submit_reports", { p_order_id: orderId, p_note: note ?? undefined }),
+        );
+      }
       if (outcome === "reused_file") {
         throw new AppError(
           "CONFLICT",

@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/session";
+import { backend } from "@/lib/backend";
 import { dispatchOutboxSoon } from "@/features/outbox/dispatch";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
-import { unwrap } from "@/lib/errors";
+import { AppError, unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation";
 
@@ -35,9 +36,20 @@ export async function recordFileScanAction(
     schema,
     formData,
     handler: async ({ kind, itemId, result, note }) => {
-      await requireRole("admin");
-      const supabase = await createSupabaseServerClient();
+      const admin = await requireRole("admin");
       const clean = result === "clean";
+      if (backend() === "firebase") {
+        if (kind === "chat") throw new AppError("UNAVAILABLE", "Chat files are not available on the new platform yet.");
+        const [reports, { reportDeps }] = await Promise.all([
+          import("../orders-firebase/reports"),
+          import("../orders-firebase/runtime"),
+        ]);
+        if (kind === "document") await reports.adminRecordDocumentScan(reportDeps(), { adminId: admin.id, documentId: itemId, clean, note });
+        else await reports.adminRecordReportScan(reportDeps(), { adminId: admin.id, uploadId: itemId, clean, note });
+        revalidatePath("/", "layout");
+        redirect("/admin/scans?done=scan-recorded" as Route);
+      }
+      const supabase = await createSupabaseServerClient();
       if (kind === "document") {
         unwrap(
           "record document scan",

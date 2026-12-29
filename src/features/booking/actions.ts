@@ -110,7 +110,16 @@ export async function recordScanAction(
     schema: documentScanSchema,
     formData,
     handler: async ({ orderId, documentId, result, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const [{ adminRecordDocumentScan }, { reportDeps }] = await Promise.all([
+          import("../orders-firebase/reports"),
+          import("../orders-firebase/runtime"),
+        ]);
+        await adminRecordDocumentScan(reportDeps(), { adminId: admin.id, documentId, clean: result === "clean", note });
+        revalidatePath("/", "layout");
+        redirect(`/admin/orders/${orderId}?done=scan-${result}`);
+      }
       const supabase = await createSupabaseServerClient();
       const response = await supabase.rpc("admin_record_document_scan", {
         p_document_id: documentId,

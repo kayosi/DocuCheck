@@ -223,47 +223,8 @@ export async function listOpenJobs(deps: Deps, sellerId: string) {
 
 /** The checker's own jobs. A job taken back shows nothing about the order beyond its number and check. */
 export async function listOwnJobs(deps: Deps, sellerId: string, orderId?: string) {
-  const seller = await deps.store.get(`sellers/${sellerId}`);
-  const working = seller?.status === "active";
-  const found = await deps.store.query({
-    collection: "assignments",
-    where: orderId ? [["sellerId", sellerId], ["orderId", orderId]] : [["sellerId", sellerId]],
-    limit: 200,
-  });
-  const rows = [];
-  for (const a of found) {
-    const o = await deps.store.get(`orders/${a.data.orderId as string}`);
-    if (!o) continue;
-    const service = (await services(deps.store, [o.serviceTypeId as string])).get(o.serviceTypeId as string);
-    const held = a.data.releasedAt === null;
-    rows.push({
-      assignment_id: id(a),
-      order_id: a.data.orderId as string,
-      order_number: o.orderNumber as number,
-      service_name: service?.name ?? "",
-      required_reports: service?.required_report_kinds ?? [],
-      requires_screenshot: o.requiresScreenshot === true,
-      evidence_note: held && working && (o.status === "assigned" || o.status === "delivered") ? (o.evidenceNote as string) : null,
-      rate_kes_cents: a.data.agreedRateKesCents as number,
-      assigned_at: a.data.createdAt as string,
-      upload_due_at: a.data.uploadDueAt as string,
-      released_at: (a.data.releasedAt as string | null) ?? null,
-      release_reason: (a.data.releaseReason as string | null) ?? null,
-      order_status: held ? (o.status as string) : null,
-      buyer_deadline_at: held ? (o.buyerDeadlineAt as string) : null,
-      delivered_at: held ? ((o.deliveredAt as string | null) ?? null) : null,
-      // Not built yet (phase 16): reports and claims.
-      claim_status: null,
-      completed_at: held ? ((o.completedAt as string | null) ?? null) : null,
-      reports_submitted_at: null,
-      review_ends_at: held ? ((o.reviewEndsAt as string | null) ?? null) : null,
-      _active: held && o.status === "assigned",
-    });
-  }
-  rows.sort((a, b) => Number(b._active) - Number(a._active)
-    || (a._active && b._active ? a.upload_due_at.localeCompare(b.upload_due_at) : 0)
-    || b.assigned_at.localeCompare(a.assigned_at));
-  return rows.slice(0, 50).map(({ _active, ...row }) => (void _active, row));
+  const { sellerJobs } = await import("./reports");
+  return sellerJobs(deps.store, sellerId, orderId);
 }
 
 /** The files of a job, only while this checker holds it on time and the file is clean. */
