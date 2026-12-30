@@ -239,11 +239,12 @@ async function clearExpiredHomework(
 
 /** The same schedule on Firestore. Jobs not yet ported are listed in orders-firebase/scheduler.ts. */
 async function runAllJobsFirebase(): Promise<RunSummary> {
-  const [scheduler, runtime, payLater, payments] = await Promise.all([
+  const [scheduler, runtime, payLater, payments, aiCore] = await Promise.all([
     import("../orders-firebase/scheduler"),
     import("../orders-firebase/runtime"),
     import("../orders-firebase/pay-later"),
     import("@/features/payments/verification.server"),
+    import("../ai-firebase/core"),
   ]);
   const deps = runtime.orderDeps();
   const jobs: JobDefinition[] = [
@@ -274,6 +275,14 @@ async function runAllJobsFirebase(): Promise<RunSummary> {
       },
     },
     { name: "housekeeping", run: async () => ({ summary: { ...(await scheduler.housekeeping(deps)) }, failures: 0 }) },
+    {
+      name: "ai_chats",
+      run: async () => {
+        const reminders = await aiCore.sendSubscriptionExpiryReminders(deps);
+        const purged = await aiCore.purgeExpiredAiChats(deps);
+        return { summary: { reminders, messages: purged.messages, conversations: purged.conversations, freed: purged.stale }, failures: 0 };
+      },
+    },
   ];
   const summary = await runJobs(jobs, {
     claim: (job, leaseSeconds) => scheduler.claimJob(deps, job, leaseSeconds),
