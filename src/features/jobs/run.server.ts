@@ -4,6 +4,7 @@ import { runDeadlineSweep } from "@/features/booking/deadlines.server";
 import { DOCUMENT_BUCKET } from "@/features/documents/rules";
 import { HOMEWORK_BUCKET } from "@/features/homework/rules";
 import { runOutbox } from "@/features/outbox/send.server";
+import { backend } from "@/lib/backend";
 import { runPaymentCheck } from "@/features/payments/verification.server";
 import { unwrap } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -180,6 +181,7 @@ function definitions(): JobDefinition[] {
 
 /** Every scheduled job once. Called by the scheduler about once a minute. */
 export async function runAllJobs(): Promise<RunSummary> {
+  if (backend() === "firebase") return runAllJobsFirebase();
   const admin = createSupabaseAdminClient();
   const summary = await runJobs(definitions(), {
     claim: async (job, leaseSeconds) =>
@@ -233,4 +235,52 @@ async function clearExpiredHomework(
     else cleared += 1;
   }
   return { cleared, failed };
+}
+
+/** The same schedule on Firestore. Jobs not yet ported are listed in orders-firebase/scheduler.ts. */
+async function runAllJobsFirebase(): Promise<RunSummary> {
+  const [scheduler, runtime, payLater, payments] = await Promise.all([
+    import("../orders-firebase/scheduler"),
+    import("../orders-firebase/runtime"),
+    import("../orders-firebase/pay-later"),
+    import("@/features/payments/verification.server"),
+  ]);
+  const deps = runtime.orderDeps();
+  const jobs: JobDefinition[] = [
+    {
+      name: "deadlines",
+      run: async () => {
+        const result = await runDeadlineSweep();
+        if (!result) throw new Error("The deadline sweep did not run");
+        return { summary: { due: result.due, errors: result.errors }, failures: result.errors };
+      },
+    },
+    { name: "unpaid_orders", run: async () => ({ summary: { cancelled: await scheduler.cancelUnpaidOrders(deps) }, failures: 0 }) },
+    {
+      name: "payments",
+      run: async () => {
+        const result = await payments.runPaymentCheck();
+        if (!result) throw new Error("The payment check did not run");
+        return { summary: { pending: result.pending, errors: result.errors }, failures: result.errors };
+      },
+    },
+    { name: "pay_later", run: async () => ({ summary: { ...(await payLater.processPaymentDues(deps)) }, failures: 0 }) },
+    {
+      // Last, so it also sends what the jobs above have just queued.
+      name: "outbox",
+      run: async () => {
+        const result = await runOutbox();
+        return { summary: { sent: result.sent, failed: result.failed }, failures: result.failed };
+      },
+    },
+    { name: "housekeeping", run: async () => ({ summary: { ...(await scheduler.housekeeping(deps)) }, failures: 0 }) },
+  ];
+  const summary = await runJobs(jobs, {
+    claim: (job, leaseSeconds) => scheduler.claimJob(deps, job, leaseSeconds),
+    record: (result) => scheduler.recordJobResult(deps, result),
+  });
+  if (summary.failed > 0) {
+    logger.warn("Some scheduled jobs failed", { failed: summary.jobs.filter((job) => job.status === "failed").map((job) => job.job) });
+  }
+  return summary;
 }

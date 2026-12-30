@@ -22,9 +22,9 @@ The move is done in phases. After every phase the project builds and its tests p
 | 14 | Payments, transaction verification, credit top-ups | **Part a delivered**: payment requests, submit/withdraw, provider-record verification, admin confirm/reject/dismiss, website credit, buyer views, payment checker. **Part b1 delivered**: credit a record, record a receipt, adjust credit, cash refund, admin cancel. **Part b2 delivered**: admin finance reads, credit top-ups, admin pricing / exchange rate / payment methods / check types. Not yet: admin pricing and catalogue writes, payment screenshot upload |
 | 15 | Pay later | **Delivered**: approval, use, requests, one-hour clock (`prepareStartPaymentClock`, to be called by report delivery in phase 16), reminders and suspension (`processPaymentDues`, to be run by the phase 19 scheduler), admin lists |
 | 16 | Claims, chat, reports, notifications and the outbox | **16a + 16b delivered**: reports and delivery (16a); claims (30-minute windows, correction mode, escalation, admin decisions, serious-claim suspension and earnings hold, system cases), order chat with attachments and scans, notification list, and the email/Telegram outbox with retries. **Still to do**: raising payment cases automatically, closing claims when an admin cancels an order, Telegram linking for checkers, homework and support chat |
-| 17 | Earnings and payouts | |
+| 17 | Earnings and payouts | Done in code (Firestore, tests on in-memory store). Payout reference uniqueness relies on the store reporting "already exists"; verify on emulator. |
 | 18 | AI subscriptions and chats | |
-| 19 | Scheduler on Cloud Scheduler, system health, retention | |
+| 19 | Scheduler on Cloud Scheduler, system health, retention | Partly done: job leases, run log, unpaid-order cancellation, housekeeping, health page, Telegram linking. Not ported: new-file announcements, daily summary, retention and AI-chat purge. |
 | 20 | Switch over: remove Supabase code and packages, data export and import, cut-over runbook | |
 
 ## What does not change

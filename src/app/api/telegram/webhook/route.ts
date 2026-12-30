@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readOutboxConfig } from "@/features/outbox/config";
 import { sendTelegram } from "@/features/outbox/providers";
 import { parseTelegramUpdate, REPLIES } from "@/features/telegram/webhook";
+import { backend } from "@/lib/backend";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -37,13 +38,22 @@ export async function POST(request: NextRequest) {
 
   let text: string = REPLIES.help;
   if (action.kind === "link") {
-    const { data, error } = await createSupabaseAdminClient().rpc("link_telegram", {
-      p_code: action.code,
-      p_chat_id: action.chatId,
-    });
-    if (error) {
-      logger.error("Telegram link failed", { error });
-      return reply(200);
+    let data: string | null = null;
+    if (backend() === "firebase") {
+      try {
+        const [{ linkTelegram }, { orderDeps }] = await Promise.all([import("@/features/orders-firebase/telegram"), import("@/features/orders-firebase/runtime")]);
+        data = await linkTelegram(orderDeps(), action.code, action.chatId);
+      } catch (error) {
+        logger.error("Telegram link failed", { error });
+        return reply(200);
+      }
+    } else {
+      const result = await createSupabaseAdminClient().rpc("link_telegram", { p_code: action.code, p_chat_id: action.chatId });
+      if (result.error) {
+        logger.error("Telegram link failed", { error: result.error });
+        return reply(200);
+      }
+      data = result.data;
     }
     text = data === "linked" ? REPLIES.linked : data === "taken" ? REPLIES.taken : REPLIES.invalid;
   }

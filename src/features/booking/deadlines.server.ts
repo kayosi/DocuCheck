@@ -73,9 +73,14 @@ export async function runDeadlineSweep(): Promise<DeadlineSummary | null> {
  * from the failed request.
  */
 export async function reportFault(key: string, summary: string): Promise<void> {
-  // Administrator fault alerts on Firebase arrive with phase 19; until then the log is the record.
   if (backend() === "firebase") {
     logger.error("System fault", { key, summary });
+    try {
+      const [{ recordSystemFault }, { orderDeps }] = await Promise.all([import("@/features/orders-firebase/claims"), import("@/features/orders-firebase/runtime")]);
+      await recordSystemFault(orderDeps(), key.toLowerCase().replace(/[^a-z0-9:_.-]/g, "-").slice(0, 100), summary);
+    } catch (error) {
+      logger.error("Could not record a system fault", { error });
+    }
     return;
   }
   try {

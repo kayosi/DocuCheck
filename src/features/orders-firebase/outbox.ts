@@ -36,7 +36,7 @@ type Plan = { id: string; title: string; body: string; attempts: number; targets
 
 export type OutboxSummary = { sent: number; failed: number; cancelled: number; unconfigured: string[] };
 
-async function targetsFor(store: Pick<Store, "get" | "query">, n: Record<string, unknown>, id: string): Promise<Target[]> {
+export async function targetsFor(store: Pick<Store, "get" | "query">, n: Record<string, unknown>, id: string): Promise<Target[]> {
   const kind = n.kind as string;
   if (n.audience === "admin") {
     const admins = await store.query({ collection: "users", where: [["role", "admin"], ["status", "active"]], limit: 20 });
