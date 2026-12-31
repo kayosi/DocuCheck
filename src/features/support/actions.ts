@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getViewer, requireRole } from "@/features/auth/session";
+import { backend } from "@/lib/backend";
 import type { ActionState } from "@/lib/action-state";
 import { runDataAction, runFormAction, type ActionResult } from "@/lib/action";
 import { AppError, unwrap } from "@/lib/errors";
@@ -24,6 +25,11 @@ export async function sendSupportMessageAction(input: {
     }
     const viewer = await getViewer();
     const keyHash = await ensureVisitorHash();
+    if (backend() === "firebase") {
+      const [core, runtime] = await Promise.all([import("../support-firebase/core"), import("../orders-firebase/runtime")]);
+      await core.supportSend(runtime.orderDeps(), { keyHash, userId: viewer?.id ?? null, name: parsed.data.name, body: parsed.data.body });
+      return { sent: true as const };
+    }
     unwrap(
       "send support message",
       await createSupabaseAdminClient().rpc("support_send", {
@@ -43,7 +49,13 @@ export async function replySupportAction(_: ActionState, formData: FormData): Pr
     schema: adminReplySchema,
     formData,
     handler: async ({ conversationId, body }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const [core, runtime] = await Promise.all([import("../support-firebase/core"), import("../orders-firebase/runtime")]);
+        await core.adminReply(runtime.orderDeps(), admin.id, conversationId, body);
+        revalidatePath(`/admin/support/${conversationId}`);
+        return { status: "success", message: "Reply sent." };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "reply to support chat",
@@ -58,6 +70,13 @@ export async function replySupportAction(_: ActionState, formData: FormData): Pr
 export async function closeSupportAction(conversationId: string): Promise<ActionResult<true>> {
   return runDataAction("support.close", async () => {
     await requireRole("admin");
+    if (backend() === "firebase") {
+      const [core, runtime] = await Promise.all([import("../support-firebase/core"), import("../orders-firebase/runtime")]);
+      await core.adminClose(runtime.orderDeps(), conversationId);
+      revalidatePath("/admin/support");
+      revalidatePath(`/admin/support/${conversationId}`);
+      return true as const;
+    }
     const supabase = await createSupabaseServerClient();
     unwrap(
       "close support chat",

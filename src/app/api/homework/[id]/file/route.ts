@@ -2,6 +2,7 @@ import { getViewer } from "@/features/auth/session";
 import { fileNotFound, sendDocument } from "@/features/documents/download";
 import { adminHomeworkFile } from "@/features/homework/queries";
 import { HOMEWORK_BUCKET } from "@/features/homework/rules";
+import { backend } from "@/lib/backend";
 import { uuidSchema } from "@/lib/validation";
 
 /**
@@ -22,5 +23,5 @@ export async function GET(_: Request, context: RouteContext<"/api/homework/[id]/
           infected: file.scan_status === "infected",
         }
       : null;
-  }, HOMEWORK_BUCKET);
+  }, backend() === "firebase" ? undefined : HOMEWORK_BUCKET);
 }

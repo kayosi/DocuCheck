@@ -203,7 +203,7 @@ export async function adminLateJobs(store: Store, now: Date) {
 // ---------------------------------------------------------------------------
 // System health
 // ---------------------------------------------------------------------------
-export const FIREBASE_JOBS = ["deadlines", "unpaid_orders", "payments", "pay_later", "outbox", "housekeeping", "ai_chats"] as const;
+export const FIREBASE_JOBS = ["deadlines", "unpaid_orders", "payments", "pay_later", "outbox", "housekeeping", "ai_chats", "homework_support"] as const;
 
 export async function adminSystemHealth(store: Store, now: Date) {
   const [beats, failedRuns, pending, failed, system, pendingScans, mismatched, settings] = await Promise.all([
