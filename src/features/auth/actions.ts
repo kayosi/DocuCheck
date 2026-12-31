@@ -206,6 +206,9 @@ export async function updatePasswordAction(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseUpdatePassword(formData);
+  }
   return runFormAction({
     name: "auth.update_password",
     schema: passwordUpdateSchema,
@@ -241,6 +244,9 @@ export async function changePasswordAction(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseChangePassword(formData);
+  }
   return runFormAction({
     name: "auth.change_password",
     schema: passwordChangeSchema,
@@ -286,6 +292,9 @@ export async function changePasswordAction(
 }
 
 export async function signOutOtherDevicesAction(): Promise<ActionState> {
+  if (backend() === "firebase") {
+    return (await import("../auth-firebase/actions")).firebaseSignOutOtherDevices();
+  }
   const viewer = await requireActiveViewer();
   const supabase = await createSupabaseServerClient();
   if (!(await endOtherSessions(supabase, viewer.id))) {

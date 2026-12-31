@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   await redirectIfSignedIn();
-  const { next, error } = await searchParams;
+  const { next, error, reset, confirmed } = await searchParams;
 
   return (
     <AuthCard
@@ -28,6 +28,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       }
     >
+      {reset === "1" || confirmed === "1" ? (
+        <div className="mb-4">
+          <Alert tone="success">
+            {reset === "1"
+              ? "Your password was changed. Sign in with the new one."
+              : "Your email address is confirmed. You can sign in."}
+          </Alert>
+        </div>
+      ) : null}
       {error === "link" ? (
         <div className="mb-4">
           <Alert tone="warning">

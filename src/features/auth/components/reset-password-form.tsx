@@ -10,11 +10,12 @@ import { idleState } from "@/lib/action-state";
 import { updatePasswordAction } from "../actions";
 import { PASSWORD_MIN_LENGTH } from "../schemas";
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ oobCode }: { oobCode?: string }) {
   const [state, action] = useActionState(updatePasswordAction, idleState);
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessage state={state} />
+      {oobCode ? <input type="hidden" name="oobCode" value={oobCode} /> : null}
       <TextField
         label="New password"
         name="password"

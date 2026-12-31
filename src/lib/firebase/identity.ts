@@ -14,6 +14,7 @@ export type IdentityFailure =
   | "WEAK_PASSWORD"
   | "INVALID_EMAIL"
   | "NOT_ALLOWED"
+  | "INVALID_LINK"
   | "UNKNOWN";
 
 export class IdentityError extends Error {
@@ -53,6 +54,9 @@ export function classifyIdentityError(raw: string): IdentityFailure {
       return "WEAK_PASSWORD";
     case "INVALID_EMAIL":
       return "INVALID_EMAIL";
+    case "EXPIRED_OOB_CODE":
+    case "INVALID_OOB_CODE":
+      return "INVALID_LINK";
     case "OPERATION_NOT_ALLOWED":
       return "NOT_ALLOWED";
     default:
@@ -105,6 +109,22 @@ export function createIdentityClient(config: IdentityConfig) {
     sendPasswordReset: async (email: string) => {
       await call("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email });
     },
+    /** Finishes a password reset link. Returns the address whose password changed. */
+    resetPassword: async (oobCode: string, newPassword: string) => {
+      const json = await call("accounts:resetPassword", { oobCode, newPassword });
+      if (typeof json.email !== "string") throw new IdentityError("UNKNOWN", "Unexpected response");
+      return json.email;
+    },
+    /** Finishes an email confirmation link. */
+    confirmEmail: async (oobCode: string) => {
+      await call("accounts:update", { oobCode });
+    },
+    /** Sets a new password for a freshly signed-in person. Returns a new ID token. */
+    changePassword: async (idToken: string, password: string) =>
+      signedIn(await call("accounts:update", { idToken, password, returnSecureToken: true })),
+    /** Exchanges an Admin SDK custom token for a signed-in session. */
+    signInWithCustomToken: async (token: string) =>
+      signedIn(await call("accounts:signInWithCustomToken", { token, returnSecureToken: true })),
   };
 }
 

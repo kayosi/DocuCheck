@@ -133,4 +133,11 @@ describe("importing", () => {
   it("needs the importing administrator to exist", async () => {
     await expect(runImport(deps(), { adminId: "nobody", data: exportFile(), apply: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+
+  it("warns about people who can only sign in by phone", async () => {
+    const data = exportFile();
+    data.users.push({ id: "p1", email: null, email_confirmed: false, phone: "+254711111111", password_hash: "$2a$10$zzz", full_name: "Phone Only", role: "buyer", status: "active", created_at: "2026-02-04T00:00:00Z" });
+    const dry = await run(false, data);
+    expect(dry.skipped.some((m) => /1 account\(s\) have no email address/.test(m))).toBe(true);
+  });
 });

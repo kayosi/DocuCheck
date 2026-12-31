@@ -1,11 +1,11 @@
 # Cut-over runbook: Supabase to Firebase
 
-**Status: do not run this yet.** Phone sign-in and the `auth/confirm` email-link route
-still use Supabase. (Payment screenshots and the admin order pages now run on Firestore.) (Homework help, support chat and Contact us now run on
-Firestore; the `homework_support` scheduler job removes homework quiet for 30 days and support
-chats quiet for 90 days.) Until those
-are moved (see `docs/FIREBASE_MIGRATION_PLAN.md`, row 20), a Firebase-backed site is missing
-those features. This runbook is ready for the day they are.
+**Status: not ready to run yet.** The remaining gaps are: phone sign-in is not built on
+Firebase (people who signed up with only a phone number cannot sign in; the import dry run
+counts them), the email links need the action URL set in the Firebase console (see
+`FIREBASE_STEP_BY_STEP.md`, 10.5b), and the Supabase code and packages are still in the project.
+Homework help, support chat, payment screenshots, the admin order pages and password reset now
+run on Firestore. See `docs/FIREBASE_MIGRATION_PLAN.md`, row 20.
 
 ## What moves, and what does not
 

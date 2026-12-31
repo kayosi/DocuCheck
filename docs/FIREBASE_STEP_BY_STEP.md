@@ -282,10 +282,19 @@ Do **not** switch to `assisted` or `automatic` on Firebase. Those modes need a B
 restricted to a fixed server address, and Firebase App Hosting does not give your site one.
 Binance checking has not been tested live in any case.
 
-### 10.5 Phone sign-in (optional)
+### 10.5 Phone sign-in
 
-Leave `PHONE_AUTH_ENABLED` as `"false"` unless you set up an SMS provider in Supabase
-(**Authentication, Providers, Phone**). SMS is billed per message by that provider.
+Phone sign-in is not built on Firebase (it needs a browser reCAPTCHA step). Leave
+`PHONE_AUTH_ENABLED` as `"false"`. People who signed up with only a phone number cannot sign in
+on Firebase; the data import warns you how many there are before you apply it.
+
+### 10.5b Email links (confirm address, reset password)
+
+Firebase sends these emails itself. In the Firebase console open **Authentication, Templates**,
+and for **Email address verification** and **Password reset** click the pencil, then
+**Customize action URL** and enter `https://YOUR-SITE/auth/confirm`. Do this for each. Without
+it, the links open Firebase's own plain page: confirming an address still works there, but the
+"choose a new password" page will not be this site's.
 
 ### 10.6 Malware scanning
 

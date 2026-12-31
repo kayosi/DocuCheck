@@ -10,9 +10,10 @@ import { runFormAction } from "@/lib/action";
 import { createSessionCookie, SESSION_COOKIE, sessionCookieOptions } from "@/lib/firebase/session";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
+import { requireActiveViewer } from "../auth/session";
 import { landingPathFor } from "../auth/roles";
-import { passwordResetRequestSchema, signInSchema, signUpSchema } from "../auth/schemas";
-import { requestPasswordReset, signIn, signUp } from "./accounts";
+import { passwordChangeSchema, passwordResetRequestSchema, passwordUpdateSchema, signInSchema, signUpSchema } from "../auth/schemas";
+import { changePassword, endOtherSessions, requestPasswordReset, resetPassword, signIn, signUp } from "./accounts";
 import { accountDeps } from "./service";
 
 // Email and password only for now. Phone sign-in needs a browser-side reCAPTCHA
@@ -78,4 +79,56 @@ export async function firebaseRequestPasswordReset(formData: FormData): Promise<
 export async function firebaseSignOut(): Promise<never> {
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
+}
+
+const OOB_CODE = /^[A-Za-z0-9_-]{10,512}$/;
+
+/** Finishes a reset link: the code comes from the email link, never from a signed-in session. */
+export async function firebaseUpdatePassword(formData: FormData): Promise<ActionState> {
+  return runFormAction({
+    name: "auth.update_password",
+    schema: passwordUpdateSchema,
+    formData,
+    handler: async ({ password }) => {
+      const code = String(formData.get("oobCode") ?? "");
+      if (!OOB_CODE.test(code)) {
+        return { status: "error", message: "This link has expired or was already used. Request a new one." };
+      }
+      await resetPassword(accountDeps(), { oobCode: code, password });
+      redirect("/login?reset=1");
+    },
+  });
+}
+
+async function replaceSession(idToken: string) {
+  const value = await createSessionCookie(idToken);
+  (await cookies()).set({ ...sessionCookieOptions, value });
+}
+
+export async function firebaseChangePassword(formData: FormData): Promise<ActionState> {
+  return runFormAction({
+    name: "auth.change_password",
+    schema: passwordChangeSchema,
+    formData,
+    handler: async ({ currentPassword, password }) => {
+      const viewer = await requireActiveViewer();
+      if (!viewer.email) throw new Error("This account has no email address");
+      const result = await changePassword(accountDeps(), { uid: viewer.id, email: viewer.email, currentPassword, password });
+      if (!result.ok) {
+        return {
+          status: "error",
+          message: "Check the highlighted fields and try again.",
+          fieldErrors: { currentPassword: ["That is not your current password"] },
+        };
+      }
+      await replaceSession(result.idToken);
+      return { status: "success", message: "Password changed. Your other devices have been signed out." };
+    },
+  });
+}
+
+export async function firebaseSignOutOtherDevices(): Promise<ActionState> {
+  const viewer = await requireActiveViewer();
+  await replaceSession(await endOtherSessions(accountDeps(), viewer.id));
+  return { status: "success", message: "Your other devices have been signed out." };
 }

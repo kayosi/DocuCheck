@@ -118,7 +118,10 @@ export async function runImport(
     credit_balances: data.credit_balances.filter((c) => ids.has(c.buyer_id) && c.balance_kes_cents > 0).length, pay_later_approvals: data.pay_later_approved.filter((p) => ids.has(p.buyer_id)).length,
     ai_plans: data.ai_plans.length, ai_subscriptions: data.ai_active_subscriptions.filter((s) => ids.has(s.buyer_id)).length,
   };
-  if (!input.apply) return { dryRun: true, counts, skipped, blockers: stop };
+  // Phone sign-in is not built on Firebase, so these people could not get in.
+  const phoneOnly = people.filter((u) => !u.email).length;
+  const warnings = phoneOnly > 0 ? [`${phoneOnly} account(s) have no email address and signed in by phone. They cannot sign in on Firebase until phone sign-in is built.`] : [];
+  if (!input.apply) return { dryRun: true, counts, skipped: [...warnings, ...skipped], blockers: stop };
   if (stop.length > 0) throw new AppError("CONFLICT", `Finish these first: ${stop.join("; ")}.`);
   if (!(await deps.store.get(`users/${input.adminId}`))) throw new AppError("FORBIDDEN");
 
@@ -230,7 +233,7 @@ export async function runImport(
   await deps.store.transaction(async (tx) => {
     writeAudit(tx, { actorId: input.adminId, action: "migration.imported", entityType: "migration", entityId: data.exported_at, details: { ...Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v])), skipped: skipped.length }, at });
   });
-  return { dryRun: false, counts, skipped, blockers: [] };
+  return { dryRun: false, counts, skipped: [...warnings, ...skipped], blockers: [] };
 }
 
 export const OPENING_NOTE = "Opening balance carried over from the previous system";

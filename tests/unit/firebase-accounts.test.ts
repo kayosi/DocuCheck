@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { requestPasswordReset, signIn, signUp, type AccountDeps } from "@/features/auth-firebase/accounts";
+import { changePassword, confirmEmail, endOtherSessions, requestPasswordReset, resetPassword, signIn, signUp, type AccountDeps } from "@/features/auth-firebase/accounts";
 import { backend } from "@/lib/backend";
 import { AppError } from "@/lib/errors";
 import {
@@ -15,11 +15,16 @@ function makeDeps(overrides: Partial<AccountDeps["identity"]> = {}, verified = t
   const store = new MemoryStore();
   const roles: Record<string, string> = {};
   const deleted: string[] = [];
+  const revoked: string[] = [];
   const identity = {
     signUp: vi.fn(async () => ({ uid: "u1", email: "a@b.co", idToken: "tok" })),
     signIn: vi.fn(async () => ({ uid: "u1", email: "a@b.co", idToken: "tok" })),
     sendVerificationEmail: vi.fn(async () => undefined),
     sendPasswordReset: vi.fn(async () => undefined),
+    resetPassword: vi.fn(async () => "a@b.co"),
+    confirmEmail: vi.fn(async () => undefined),
+    changePassword: vi.fn(async () => ({ uid: "u1", email: "a@b.co", idToken: "tok2" })),
+    signInWithCustomToken: vi.fn(async () => ({ uid: "u1", email: "a@b.co", idToken: "fresh" })),
     ...overrides,
   };
   const deps: AccountDeps = {
@@ -28,11 +33,15 @@ function makeDeps(overrides: Partial<AccountDeps["identity"]> = {}, verified = t
       setRole: async (uid, role) => void (roles[uid] = role),
       isEmailVerified: async () => verified,
       deleteUser: async (uid) => void deleted.push(uid),
+      revokeSessions: async (uid) => void revoked.push(uid),
+      createCustomToken: async (uid) => `custom-${uid}`,
+      uidForEmail: async (email) => (email === "a@b.co" ? "u1" : null),
     },
     store,
     now: () => new Date("2026-12-26T10:00:00Z"),
+    wait: async () => undefined,
   };
-  return { deps, store, roles, deleted, identity };
+  return { deps, store, roles, deleted, identity, revoked };
 }
 
 const failure = (f: IdentityFailure) => new IdentityError(f, f);
@@ -199,5 +208,48 @@ describe("backend switch", () => {
   });
   it("refuses a typo instead of guessing", () => {
     expect(() => backend({ BACKEND: "firestore" })).toThrow(/must be/);
+  });
+});
+
+describe("password and session security", () => {
+  it("resets a password from a link, ends every session and writes an audit entry", async () => {
+    const { deps, store, revoked, identity } = makeDeps();
+    await resetPassword(deps, { oobCode: "code", password: "NewPass123" });
+    expect(identity.resetPassword).toHaveBeenCalledWith("code", "NewPass123");
+    expect(revoked).toEqual(["u1"]);
+    expect((await store.query({ collection: "auditLogs" })).map((a) => a.data.action)).toEqual(["auth.password_reset"]);
+  });
+  it("says a used or expired link is not valid", async () => {
+    const { deps } = makeDeps({ resetPassword: async () => { throw failure("INVALID_LINK"); }, confirmEmail: async () => { throw failure("INVALID_LINK"); } });
+    await expect(resetPassword(deps, { oobCode: "x", password: "NewPass123" })).rejects.toMatchObject({ code: "VALIDATION", message: expect.stringContaining("expired") });
+    await expect(confirmEmail(deps, "x")).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+  it("confirms an email address", async () => {
+    const { deps, identity } = makeDeps();
+    await confirmEmail(deps, "abc");
+    expect(identity.confirmEmail).toHaveBeenCalledWith("abc");
+  });
+  it("changes a password only when the current one is right, then keeps this device signed in", async () => {
+    const { deps, revoked, identity, store } = makeDeps();
+    const done = await changePassword(deps, { uid: "u1", email: "a@b.co", currentPassword: "old", password: "NewPass123" });
+    expect(done).toEqual({ ok: true, idToken: "fresh" });
+    expect(identity.changePassword).toHaveBeenCalledWith("tok", "NewPass123");
+    expect(revoked).toEqual(["u1"]);
+    expect((await store.query({ collection: "auditLogs" })).map((a) => a.data.action)).toEqual(["auth.password_changed"]);
+
+    const wrong = makeDeps({ signIn: async () => { throw failure("INVALID_CREDENTIALS"); } });
+    expect(await changePassword(wrong.deps, { uid: "u1", email: "a@b.co", currentPassword: "bad", password: "NewPass123" })).toEqual({ ok: false, wrongCurrent: true });
+    expect(wrong.identity.changePassword).not.toHaveBeenCalled();
+    expect(wrong.revoked).toEqual([]);
+  });
+  it("refuses a current password that belongs to someone else", async () => {
+    const { deps, identity } = makeDeps({ signIn: async () => ({ uid: "other", email: "a@b.co", idToken: "t" }) });
+    await expect(changePassword(deps, { uid: "u1", email: "a@b.co", currentPassword: "x", password: "NewPass123" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(identity.changePassword).not.toHaveBeenCalled();
+  });
+  it("signs out other devices and hands back a fresh session for this one", async () => {
+    const { deps, revoked } = makeDeps();
+    expect(await endOtherSessions(deps, "u1")).toBe("fresh");
+    expect(revoked).toEqual(["u1"]);
   });
 });
