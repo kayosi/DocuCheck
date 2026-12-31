@@ -72,7 +72,7 @@ async function createMissingBucket(name: string): Promise<boolean> {
   return true;
 }
 
-export type BucketCheck = { bucket: string; problem: StorageProblem | "public_bucket" | null };
+export type BucketCheck = { bucket: string; problem: StorageProblem | "public_bucket" | "cannot_sign" | null };
 
 /** Checks each private bucket, for the administrator's health page. */
 export async function checkStorage(): Promise<BucketCheck[]> {

@@ -79,3 +79,52 @@ export function cloudObjectStore(): ObjectStore {
     },
   };
 }
+
+/** What the health check needs from a Cloud Storage bucket. Tests pass a fake. */
+export type BucketProbe = {
+  name: string;
+  exists(): Promise<[boolean]>;
+  publicMembers(): Promise<string[]>;
+  canSign(): Promise<void>;
+};
+
+/** Is the bucket there, private, and able to hand out signed links? */
+export async function checkBucket(bucket: BucketProbe): Promise<import("@/lib/storage").BucketCheck> {
+  const name = bucket.name;
+  try {
+    const [exists] = await bucket.exists();
+    if (!exists) return { bucket: name, problem: "missing_bucket" };
+  } catch (error) {
+    const denied = /permission|forbidden|403|unauthori[sz]ed/i.test(String((error as Error)?.message ?? error));
+    return { bucket: name, problem: denied ? "bad_key" : "unreachable" };
+  }
+  try {
+    const members = await bucket.publicMembers();
+    if (members.some((m) => m === "allUsers" || m === "allAuthenticatedUsers")) return { bucket: name, problem: "public_bucket" };
+  } catch {
+    // The policy could not be read: not proof of a problem; signing below still checks access.
+  }
+  try {
+    await bucket.canSign();
+  } catch {
+    return { bucket: name, problem: "cannot_sign" };
+  }
+  return { bucket: name, problem: null };
+}
+
+export async function checkCloudStorage(): Promise<import("@/lib/storage").BucketCheck[]> {
+  const b = documentBucket();
+  return [
+    await checkBucket({
+      name: b.name,
+      exists: () => b.exists(),
+      publicMembers: async () => {
+        const [policy] = await b.iam.getPolicy({ requestedPolicyVersion: 3 });
+        return (policy.bindings ?? []).flatMap((binding) => binding.members ?? []);
+      },
+      canSign: async () => {
+        await b.file("health-check").getSignedUrl({ version: "v4", action: "read", expires: Date.now() + 60_000 });
+      },
+    }),
+  ];
+}

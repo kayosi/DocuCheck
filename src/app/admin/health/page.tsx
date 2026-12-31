@@ -10,6 +10,7 @@ import { requireRole } from "@/features/auth/session";
 import { JOB_LABELS } from "@/features/ops/labels";
 import { getSystemHealth } from "@/features/ops/queries";
 import { formatDateTime } from "@/lib/dates";
+import { backend } from "@/lib/backend";
 import { checkStorage } from "@/lib/storage";
 
 import type { Metadata } from "next";
@@ -20,7 +21,8 @@ export default async function AdminHealthPage() {
   await requireRole("admin");
   const health = await getSystemHealth();
   // A storage check that cannot run is shown as a problem, not as a crash.
-  const storage = await checkStorage().catch(() => null);
+  const firebase = backend() === "firebase";
+  const storage = await (firebase ? import("@/lib/firebase/object-store").then((m) => m.checkCloudStorage()) : checkStorage()).catch(() => null);
   const storageProblems = storage?.filter((b) => b.problem) ?? [];
   const keyIsWrong = storageProblems.some((b) => b.problem === "bad_key");
   const stale = health.jobs.filter((j) => j.stale);
@@ -45,7 +47,17 @@ export default async function AdminHealthPage() {
 
       {storage === null || storageProblems.length > 0 ? (
         <Alert tone="danger" title="File storage has a problem">
-          {keyIsWrong
+          {firebase
+            ? storageProblems.some((b) => b.problem === "cannot_sign")
+              ? "The server cannot make secure file links. Give the App Hosting service account the Service Account Token Creator role on itself (see FIREBASE_STEP_BY_STEP.md)."
+              : storageProblems.some((b) => b.problem === "missing_bucket")
+                ? "The Cloud Storage bucket does not exist. Check FIREBASE_STORAGE_BUCKET and that Cloud Storage is switched on in the Firebase console."
+                : storageProblems.some((b) => b.problem === "public_bucket")
+                  ? "The Cloud Storage bucket is public. Remove allUsers access in the Google Cloud console."
+                  : keyIsWrong
+                    ? "The server was refused by Cloud Storage. Check the backend's service account permissions."
+                    : "Cloud Storage could not be reached."
+            : keyIsWrong
             ? "The server was refused by storage. SUPABASE_SECRET_KEY on your host is probably wrong. Copy the secret key from Supabase under Project Settings, API Keys, and save it on the host."
             : storageProblems.some((b) => b.problem === "missing_bucket")
               ? `These storage buckets are missing: ${storageProblems.filter((b) => b.problem === "missing_bucket").map((b) => b.bucket).join(", ")}. Uploading a file recreates a missing bucket, or run the storage migrations.`
@@ -55,7 +67,7 @@ export default async function AdminHealthPage() {
         </Alert>
       ) : (
         <Alert tone="success" title="File storage is working">
-          All {storage.length} private buckets are present and private.
+          {firebase ? "The Cloud Storage bucket is present, private and able to sign links." : `All ${storage.length} private buckets are present and private.`}
         </Alert>
       )}
 
