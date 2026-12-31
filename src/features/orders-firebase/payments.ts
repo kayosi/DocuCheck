@@ -17,6 +17,7 @@ import { claimUnique, isClaimed, releaseUnique } from "@/lib/store/unique";
 import type { Doc, Tx } from "@/lib/store/types";
 
 import { ms, notify, notifyAdmins, prepareCancel, ref, transition, type Deps } from "./engine";
+import { evidenceProblemFor } from "./evidence";
 import { prepareOpenRequests } from "./payment-requests";
 
 const MINUTE = 60_000;
@@ -185,7 +186,7 @@ async function prepareDecide(
 // Buyer
 // ---------------------------------------------------------------------------
 export async function submitPayment(
-  deps: Deps, input: { buyerId: string; requestId: string; transactionId: string },
+  deps: Deps, input: { buyerId: string; requestId: string; transactionId: string; evidenceUploadId?: string },
 ): Promise<"submitted" | "duplicate"> {
   const txid = input.transactionId.trim();
   return deps.store.transaction(async (tx) => {
@@ -218,6 +219,10 @@ export async function submitPayment(
       throw new AppError("RATE_LIMITED", "Too many payment submissions. Try again in an hour");
     }
 
+    const evidence = input.evidenceUploadId ? await tx.get(`paymentEvidence/${input.evidenceUploadId}`) : null;
+    if (input.evidenceUploadId && evidenceProblemFor(evidence, input.buyerId, orderId, now.getTime())) {
+      throw new AppError("CONFLICT", "Attach the screenshot again");
+    }
     const taken = (await isClaimed(tx, CLAIM, txid, { caseInsensitive: true })) || (await tx.get(`providerTransactionUses/${recordKey(txid)}`)) !== null;
     if (taken) {
       writeAudit(tx, { actorId: input.buyerId, action: "payment.duplicate_attempt", entityType: "orders", entityId: orderId, details: { transactionId: txid }, at });
@@ -231,7 +236,9 @@ export async function submitPayment(
       currency: request.currency, expectedAmount: request.amount, expectedReceiver: request.receiver, requestId: input.requestId,
       receivedCurrency: null, receivedAmount: null, receivedBy: null, paidAt: null, verificationSource: null,
       verifiedAt: null, verifiedBy: null, failureReason: null, providerRecordId: null, createdAt: at, updatedAt: at,
+      evidenceStoragePath: evidence ? (evidence.storagePath as string) : null,
     });
+    if (input.evidenceUploadId) tx.update(`paymentEvidence/${input.evidenceUploadId}`, { status: "used", paymentId });
     notifyAdmins(tx, "payment.submitted", `A payment is waiting to be checked for ${ref(order.orderNumber)}`,
       "Check it against the receiving account.", `payment-submitted:${paymentId}`, at);
     return "submitted";

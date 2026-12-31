@@ -127,7 +127,7 @@ export async function getAdminPayment(store: Store, paymentId: string) {
     expected_amount: num(p.expectedAmount),
     expected_receiver: p.expectedReceiver as string,
     failure_reason: (p.failureReason as string | null) ?? null,
-    evidence_storage_path: null,
+    evidence_storage_path: (p.evidenceStoragePath as string | null) ?? null,
     created_at: p.createdAt as string,
     verified_at: (p.verifiedAt as string | null) ?? null,
     verification_source: (p.verificationSource as string | null) ?? null,
@@ -163,7 +163,7 @@ export async function getRecordByTransactionId(store: Store, transactionId: stri
   };
 }
 
-export const getEvidenceDetails = async () => null;
+export { getEvidenceDetails } from "./evidence";
 
 export async function quoteRecordCredit(store: Store, recordId: string, buyerId: string) {
   return quote({ store, now: () => new Date() }, recordId, buyerId);

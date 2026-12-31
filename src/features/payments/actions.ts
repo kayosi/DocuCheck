@@ -35,10 +35,14 @@ export async function startEvidenceUploadAction(input: {
 }): Promise<ActionResult<UploadTicket>> {
   return runDataAction("payments.start_evidence", async () => {
     await requireRole("buyer");
-    if (backend() === "firebase") throw evidenceUnavailable();
     const parsed = startSchema.safeParse(input);
     if (!parsed.success) throw new AppError("VALIDATION", "Choose a PNG, JPEG or PDF file.");
     const { orderId, name, size } = parsed.data;
+    if (backend() === "firebase") {
+      const viewer = await requireRole("buyer");
+      const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
+      return evidence.registerEvidenceUpload(reportDeps(), { buyerId: viewer.id, orderId, filename: name, sizeBytes: size });
+    }
     const problem = evidenceProblem(name, size);
     if (problem) throw new AppError("VALIDATION", problem);
     return startEvidenceUpload({ orderId, size, type: evidenceTypeFor(name)! });
@@ -50,9 +54,12 @@ export async function finishEvidenceUploadAction(
 ): Promise<ActionResult<EvidenceOutcome>> {
   return runDataAction("payments.finish_evidence", async () => {
     const viewer = await requireRole("buyer");
-    if (backend() === "firebase") throw evidenceUnavailable();
     const parsed = uuidSchema.safeParse(uploadId);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Upload not found.");
+    if (backend() === "firebase") {
+      const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
+      return evidence.completeEvidenceUpload(reportDeps(), viewer.id, parsed.data);
+    }
     return completeEvidenceUpload(viewer.id, parsed.data);
   });
 }
@@ -64,9 +71,6 @@ async function firebaseParts() {
   ]);
   return { payments, deps: orderDeps() };
 }
-
-const evidenceUnavailable = () =>
-  new AppError("UNAVAILABLE", "Uploading payment screenshots is not available yet.");
 
 const duplicateMessage: ActionState = {
   status: "error",
@@ -91,7 +95,7 @@ export async function submitPaymentAction(
         const { payments, deps } = await firebaseParts();
         let outcome: string;
         try {
-          outcome = await payments.submitPayment(deps, { buyerId: viewer.id, requestId, transactionId });
+          outcome = await payments.submitPayment(deps, { buyerId: viewer.id, requestId, transactionId, evidenceUploadId });
         } catch (error) {
           revalidatePath(`/buyer/orders/${orderId}`);
           throw error;

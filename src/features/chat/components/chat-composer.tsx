@@ -35,6 +35,7 @@ export function ChatComposer({ orderId, apiKey }: { orderId: string; apiKey: str
         file,
         type: chatTypeFor(file.name)!,
         apiKey,
+        headers: ticket.data.headers,
         signal: new AbortController().signal,
         onProgress: () => {},
       });

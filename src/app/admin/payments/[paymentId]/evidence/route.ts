@@ -1,8 +1,8 @@
 import { requireRole } from "@/features/auth/session";
 import { getAdminPayment, getEvidenceDetails } from "@/features/finance/queries";
-import { evidenceStorage } from "@/features/payments/evidence";
 import { orderReference } from "@/features/orders/status";
 import { AppError, publicMessageFor } from "@/lib/errors";
+import { backend } from "@/lib/backend";
 import { logger } from "@/lib/logger";
 import { uuidSchema } from "@/lib/validation";
 
@@ -36,6 +36,10 @@ export async function GET(
     if (!payment?.orders || !path) return missing();
     const details = await getEvidenceDetails(paymentId);
     const extension = EXTENSIONS[details?.mimeType ?? ""] ?? "bin";
+    const evidenceStorage =
+      backend() === "firebase"
+        ? (await import("@/lib/firebase/object-store")).cloudObjectStore()
+        : (await import("@/features/payments/evidence")).evidenceStorage;
     const url = await evidenceStorage.createDownloadUrl(
       path,
       `${orderReference(payment.orders.order_number)}-payment-screenshot.${extension}`,

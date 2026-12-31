@@ -80,6 +80,7 @@ export function ReportSubmission({
         file,
         type: reportTypeFor(kind, file.name)!,
         apiKey,
+        headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => set(kind, { step: "sending", name: file.name, percent }),
       });

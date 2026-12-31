@@ -64,6 +64,7 @@ export function EvidenceUploader({
         file,
         type: evidenceTypeFor(file.name)!,
         apiKey,
+        headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => setProgress({ step: "sending", percent }),
       });

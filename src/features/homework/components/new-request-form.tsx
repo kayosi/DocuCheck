@@ -48,6 +48,7 @@ export function NewRequestForm({ apiKey }: { apiKey: string }) {
         file,
         type: chatTypeFor(file.name)!,
         apiKey,
+        headers: ticket.data.headers,
         signal: new AbortController().signal,
         onProgress: () => {},
       });

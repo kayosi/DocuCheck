@@ -101,7 +101,7 @@ async function countActiveSellerJobsSupabase(sellerId: string) {
   );
 }
 
-export async function listAllOrders(limit = LIST_LIMIT) {
+async function listAllOrdersSupabase(limit = LIST_LIMIT) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list all orders",
@@ -119,7 +119,7 @@ export async function listAllOrders(limit = LIST_LIMIT) {
   );
 }
 
-export async function countOrdersWithStatus(status: OrderStatus) {
+async function countOrdersWithStatusSupabase(status: OrderStatus) {
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count orders by status",
@@ -168,4 +168,26 @@ export async function countActiveSellerJobs(...args: Parameters<typeof countActi
   if (backend() !== "firebase") return countActiveSellerJobsSupabase(...args);
   const { views, orderDeps } = await fb();
   return (await views.countActiveSellerJobs(orderDeps().store, args[0])) as never;
+}
+
+async function adminOrders() {
+  const [{ requireRole }, { orderDeps }, admin] = await Promise.all([
+    import("@/features/auth/session"),
+    import("@/features/orders-firebase/runtime"),
+    import("@/features/orders-firebase/admin-orders"),
+  ]);
+  await requireRole("admin");
+  return { store: orderDeps().store, admin };
+}
+
+export async function listAllOrders(limit = LIST_LIMIT): ReturnType<typeof listAllOrdersSupabase> {
+  if (backend() !== "firebase") return listAllOrdersSupabase(limit);
+  const { store, admin } = await adminOrders();
+  return (await admin.listAllOrders(store, limit)) as never;
+}
+
+export async function countOrdersWithStatus(status: OrderStatus): Promise<number> {
+  if (backend() !== "firebase") return countOrdersWithStatusSupabase(status);
+  const { store, admin } = await adminOrders();
+  return admin.countOrdersWithStatus(store, status);
 }

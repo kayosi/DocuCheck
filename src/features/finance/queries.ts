@@ -185,7 +185,7 @@ async function getRecordByTransactionIdSupabase(transactionId: string) {
 
 /** The screenshot attached to a payment, and where else the same file was used. */
 export async function getEvidenceDetails(paymentId: string) {
-  if (backend() === "firebase") return (await views.getEvidenceDetails()) as never;
+  if (backend() === "firebase") return (await views.getEvidenceDetails(store(), paymentId)) as never;
   return getEvidenceDetailsSupabase(paymentId);
 }
 

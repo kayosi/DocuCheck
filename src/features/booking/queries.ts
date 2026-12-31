@@ -75,7 +75,7 @@ export async function listOrderQueue(): ReturnType<typeof listOrderQueueSupabase
 
 export type QueueOrder = Awaited<ReturnType<typeof listOrderQueue>>[number];
 
-export async function getBookingControls() {
+async function getBookingControlsSupabase() {
   const supabase = await createSupabaseServerClient();
   const [settings, job] = await Promise.all([
     supabase.from("marketplace_settings").select("booking_open").maybeSingle(),
@@ -91,7 +91,7 @@ export async function getBookingControls() {
   };
 }
 
-export async function listOrderAssignments(orderId: string) {
+async function listOrderAssignmentsSupabase(orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list order assignments",
@@ -109,7 +109,7 @@ export async function listOrderAssignments(orderId: string) {
 
 export const ASSIGNMENT_LIMIT = 20;
 
-export async function listSellerAssignments(sellerId: string) {
+async function listSellerAssignmentsSupabase(sellerId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list checker assignments",
@@ -125,7 +125,7 @@ export async function listSellerAssignments(sellerId: string) {
   );
 }
 
-export async function countMissedDeadlines(sellerId: string) {
+async function countMissedDeadlinesSupabase(sellerId: string) {
   const supabase = await createSupabaseServerClient();
   const result = await supabase
     .from("order_assignments")
@@ -135,7 +135,7 @@ export async function countMissedDeadlines(sellerId: string) {
   return unwrapCount("count missed deadlines", result);
 }
 
-export async function listOrderDocuments(orderId: string) {
+async function listOrderDocumentsSupabase(orderId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list order documents",
@@ -150,7 +150,7 @@ export async function listOrderDocuments(orderId: string) {
 }
 
 /** Any order's file. Call only after requireRole("admin"). */
-export async function findOrderDocument(orderId: string, documentId: string) {
+async function findOrderDocumentSupabase(orderId: string, documentId: string) {
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load order document",
@@ -195,4 +195,45 @@ export async function listJobDocuments(...args: Parameters<typeof listJobDocumen
   if (backend() !== "firebase") return listJobDocumentsSupabase(...args);
   const { views, orderDeps } = await fb();
   return (await views.listJobDocuments(orderDeps(), await sellerId(), args[0])) as never;
+}
+
+async function adminStore() {
+  const [{ requireRole }, { orderDeps }, admin] = await Promise.all([
+    import("@/features/auth/session"),
+    import("@/features/orders-firebase/runtime"),
+    import("@/features/orders-firebase/admin-orders"),
+  ]);
+  await requireRole("admin");
+  return { store: orderDeps().store, admin };
+}
+
+export async function getBookingControls(): ReturnType<typeof getBookingControlsSupabase> {
+  if (backend() !== "firebase") return getBookingControlsSupabase();
+  const { store, admin } = await adminStore();
+  return (await admin.getBookingControls(store)) as never;
+}
+export async function listOrderAssignments(...args: Parameters<typeof listOrderAssignmentsSupabase>): ReturnType<typeof listOrderAssignmentsSupabase> {
+  if (backend() !== "firebase") return listOrderAssignmentsSupabase(...args);
+  const { store, admin } = await adminStore();
+  return (await admin.listOrderAssignments(store, args[0])) as never;
+}
+export async function listSellerAssignments(...args: Parameters<typeof listSellerAssignmentsSupabase>): ReturnType<typeof listSellerAssignmentsSupabase> {
+  if (backend() !== "firebase") return listSellerAssignmentsSupabase(...args);
+  const { store, admin } = await adminStore();
+  return (await admin.listSellerAssignments(store, args[0], ASSIGNMENT_LIMIT)) as never;
+}
+export async function countMissedDeadlines(...args: Parameters<typeof countMissedDeadlinesSupabase>): ReturnType<typeof countMissedDeadlinesSupabase> {
+  if (backend() !== "firebase") return countMissedDeadlinesSupabase(...args);
+  const { store, admin } = await adminStore();
+  return admin.countMissedDeadlines(store, args[0]);
+}
+export async function listOrderDocuments(...args: Parameters<typeof listOrderDocumentsSupabase>): ReturnType<typeof listOrderDocumentsSupabase> {
+  if (backend() !== "firebase") return listOrderDocumentsSupabase(...args);
+  const { store, admin } = await adminStore();
+  return (await admin.listOrderDocuments(store, args[0])) as never;
+}
+export async function findOrderDocument(...args: Parameters<typeof findOrderDocumentSupabase>): ReturnType<typeof findOrderDocumentSupabase> {
+  if (backend() !== "firebase") return findOrderDocumentSupabase(...args);
+  const { store, admin } = await adminStore();
+  return (await admin.findOrderDocument(store, args[0], args[1])) as never;
 }

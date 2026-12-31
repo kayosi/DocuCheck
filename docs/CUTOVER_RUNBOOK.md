@@ -1,7 +1,7 @@
 # Cut-over runbook: Supabase to Firebase
 
-**Status: do not run this yet.** The payment screenshot upload, the admin order pages
-and phone sign-in still read Supabase. (Homework help, support chat and Contact us now run on
+**Status: do not run this yet.** Phone sign-in and the `auth/confirm` email-link route
+still use Supabase. (Payment screenshots and the admin order pages now run on Firestore.) (Homework help, support chat and Contact us now run on
 Firestore; the `homework_support` scheduler job removes homework quiet for 30 days and support
 chats quiet for 90 days.) Until those
 are moved (see `docs/FIREBASE_MIGRATION_PLAN.md`, row 20), a Firebase-backed site is missing

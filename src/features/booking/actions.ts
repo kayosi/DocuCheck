@@ -63,12 +63,17 @@ export async function setBookingAction(
     schema: setBookingSchema,
     formData,
     handler: async ({ open }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const [{ setBooking }, { orderDeps }] = await Promise.all([import("../orders-firebase/admin-orders"), import("../orders-firebase/runtime")]);
+        await setBooking(orderDeps(), { adminId: admin.id, open: open === "true" });
+      } else {
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set booking",
         await supabase.rpc("admin_set_booking", { p_open: open === "true" }),
       );
+      }
       revalidatePath("/", "layout");
       return {
         status: "success",
@@ -87,7 +92,18 @@ export async function releaseOrderAction(
     schema: releaseOrderSchema,
     formData,
     handler: async ({ orderId, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const [{ adminReleaseOrder }, { orderDeps }] = await Promise.all([import("../orders-firebase/admin-orders"), import("../orders-firebase/runtime")]);
+        try {
+          await adminReleaseOrder(orderDeps(), { adminId: admin.id, orderId, note });
+        } catch (error) {
+          revalidatePath(`/admin/orders/${orderId}`);
+          throw error;
+        }
+        revalidatePath("/", "layout");
+        redirect(`/admin/orders/${orderId}?done=released`);
+      }
       const supabase = await createSupabaseServerClient();
       const result = await supabase.rpc("admin_release_order", {
         p_order_id: orderId,
