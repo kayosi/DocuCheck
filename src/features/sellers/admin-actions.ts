@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/features/auth/session";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
+import { backend } from "@/lib/backend";
 import { unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -18,6 +19,12 @@ import {
 
 // Administrator decisions. Each database function checks the administrator,
 // makes the change and writes the audit entry in one transaction.
+
+async function fb() {
+  const [core, runtime, admin] = await Promise.all([import("../sellers-firebase/core"), import("../orders-firebase/runtime"), import("@/lib/firebase/admin")]);
+  const deps = runtime.orderDeps();
+  return { core, deps, withRole: { ...deps, setRole: (uid: string, role: "buyer" | "seller" | "admin") => admin.adminAuth().setCustomUserClaims(uid, { role }) } };
+}
 
 /** Re-renders with a confirmation, for forms that disappear once used. */
 function finish(path: `/admin/sellers/${string}`, done: string): never {
@@ -34,7 +41,13 @@ export async function reviewApplicationAction(
     schema: applicationReviewSchema,
     formData,
     handler: async ({ applicationId, decision, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { core, withRole } = await fb();
+        const applicantId = await core.reviewApplication(withRole, { adminId: admin.id, applicationId, approve: decision === "approve", note });
+        if (decision === "approve") finish(`/admin/sellers/${applicantId}`, "approved");
+        finish(`/admin/sellers/applications/${applicationId}`, "rejected");
+      }
       const supabase = await createSupabaseServerClient();
       const applicantId = unwrap(
         "review seller application",
@@ -59,7 +72,12 @@ export async function decideRateAction(
     schema: rateDecisionSchema,
     formData,
     handler: async ({ rateId, decision, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        const sellerId = await core.decideRate(deps, { adminId: admin.id, rateId, approve: decision === "approve", note });
+        finish(`/admin/sellers/${sellerId}`, decision === "approve" ? "rate-approved" : "rate-rejected");
+      }
       const supabase = await createSupabaseServerClient();
       // The checker is taken from the rate itself, not from the submitted form.
       const sellerId = unwrap(
@@ -84,7 +102,13 @@ export async function setRateAction(_: ActionState, formData: FormData): Promise
     schema: setRateSchema,
     formData,
     handler: async ({ sellerId, serviceTypeId, rate, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.setRate(deps, { adminId: admin.id, sellerId, serviceTypeId, rateKesCents: rate, note });
+        revalidatePath("/", "layout");
+        return { status: "success", message: "Rate set and approved." };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set seller rate",
@@ -110,7 +134,12 @@ export async function suspendSellerAction(
     schema: suspensionSchema,
     formData,
     handler: async ({ sellerId, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.suspendSeller(deps, { adminId: admin.id, sellerId, reason: note });
+        finish(`/admin/sellers/${sellerId}`, "suspended");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "suspend seller",
@@ -130,7 +159,12 @@ export async function reinstateSellerAction(
     schema: suspensionSchema,
     formData,
     handler: async ({ sellerId, note }) => {
-      await requireRole("admin");
+      const admin = await requireRole("admin");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.reinstateSeller(deps, { adminId: admin.id, sellerId, note });
+        finish(`/admin/sellers/${sellerId}`, "reinstated");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "reinstate seller",

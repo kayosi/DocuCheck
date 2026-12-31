@@ -1,5 +1,6 @@
 import "server-only";
 
+import { backend } from "@/lib/backend";
 import { unwrap, unwrapCount } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -8,7 +9,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const LIMIT = 200;
 
+async function fb() {
+  const [core, runtime] = await Promise.all([import("../sellers-firebase/core"), import("../orders-firebase/runtime")]);
+  return { core, store: runtime.orderDeps().store };
+}
+
 export async function getSellerProfile(sellerId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.sellerProfile(store, sellerId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load seller profile",
@@ -21,6 +31,10 @@ export async function getSellerProfile(sellerId: string) {
 }
 
 export async function getLatestApplication(userId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.latestApplication(store, userId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const rows = unwrap(
     "load latest application",
@@ -38,6 +52,10 @@ export async function getLatestApplication(userId: string) {
 }
 
 export async function getApplication(applicationId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.getApplication(store, applicationId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load application",
@@ -55,6 +73,10 @@ export async function getApplication(applicationId: string) {
 
 /** Pending applications oldest first (the review queue); others newest first. */
 export async function listApplications(queue: "pending" | "closed") {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.listApplications(store, queue)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const query = supabase
     .from("seller_applications")
@@ -74,6 +96,10 @@ export async function listApplications(queue: "pending" | "closed") {
 }
 
 export async function listSellers() {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.listSellers(store)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list sellers",
@@ -89,6 +115,10 @@ export async function listSellers() {
 }
 
 export async function getSellerDetail(sellerId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.sellerDetail(store, sellerId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "load seller detail",
@@ -104,6 +134,10 @@ export async function getSellerDetail(sellerId: string) {
 }
 
 export async function listSellerRates(sellerId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.sellerRates(store, sellerId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list seller rates",
@@ -121,6 +155,10 @@ export async function listSellerRates(sellerId: string) {
 
 /** Proposals from approved checkers; applicants' rates wait for their review. */
 export async function listPendingRates() {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.listPendingRates(store)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrap(
     "list pending rates",
@@ -139,6 +177,10 @@ export async function listPendingRates() {
 }
 
 export async function countPendingRates() {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.countPendingRates(store)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count pending rates",
@@ -154,6 +196,10 @@ export async function countPendingRates() {
 }
 
 export async function countPendingApplications() {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.countPendingApplications(store)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   return unwrapCount(
     "count pending applications",
@@ -166,6 +212,10 @@ export async function countPendingApplications() {
 
 /** Orders or credit prevent an account from becoming a checker. */
 export async function hasBuyerActivity(userId: string): Promise<boolean> {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.buyerActivity(store, userId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const [orders, credit] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("buyer_id", userId),
@@ -182,6 +232,10 @@ export async function hasBuyerActivity(userId: string): Promise<boolean> {
 
 /** Sign-in email and phone. The database refuses anyone but an administrator. */
 export async function getAccountContact(userId: string) {
+  if (backend() === "firebase") {
+    const { core, store } = await fb();
+    return (await core.accountContact(store, userId)) as never;
+  }
   const supabase = await createSupabaseServerClient();
   const rows = unwrap(
     "load account contact",

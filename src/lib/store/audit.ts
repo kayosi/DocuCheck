@@ -6,6 +6,8 @@ export type AuditInput = {
   action: string;
   entityType: string;
   entityId: string;
+  /** The person or record a decision is about, so a page can list decisions about one checker. */
+  subjectId?: string;
   details?: Record<string, string | number | boolean | null>;
   at: string;
 };
@@ -22,6 +24,7 @@ export function writeAudit(tx: Tx, input: AuditInput): string {
     action: input.action,
     entityType: input.entityType,
     entityId: input.entityId,
+    subjectId: input.subjectId ?? null,
     details: input.details ?? {},
     at: input.at,
   });

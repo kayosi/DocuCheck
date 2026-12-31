@@ -6,10 +6,16 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/features/auth/session";
 import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
-import { unwrap } from "@/lib/errors";
+import { backend } from "@/lib/backend";
+import { AppError, unwrap } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { applicationSchema, deliveryTimeSchema, rateProposalSchema } from "./schemas";
+
+async function fb() {
+  const [core, runtime] = await Promise.all([import("../sellers-firebase/core"), import("../orders-firebase/runtime")]);
+  return { core, deps: runtime.orderDeps() };
+}
 
 // Applicant and checker actions. Each checks the role here, and the database
 // function it calls checks the caller again using their verified session.
@@ -23,7 +29,13 @@ export async function submitApplicationAction(
     schema: applicationSchema,
     formData,
     handler: async (input) => {
-      await requireRole("buyer");
+      const user = await requireRole("buyer");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.submitApplication(deps, { userId: user.id, experience: input.experience, toolsDescription: input.toolsDescription, phone: input.phone, telegramUsername: input.telegramUsername ?? null, deliveryMinutes: input.deliveryMinutes, rates: input.rates });
+        revalidatePath("/", "layout");
+        redirect("/buyer/apply?done=submitted");
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "submit seller application",
@@ -43,7 +55,17 @@ export async function submitApplicationAction(
 }
 
 export async function withdrawApplicationAction(): Promise<ActionState> {
-  await requireRole("buyer");
+  const user = await requireRole("buyer");
+  if (backend() === "firebase") {
+    const { core, deps } = await fb();
+    const failed = await core.withdrawApplication(deps, user.id).then(() => false, (error: unknown) => {
+      // Already withdrawn or decided: the refreshed page shows which.
+      if (error instanceof AppError && error.code === "NOT_FOUND") return true;
+      throw error;
+    });
+    revalidatePath("/", "layout");
+    redirect(failed ? "/buyer/apply" : "/buyer/apply?done=withdrawn");
+  }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("withdraw_seller_application");
   // DC404: already withdrawn or decided. The refreshed page shows which.
@@ -63,7 +85,13 @@ export async function proposeRateAction(
     schema: rateProposalSchema,
     formData,
     handler: async ({ serviceTypeId, rate }) => {
-      await requireRole("seller");
+      const user = await requireRole("seller");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.proposeRate(deps, { sellerId: user.id, serviceTypeId, rateKesCents: rate });
+        revalidatePath("/seller", "layout");
+        return { status: "success", message: "Rate sent for approval." };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "propose seller rate",
@@ -87,7 +115,13 @@ export async function setDeliveryTimeAction(
     schema: deliveryTimeSchema,
     formData,
     handler: async ({ deliveryMinutes }) => {
-      await requireRole("seller");
+      const user = await requireRole("seller");
+      if (backend() === "firebase") {
+        const { core, deps } = await fb();
+        await core.setDeliveryTime(deps, user.id, deliveryMinutes);
+        revalidatePath("/seller", "layout");
+        return { status: "success", message: "Delivery time saved.", values: { deliveryMinutes: String(deliveryMinutes) } };
+      }
       const supabase = await createSupabaseServerClient();
       unwrap(
         "set delivery time",
