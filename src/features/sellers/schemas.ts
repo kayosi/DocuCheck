@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import { parseKesToCents } from "@/lib/money";
-import { phoneSchema, uuidSchema } from "@/lib/validation";
+import { phoneSchema,uuidSchema } from "@/lib/validation";
 
-import { MAX_RATE_CENTS, MIN_RATE_CENTS } from "./rules";
+import { MAX_RATE_CENTS,MIN_RATE_CENTS } from "./rules";
 
 const AMOUNT_MESSAGE = "Enter an amount from KES 1 to KES 100,000, for example 150 or 99.50";
 

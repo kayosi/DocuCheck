@@ -1,77 +1,32 @@
 import "server-only";
 
 import { requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** The buyer's own pay-later standing. Always one row. */
-export async function getBuyerPayLater() {
-  if (backend() === "firebase") {
-    const [{ pl, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
-    return (await pl.buyerPayLater(deps, buyer.id)) as never;
-  }
-  return getBuyerPayLaterSupabase();
+export async function getBuyerPayLater(): Promise<{ max_unpaid: number; next_due_at: string; overdue: number; reason: string; repeat_buyer: boolean; status: string; unpaid: number; } | null> {
+  const [{ pl, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
+  return (await pl.buyerPayLater(deps, buyer.id)) as never;
 }
 
-async function getBuyerPayLaterSupabase() {
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("load pay later", await supabase.rpc("buyer_pay_later"));
-  return rows[0] ?? null;
+export async function listPayLaterAccounts(): Promise<{ buyer_id: string; buyer_name: string; next_due_at: string; outstanding_kes_cents: number; overdue: number; paid_orders: number; repeat_buyer: boolean; status: string; status_reason: string; unpaid: number; }[]> {
+  const { pl, deps } = await firebaseParts();
+  return (await pl.adminPayLaterAccounts(deps)) as never;
 }
 
-export async function listPayLaterAccounts() {
-  if (backend() === "firebase") {
-    const { pl, deps } = await firebaseParts();
-    return (await pl.adminPayLaterAccounts(deps)) as never;
-  }
-  return listPayLaterAccountsSupabase();
-}
-
-async function listPayLaterAccountsSupabase() {
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list pay later accounts", await supabase.rpc("admin_pay_later_accounts"));
-}
-
-export async function listUnpaidPayLater() {
-  if (backend() === "firebase") {
-    const { pl, deps } = await firebaseParts();
-    return (await pl.adminUnpaidPayLater(deps)) as never;
-  }
-  return listUnpaidPayLaterSupabase();
-}
-
-async function listUnpaidPayLaterSupabase() {
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list unpaid pay later", await supabase.rpc("admin_unpaid_pay_later"));
+export async function listUnpaidPayLater(): Promise<{ amount_kes_cents: number; buyer_id: string; buyer_name: string; delivered_at: string; order_id: string; order_number: number; payment_due_at: string; status: string; }[]> {
+  const { pl, deps } = await firebaseParts();
+  return (await pl.adminUnpaidPayLater(deps)) as never;
 }
 
 /** What the buyer's "ask for pay later" button should show. Always one row. */
-export async function getPayLaterRequestState() {
-  if (backend() === "firebase") {
-    const [{ pl, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
-    return (await pl.buyerPayLaterRequest(deps, buyer.id)) as never;
-  }
-  return getPayLaterRequestStateSupabase();
+export async function getPayLaterRequestState(): Promise<{ blocked_reason: string; can_request: boolean; declined_note: string; is_open: boolean; } | null> {
+  const [{ pl, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
+  return (await pl.buyerPayLaterRequest(deps, buyer.id)) as never;
 }
 
-async function getPayLaterRequestStateSupabase() {
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("load pay later request", await supabase.rpc("buyer_pay_later_request"));
-  return rows[0] ?? null;
-}
-
-export async function listPayLaterRequests() {
-  if (backend() === "firebase") {
-    const { pl, deps } = await firebaseParts();
-    return (await pl.adminPayLaterRequests(deps)) as never;
-  }
-  return listPayLaterRequestsSupabase();
-}
-
-async function listPayLaterRequestsSupabase() {
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list pay later requests", await supabase.rpc("admin_pay_later_requests"));
+export async function listPayLaterRequests(): Promise<{ buyer_id: string; buyer_name: string; created_at: string; overdue: number; paid_orders: number; request_id: string; unpaid: number; }[]> {
+  const { pl, deps } = await firebaseParts();
+  return (await pl.adminPayLaterRequests(deps)) as never;
 }
 
 async function firebaseParts() {

@@ -1,3 +1,5 @@
+> **Archive.** This describes the old Supabase/PostgreSQL version. The app now runs only on Firebase; see `FIREBASE_DATA_MODEL.md`.
+
 # Moving Academic Tools Hub from Supabase to Firebase
 
 > **Decision (December 2026): everything moves to Firebase, with Firestore as the database.**

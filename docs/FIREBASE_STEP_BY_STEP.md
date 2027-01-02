@@ -1,27 +1,18 @@
-# Host Academic Tools Hub on Firebase: step by step
+# Deploy Academic Tools Hub on Firebase, step by step
 
-This guide starts from nothing: no Google account, no Firebase project. It ends with the site
-running on Firebase, the scheduler running, and every key in place. Follow the parts in order.
+Everything runs on Google Firebase: **Firestore** (database), **Cloud Storage** (private files),
+**Firebase Authentication** (email and password), **App Hosting** (the website) and **Cloud
+Scheduler** (the one-minute clock that runs deadlines, reminders and clean-up). There is no other
+backend and no other host.
 
-**What this does.** The website runs on **Firebase App Hosting**. The database, sign-in and
-file storage stay in **Supabase for now**; you chose to move them to Firebase, which is being built in phases (docs/FIREBASE_MIGRATION_PLAN.md). The scheduler (deadlines, reminders,
-clean-up) runs on **Google Cloud Scheduler**. You can keep Render running until the Firebase copy
-works, then switch off Render.
+> **Honest status.** The code is Firebase-only and its logic is tested against an in-memory copy
+> of the database. It has **not** yet been run against a real Firebase project. Follow this guide
+> on a test project first, click through every screen as buyer, checker and administrator, and
+> only then put real customers on it. Part 13 is the checklist.
 
-**Time:** about 2 to 3 hours the first time. **Cost:** Firebase needs a card on file (Blaze plan).
-A small site usually costs little, but one instance always stays awake, which has a monthly
-cost. Set the budget alert in Part 2.
-
-> **Read this first: sign-in may fail on Firebase App Hosting.** Some people report that App
-> Hosting removes the cookie a Next.js site uses to keep you signed in. This could not be tested
-> where this guide was written. In Part 8 you will **test sign-in on Firebase's own address
-> before you change your domain**. If you cannot stay signed in, use the Cloud Run route in
-> `HOSTING-FIREBASE.md` (A.7) or stay on Render. Nothing is lost by testing first.
-
-Screens and button names change from time to time. If something looks different, look for the
-nearest matching word.
-
----
+> **Sign-in cookie on App Hosting.** App Hosting sits behind a cache layer that only passes a
+> cookie named `__session`; the site uses that name. If you sign in and are thrown back to the
+> sign-in page, use the Cloud Run route in Appendix A.
 
 ## Part 1. Create a Google account
 
@@ -63,8 +54,7 @@ Use Git Bash for the commands in this guide.
 4. **Google Cloud CLI (`gcloud`)**: search "install gcloud CLI", download the installer for your
    system and accept the defaults. Check: `gcloud --version`.
 5. Get the project folder: `git clone https://github.com/kayosi/DocuCheck.git` (your repository),
-   then `cd DocuCheck`. (The repository name still says DocuCheck. You can rename it on GitHub
-   under **Settings**; Render and Firebase will follow if you reconnect.)
+   then `cd DocuCheck`. (You can rename the repository on GitHub under **Settings**; Firebase follows if you reconnect.)
 
 Sign in to both tools with the Google account from Part 1:
 
@@ -84,132 +74,129 @@ cp .firebaserc.example .firebaserc
 Open `.firebaserc` in a text editor and put your **project ID** where it says so.
 Also run: `gcloud config set project YOUR_PROJECT_ID`.
 
-## Part 4. Get your Supabase keys
+## Part 4. Switch on the Firebase services
 
-The site still stores its data in Supabase, so it needs three values from there.
+In the Firebase console, with your project chosen:
 
-1. Go to **supabase.com/dashboard** and open your project.
-2. Click **Project Settings** (the gear), then **API Keys** (older projects may call this
-   **API**).
-3. Copy and keep:
-   - **Project URL**, like `https://abcdefgh.supabase.co`. This is `NEXT_PUBLIC_SUPABASE_URL`.
-   - **Publishable key**, starting `sb_publishable_`. This is
-     `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. It is safe to be public. (An older project may show
-     an **anon** key instead; that works too.)
-   - **Secret key**, starting `sb_secret_`. This is `SUPABASE_SECRET_KEY`. **Treat it like a
-     password.** It bypasses all privacy rules. Never paste it in chat, email or code. (Older
-     projects call it **service_role**.) If it ever leaks, create a new one and delete the old.
-4. Make sure all the database migrations have been run. In Supabase open **SQL Editor** and
-   run each file in `supabase/migrations/` in name order, if you have not already. The newest
-   files are `20261221000100_support_chat.sql`, `20261221000200_summary_name.sql` and
-   `20261222000100_homework_help.sql`. Your site on Render already uses this same database, so
-   normally only the newest ones are missing.
+1. **Build, Firestore Database, Create database.** Choose **Production mode** and a region near
+   your customers. The region cannot be changed later.
+2. **Build, Storage, Get started.** Use the same region. Note the bucket name shown at the top
+   (like `YOUR_PROJECT_ID.firebasestorage.app`).
+3. **Build, Authentication, Get started, Sign-in method, Email/Password, Enable.** Leave
+   "Email link" off.
+4. **Project settings (gear), General.** Copy the **Web API key**. It is not secret, but the site
+   reads it on the server. This is `FIREBASE_WEB_API_KEY`.
 
-## Part 5. Make your own secrets
+## Part 5. Make your scheduler secret
 
-Two values are not given by any company. You invent them. Each must be **random text of at
-least 32 characters**, and they must be **different** from each other.
-
-In Git Bash run this command twice and keep both results:
+The Cloud Scheduler job proves who it is with a long random value. In Git Bash:
 
 ```
-openssl rand -base64 36
+openssl rand -base64 48
 ```
 
-- First result: `CRON_SECRET`. The scheduler uses it to prove it is allowed to start jobs.
-- Second result: `AUTH_COOKIE_SECRET`. The site uses it to sign the password-reset cookie.
-
-Save both in your password manager. If you use the same site on Render, you may reuse the
-values you already set there.
+Save the result in your password manager. This is `CRON_SECRET`.
 
 ## Part 6. Fill in `apphosting.yaml`
 
-Open `apphosting.yaml` in the project folder. Replace every `REPLACE-WITH-...`:
+Open `apphosting.yaml`. Replace every `REPLACE-WITH-...`:
 
 | Line | Put here |
 |---|---|
-| `NEXT_PUBLIC_APP_URL` | For now, the Firebase address you will see in Part 8. You come back to change it in Part 11. Start with `https://temporary.example`. |
-| `NEXT_PUBLIC_SUPABASE_URL` | The Project URL from Part 4 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key from Part 4 |
+| `NEXT_PUBLIC_APP_URL` | Start with `https://temporary.example`. You change it in Part 8 and Part 11. |
 | `FIREBASE_PROJECT_ID` | Your project ID from Part 2 |
-| `FIREBASE_STORAGE_BUCKET` | `YOUR_PROJECT_ID.firebasestorage.app` |
+| `FIREBASE_STORAGE_BUCKET` | The bucket name from Part 4 |
+| `FIREBASE_WEB_API_KEY` | The Web API key from Part 4 |
 | `SITE_OPERATOR_NAME` | Your business name. It appears on the terms and privacy pages. |
 
 **Never put a secret in this file.** Only the public values above go here.
 
-## Part 7. Store the three secrets safely
-
-Secrets live in Google Secret Manager. In Git Bash, in the project folder, run each command,
-paste the value when asked, and press Enter. Answer **Yes** when asked to enable the API or to
-give the backend access.
+## Part 7. Store the secret
 
 ```
-firebase apphosting:secrets:set supabase-secret-key
 firebase apphosting:secrets:set cron-secret
-firebase apphosting:secrets:set auth-cookie-secret
 ```
 
-- `supabase-secret-key`: the `sb_secret_...` value.
-- `cron-secret`: the first random value from Part 5.
-- `auth-cookie-secret`: the second random value from Part 5.
+Paste the value from Part 5 when asked. Answer **Yes** when asked to enable the API or to give
+the backend access, and **No** to adding it to `apphosting.yaml` again (it is already there).
 
-If a command asks for a backend or "Add to apphosting.yaml?", the names above are already in
-the file. Answer **No** to adding them again.
+## Part 8. Publish the rules, create the backend and publish the site
 
-## Part 8. Create the backend and publish
+1. **Publish the database and storage rules and the indexes** (from the project folder):
 
-1. **Commit your edited `apphosting.yaml`** and push it to GitHub (`git add`, `git commit`,
-   `git push`). Do not commit `.firebaserc` if it contains anything you do not want public;
-   your project ID is not secret, so it is fine.
-2. In the Firebase console open **Hosting & Serverless**, then **App Hosting**, then **Get
-   started**.
-3. Choose a **region**. It cannot be changed later. Pick the closest one offered to your
-   customers (for Kenya, a Europe or Africa region if listed).
-4. **Connect GitHub** and choose your repository. Allow Firebase to read it.
-5. **Root directory**: leave as `/`. **Live branch**: `main`. Leave automatic rollouts on.
-6. **Backend name**: type `academic-tools-hub`.
-7. Let it create a new **web app**. Click **Finish and deploy**.
-8. Watch **App Hosting, Rollouts**. The first build takes several minutes. If it fails, open the
-   log. The usual causes are a missing variable or a secret you did not create. Fix, push,
-   and it rebuilds.
-9. When it succeeds Firebase shows your site address, like
-   `academic-tools-hub--YOUR_PROJECT_ID.REGION.hosted.app`. It can take about five minutes to
-   start working.
+   ```
+   firebase deploy --only firestore:rules,firestore:indexes,storage
+   ```
 
-**Test sign-in now (important):**
-1. Open that address. Note the page loads.
-2. Go back to `apphosting.yaml`, set `NEXT_PUBLIC_APP_URL` to this exact address (with
-   `https://`), push, and wait for the new rollout.
-3. In Supabase, **Authentication, URL Configuration**: set **Site URL** to this address and add
-   `https://THIS-ADDRESS/auth/confirm` under **Redirect URLs**.
-4. Sign in with your admin account and click through two or three pages. If you are thrown back
-   to the sign-in page, or cannot stay signed in, **stop** and use the Cloud Run route
-   (`HOSTING-FIREBASE.md`, A.7) or stay on Render.
+   Indexes take a few minutes to build. In the console, **Firestore, Indexes** must show every
+   index as **Enabled** before you rely on the admin lists and the job queue.
+2. **Commit your edited `apphosting.yaml`** and push it to GitHub.
+3. In the Firebase console open **App Hosting, Get started**. Choose a **region** (it cannot be
+   changed), **connect GitHub** and pick the repository. **Root directory** `/`, **live branch**
+   `main`, **backend name** `academic-tools-hub`. Click **Finish and deploy**.
+4. Watch **App Hosting, Rollouts**. The first build takes several minutes. If it fails, open the
+   log: the usual causes are a `REPLACE-WITH-...` value left in `apphosting.yaml` or a secret
+   that was not created.
+5. Firebase shows your site address, like `academic-tools-hub--YOUR_PROJECT_ID.REGION.hosted.app`.
+   Put exactly that address (with `https://`) in `NEXT_PUBLIC_APP_URL`, push, and wait for the
+   next rollout.
+
+### 8.1 Let the site sign upload links (required for file uploads)
+
+The site gives the browser a short-lived signed link to upload and download files. Signing
+needs the App Hosting service account to be allowed to sign as itself. Run (replace both
+`PROJECT_ID` and `PROJECT_NUMBER`; the number is on the Project settings page):
+
+```
+gcloud iam service-accounts add-iam-policy-binding \
+  firebase-app-hosting-compute@PROJECT_ID.iam.gserviceaccount.com \
+  --member="serviceAccount:firebase-app-hosting-compute@PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/iam.serviceAccountTokenCreator" --project PROJECT_ID
+```
+
+If the rollout log or **System health** names a different service account, use that one.
+
+### 8.2 Let the browser upload to your bucket (CORS)
+
+Edit `storage-cors.json` in the project folder: put your real site address(es) in `origin`
+(the `*.hosted.app` address now, your own domain later). Then:
+
+```
+gcloud storage buckets update gs://YOUR_BUCKET_NAME --cors-file=storage-cors.json
+```
+
+### 8.3 Email links
+
+In **Authentication, Templates**, for **Email address verification** and **Password reset**,
+click the pencil, **Customize action URL**, and enter `https://YOUR-SITE/auth/confirm`.
+Without it Firebase's own plain page opens and the "choose a new password" screen will not be
+this site's.
 
 ## Part 9. Start the scheduler
 
 The site needs something to call it every minute so deadlines, reminders, payments and clean-up
-run, even when nobody is online.
+run even when nobody is online.
 
-1. In the Google Cloud console (**console.cloud.google.com**) make sure your project is chosen
-   at the top. Open **Cloud Scheduler**. If asked, click **Enable API**.
-2. Click **Create job** and fill in:
-   - **Name**: `hub-scheduler`
-   - **Region**: the same region as your backend, or the nearest one offered
-   - **Frequency**: `* * * * *` (every minute)
-   - **Timezone**: Africa/Nairobi
-3. Click **Continue**, then:
-   - **Target type**: HTTP
-   - **URL**: `https://YOUR-SITE-ADDRESS/api/jobs/run`
-   - **HTTP method**: POST
-   - Open **Show more** and add a header: name `Authorization`, value `Bearer ` followed by your
-     `CRON_SECRET` (the word Bearer, a space, then the secret).
-   - **Attempt deadline**: 60 seconds
-4. **Create**. Click **Force run** on the job. A green **Success** appears in the last-run
-   column. If you see **401**, the secret in the header does not match `cron-secret`. If you see
-   **5xx**, read the logs under **App Hosting, Logs**.
-5. In your site, sign in as admin and open **System health**. Every job should show a recent
-   run within a few minutes.
+1. In **console.cloud.google.com** choose your project and open **Cloud Scheduler** (enable the
+   API if asked).
+2. **Create job**: name `hub-scheduler`, the same region as your backend (or nearest), frequency
+   `* * * * *`, time zone Africa/Nairobi.
+3. **Target**: HTTP, URL `https://YOUR-SITE/api/jobs/run`, method POST, header `Authorization`
+   = `Bearer ` followed by your `CRON_SECRET`, attempt deadline 60 seconds.
+4. **Create**, then **Force run**. The last-run column must show **Success**. **401** means the
+   header does not match `cron-secret` (check the word `Bearer` and one space); **5xx**: read the
+   App Hosting logs.
+5. Sign in as administrator and open **System health**: storage must say it works and every job
+   must show a recent run within a few minutes.
+
+Command-line alternative:
+
+```
+gcloud scheduler jobs create http hub-scheduler --project PROJECT_ID --location REGION \
+  --schedule "* * * * *" --time-zone "Africa/Nairobi" \
+  --uri "https://YOUR-SITE/api/jobs/run" --http-method POST \
+  --headers "Authorization=Bearer YOUR_CRON_SECRET" --attempt-deadline 60s
+```
 
 ## Part 10. Get the optional keys
 
@@ -219,7 +206,7 @@ from its block at the bottom of `apphosting.yaml`, (4) push and wait for the rol
 
 ### 10.1 Email through Resend (recommended)
 
-Sends notifications to buyers and sellers. Sign-up and password emails are sent by Supabase;
+Sends notifications to buyers and sellers. Sign-up and password emails are sent by Firebase itself (see 10.5b).
 set those up separately in Supabase **Authentication, SMTP Settings** with your sender details.
 
 1. Sign up at **resend.com**.
@@ -284,9 +271,8 @@ Binance checking has not been tested live in any case.
 
 ### 10.5 Phone sign-in
 
-Phone sign-in is not built on Firebase (it needs a browser reCAPTCHA step). Leave
-`PHONE_AUTH_ENABLED` as `"false"`. People who signed up with only a phone number cannot sign in
-on Firebase; the data import warns you how many there are before you apply it.
+Phone sign-in is not built on Firebase (it needs a browser reCAPTCHA step). People who signed up with only a phone number on the old site cannot sign in on
+Firebase; the data import warns you how many there are before you apply it.
 
 ### 10.5b Email links (confirm address, reset password)
 
@@ -300,72 +286,72 @@ it, the links open Firebase's own plain page: confirming an address still works 
 
 No scanner is connected yet. Until one is, review uploads under **Scans** in the admin area.
 
+
 ## Part 11. Put your own domain on it
 
-1. In **App Hosting**, open your backend, **Settings**, **Domains**, **Add custom domain**.
-2. Enter the domain, for example `hub.yourdomain.com`. Firebase shows DNS records (an `A` or
-   `CNAME`, and a `TXT` for proof). Add them where you manage your domain's DNS.
-3. Wait until the domain shows **Connected** (this can take up to a day).
-4. Change `NEXT_PUBLIC_APP_URL` in `apphosting.yaml` to `https://hub.yourdomain.com`, push, and
-   wait for the rollout.
-5. Update the **Cloud Scheduler** job URL (Part 9) and the Telegram webhook (Part 10.2 step 6)
-   to the new address.
-6. In Supabase **Authentication, URL Configuration**, set **Site URL** to the new address and
-   add `https://hub.yourdomain.com/auth/confirm` to **Redirect URLs**.
-7. Test sign-in again on the new address.
+1. **App Hosting, your backend, Settings, Domains, Add custom domain.** Enter it (for example
+   `hub.yourdomain.com`) and add the DNS records Firebase shows. Wait for **Connected**.
+2. Change `NEXT_PUBLIC_APP_URL` in `apphosting.yaml` to the new address, push, wait for the rollout.
+3. Update the Cloud Scheduler job URL (Part 9), the Telegram webhook (10.2 step 6), the email
+   template action URL (8.3) and the `origin` list in `storage-cors.json` (8.2).
+4. Test sign-in again on the new address.
 
 ## Part 12. Make yourself the administrator
 
 1. Open the site and **sign up** with your admin email. Confirm it if an email arrives.
-2. In Supabase open **SQL Editor** and run (with your email):
+2. On your computer run once `gcloud auth application-default login`, then:
 
 ```
-update public.profiles set role = 'admin'
-where id = (select id from auth.users where email = 'YOU@example.com');
+FIREBASE_PROJECT_ID=YOUR_PROJECT_ID node scripts/firebase-make-admin.mjs you@example.com
 ```
 
-3. Sign out and sign in again. You should now see the admin menu.
-4. Open **System health**. File storage should say it is working. If it says the service key is
-   wrong, re-check `supabase-secret-key` (Part 7).
+3. Sign out and sign in again. The admin menu appears. Open **System health**.
 
-## Part 13. Switch off Render (only when everything works)
+## Part 13. Check everything before real customers
 
-Go through this list on the Firebase address first:
+Go through this list on the live address, using throw-away accounts:
 
-- [ ] A new buyer can sign up, upload a document and place an order.
-- [ ] You stay signed in as admin across pages and after closing the browser tab.
+- [ ] A new buyer can sign up, confirm the email, sign in, reset the password and sign in again.
+- [ ] You stay signed in across pages and after closing the tab.
+- [ ] A buyer can upload a document (PDF) and place an order.
+- [ ] You can record a payment as administrator; a checker account (approved by you) sees the file, books it, uploads reports, and the buyer downloads them.
 - [ ] System health: storage working and every job shows a recent run.
 - [ ] A notification email arrives (if you set up Resend).
 - [ ] Your Binance Pay ID is shown to buyers who pay.
 - [ ] Homework help and live chat open and work.
+- [ ] Payout, credit and pay-later flows behave (try once each with tiny amounts).
 
-Then point your domain only at Firebase, and suspend the Render service and its cron job. Keep
-Render suspended, not deleted, for a week as a way back.
+To test the database rules' logic on your own computer first (needs Java 21+):
+`npm run test:emulator`.
+
+## Moving data from the old Supabase site (optional, one time)
+
+Only if you already had customers on the old site. Follow `docs/CUTOVER_RUNBOOK.md`. The old site
+stays the archive; nothing on Firebase reads from it.
 
 ## Troubleshooting
 
 | What you see | Likely cause and fix |
 |---|---|
-| Rollout fails: "secret not found" or permission denied | The secret was not created, or the backend cannot read it. Run `firebase apphosting:secrets:set NAME` again and answer Yes to granting access, or `firebase apphosting:secrets:grantaccess NAME`. |
-| Rollout fails during the build with a missing variable | A `REPLACE-WITH-...` value is still in `apphosting.yaml`, or a variable is missing. Compare with `.env.example`. |
-| Site loads, sign-in succeeds, then you are signed out | The cookie problem described at the top. Use Cloud Run or stay on Render. |
-| "File storage is not set up correctly" on upload | The Supabase secret key is wrong or missing. Fix it, push, and check System health. |
-| Cloud Scheduler shows 401 | The `Authorization` header does not match `cron-secret` exactly (including the word `Bearer` and one space). |
-| Cloud Scheduler shows 403 or times out | The URL is wrong, or the site is still starting. Check the address and the rollout. |
-| Password and confirmation emails do not arrive | That email is sent by Supabase. Set up **Authentication, SMTP Settings** in Supabase. |
-| Links in emails go to the old address | Supabase **Site URL** and `NEXT_PUBLIC_APP_URL` still hold the old address. |
+| Rollout fails: "secret not found" or permission denied | Run `firebase apphosting:secrets:set cron-secret` again and answer Yes to granting access, or `firebase apphosting:secrets:grantaccess cron-secret`. |
+| Rollout fails during the build with a missing variable | A `REPLACE-WITH-...` value is still in `apphosting.yaml`. Compare with `.env.example`. |
+| Site loads, sign-in succeeds, then you are signed out | The cookie problem at the top. Use Appendix A (Cloud Run). |
+| Upload fails in the browser with a network error | Bucket CORS (8.2) is missing or lists the wrong address. |
+| Upload or download says storage is not set up correctly | The service account cannot sign (8.1), or the bucket name in `apphosting.yaml` is wrong. **System health** shows which. |
+| A list page says an index is required | The indexes are still building or were not deployed: `firebase deploy --only firestore:indexes`. |
+| Cloud Scheduler shows 401 | The `Authorization` header does not match `cron-secret` exactly. |
+| Cloud Scheduler shows 403 or times out | The URL is wrong, or the site is still starting. |
+| Password and confirmation emails do not arrive | Check spam; Firebase sends them from its own address. For your own sender, set up a custom domain in **Authentication, Templates**. |
+| Links in emails open a plain Firebase page | Set the action URL (8.3). |
 
-## Every key in one place
+## Every setting in one place
 
 | Name | Where it comes from | Secret? | Needed? |
 |---|---|---|---|
 | `NEXT_PUBLIC_APP_URL` | Your site address | No | Yes |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase, Project Settings, API Keys | No | Yes |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase, same page | No | Yes |
-| `SUPABASE_SECRET_KEY` | Supabase, same page (`sb_secret_...`) | **Yes** | Yes |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET` | Firebase project (Parts 2, 4) | No | Yes |
+| `FIREBASE_WEB_API_KEY` | Project settings, General (Part 4) | No | Yes |
 | `CRON_SECRET` | You make it (Part 5) | **Yes** | Yes |
-| `AUTH_COOKIE_SECRET` | You make it (Part 5) | **Yes** | Yes |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET` | Firebase project (Part 2) | No | Yes |
 | `SITE_OPERATOR_NAME` | Your business name | No | Yes, before launch |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_PROVIDER` | Resend (10.1) | Key: **Yes** | Recommended |
 | `TELEGRAM_BOT_TOKEN` | @BotFather (10.2) | **Yes** | Recommended |
@@ -373,9 +359,29 @@ Render suspended, not deleted, for a week as a way back.
 | `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_BOT_USERNAME` | Telegram (10.2) | No | With Telegram |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Provider consoles (10.3) | **Yes** | Only for AI services |
 | `BINANCE_PAY_VERIFICATION` | Leave `manual` | No | Yes |
-| `PHONE_AUTH_ENABLED` | Leave `"false"` | No | No |
 | `DOCUMENT_RETENTION_DAYS` | Days to keep finished files (90) | No | Yes |
+| `MIGRATION_ENABLED` | Only during the one-time import | No | No |
 
 **Safety rules:** never paste a secret into chat, email, GitHub or a screenshot. If one leaks,
 make a new one, store it again with `firebase apphosting:secrets:set`, push, and delete the old
-one at the provider.
+one.
+
+## Appendix A. Fallback: run the same site on Cloud Run
+
+Cloud Run is what App Hosting runs on, without the layer that limits cookies. Same project and
+billing.
+
+```
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+  --project YOUR_PROJECT_ID
+gcloud run deploy academic-tools-hub --source . --project YOUR_PROJECT_ID --region YOUR_REGION \
+  --allow-unauthenticated --min-instances 1 --memory 1Gi \
+  --set-env-vars "NEXT_PUBLIC_APP_URL=https://YOUR-DOMAIN,FIREBASE_PROJECT_ID=YOUR_PROJECT_ID,FIREBASE_STORAGE_BUCKET=YOUR_BUCKET,FIREBASE_WEB_API_KEY=YOUR_WEB_API_KEY,SITE_OPERATOR_NAME=YOUR_NAME,BINANCE_PAY_VERIFICATION=manual,DOCUMENT_RETENTION_DAYS=90" \
+  --set-secrets "CRON_SECRET=cron-secret:latest"
+```
+
+`--allow-unauthenticated` only means the web needs no Google login to reach the site; the site
+has its own sign-in. Create the secret first (`gcloud secrets create cron-secret --data-file=-`),
+then repeat 8.1 for the Cloud Run service account, map your domain in the Cloud Run console and
+do Part 9 with the Cloud Run address. This route has not been run; read the build log if it
+fails.

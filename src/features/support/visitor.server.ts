@@ -1,10 +1,10 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash,randomBytes } from "node:crypto";
 
 import { cookies } from "next/headers";
 
-import { SUPPORT_COOKIE, SUPPORT_COOKIE_DAYS } from "./rules";
+import { SUPPORT_COOKIE,SUPPORT_COOKIE_DAYS } from "./rules";
 
 // A visitor is recognised by a random secret in an httpOnly cookie. Only its
 // hash is stored, so reading the database never reveals a way into a chat.

@@ -1,15 +1,15 @@
 "use client";
 
-import { ImageUp, Paperclip } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { ImageUp,Paperclip } from "lucide-react";
+import { useEffect,useId,useRef,useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/features/documents/rules";
 import { sendFile } from "@/features/documents/send-file";
 
-import { finishEvidenceUploadAction, startEvidenceUploadAction } from "../actions";
-import { EVIDENCE_ACCEPT, evidenceProblem, evidenceTypeFor } from "../rules";
+import { finishEvidenceUploadAction,startEvidenceUploadAction } from "../actions";
+import { EVIDENCE_ACCEPT,evidenceProblem,evidenceTypeFor } from "../rules";
 
 export type Evidence = { uploadId: string; name: string; size: number };
 
@@ -22,14 +22,11 @@ type Progress =
 /** Sends an optional screenshot straight to private storage. */
 export function EvidenceUploader({
   orderId,
-  apiKey,
   value,
   onChange,
   onBusyChange,
 }: {
   orderId: string;
-  /** The public (publishable) Supabase key. */
-  apiKey: string;
   value: Evidence | null;
   onChange: (evidence: Evidence | null) => void;
   onBusyChange: (busy: boolean) => void;
@@ -63,7 +60,6 @@ export function EvidenceUploader({
         url: ticket.data.uploadUrl,
         file,
         type: evidenceTypeFor(file.name)!,
-        apiKey,
         headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => setProgress({ step: "sending", percent }),

@@ -1,4 +1,4 @@
-import { ContactLine, LegalPage } from "@/features/legal/legal-page";
+import { ContactLine,LegalPage } from "@/features/legal/legal-page";
 
 import type { Metadata } from "next";
 

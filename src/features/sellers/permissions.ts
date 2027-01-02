@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 export type Permission = { label: string; allowed: boolean; detail: string };
 

@@ -18,21 +18,6 @@ env:
     availability:
       - BUILD
       - RUNTIME
-  # Supabase: needed until the data move finishes (Phase 20), then delete these three.
-  - variable: NEXT_PUBLIC_SUPABASE_URL
-    value: https://REPLACE-WITH-YOUR-PROJECT.supabase.co
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-    value: REPLACE-WITH-YOUR-PUBLISHABLE-KEY
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: SUPABASE_SECRET_KEY
-    secret: supabase-secret-key
-    availability:
-      - RUNTIME
   - variable: FIREBASE_PROJECT_ID
     value: REPLACE-WITH-YOUR-PROJECT-ID
     availability:
@@ -53,10 +38,6 @@ env:
     value: info
     availability:
       - RUNTIME
-  - variable: PHONE_AUTH_ENABLED
-    value: "false"
-    availability:
-      - RUNTIME
   - variable: BINANCE_PAY_VERIFICATION
     value: manual
     availability:
@@ -67,10 +48,6 @@ env:
       - RUNTIME
   - variable: CRON_SECRET
     secret: cron-secret
-    availability:
-      - RUNTIME
-  - variable: AUTH_COOKIE_SECRET
-    secret: auth-cookie-secret
     availability:
       - RUNTIME
 

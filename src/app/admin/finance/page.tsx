@@ -2,18 +2,18 @@ import Link from "next/link";
 
 import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
-import { getLedgerBalances, pageJournal, runLedgerCheck } from "@/features/finance/queries";
+import { getLedgerBalances,pageJournal,runLedgerCheck } from "@/features/finance/queries";
 import {
-  ACCOUNT_LABELS,
-  EVENT_LABELS,
-  LEDGER_CHECK_LABELS,
-  summariseBooks,
+ACCOUNT_LABELS,
+EVENT_LABELS,
+LEDGER_CHECK_LABELS,
+summariseBooks,
 } from "@/features/finance/rules";
 import { toPageNumber } from "@/features/orders/rules";
 import { orderReference } from "@/features/orders/status";
@@ -21,7 +21,7 @@ import { formatAmount } from "@/features/payments/format";
 import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
-import type { Metadata, Route } from "next";
+import type { Metadata,Route } from "next";
 
 export const metadata: Metadata = { title: "Finance" };
 

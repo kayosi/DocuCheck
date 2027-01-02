@@ -8,14 +8,14 @@
 
 import type { ScanStatus } from "@/features/documents/scanner";
 import { evidenceContentProblem } from "@/features/payments/evidence-inspect";
-import { evidenceProblem, evidenceTypeFor, MAX_EVIDENCE_BYTES, type EvidenceMimeType } from "@/features/payments/rules";
-import { processUpload, type UploadOutcome } from "@/features/uploads/process";
+import { evidenceProblem,evidenceTypeFor,MAX_EVIDENCE_BYTES,type EvidenceMimeType } from "@/features/payments/rules";
+import { processUpload,type UploadOutcome } from "@/features/uploads/process";
 import { AppError } from "@/lib/errors";
 import type { ObjectStore } from "@/lib/object-store";
 import { newId } from "@/lib/store/keys";
-import type { Doc, Store } from "@/lib/store/types";
+import type { Doc,Store } from "@/lib/store/types";
 
-import { ms, type Deps } from "./engine";
+import { ms,type Deps } from "./engine";
 
 const HOUR = 3_600_000;
 export const EVIDENCE_UPLOADS_PER_HOUR = 20;

@@ -5,7 +5,7 @@ import { requireRole } from "@/features/auth/session";
 import { BookingBlocked } from "@/features/booking/components/booking-status";
 import { OpenJobList } from "@/features/booking/components/open-job-list";
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
-import { getBookingStatus, listOpenJobs } from "@/features/booking/queries";
+import { getBookingStatus,listOpenJobs } from "@/features/booking/queries";
 import { MAX_ACTIVE_JOBS_PER_SELLER } from "@/features/orders/status";
 import { requireActiveChecker } from "@/features/sellers/gate";
 

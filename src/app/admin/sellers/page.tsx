@@ -1,16 +1,16 @@
 import Link from "next/link";
 
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable } from "@/components/ui/table";
-import { requireRole } from "@/features/auth/session";
 import { textLinkStyles } from "@/features/auth/components/auth-card";
+import { requireRole } from "@/features/auth/session";
 import { ApplicationsTable } from "@/features/sellers/components/applications-table";
-import { listApplications, listPendingRates, listSellers } from "@/features/sellers/queries";
+import { listApplications,listPendingRates,listSellers } from "@/features/sellers/queries";
 import { SELLER_STATUS } from "@/features/sellers/status";
-import { formatDateTime, formatMinutes } from "@/lib/dates";
+import { formatDateTime,formatMinutes } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
 import type { Metadata } from "next";

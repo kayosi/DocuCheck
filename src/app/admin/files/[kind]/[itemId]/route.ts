@@ -1,7 +1,6 @@
 import { requireRole } from "@/features/auth/session";
 import { findScanFile } from "@/features/chat/queries";
-import { fileNotFound, sendDocument } from "@/features/documents/download";
-import { backend } from "@/lib/backend";
+import { fileNotFound,sendDocument } from "@/features/documents/download";
 import { uuidSchema } from "@/lib/validation";
 
 const BUCKETS: Record<string, string> = { document: "documents", report: "reports", chat: "chat" };
@@ -21,5 +20,5 @@ export async function GET(_: Request, context: RouteContext<"/admin/files/[kind]
     return file
       ? { storagePath: file.storage_path, name: file.original_filename, infected: false }
       : null;
-  }, backend() === "firebase" ? undefined : BUCKETS[kind]);
+  });
 }

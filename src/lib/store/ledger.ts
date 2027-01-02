@@ -1,7 +1,7 @@
 import { AppError } from "@/lib/errors";
 
-import { keyId, newId } from "./keys";
-import type { Doc, Store, Tx } from "./types";
+import { keyId,newId } from "./keys";
+import type { Doc,Store,Tx } from "./types";
 
 // Website credit and the double-entry journal, ported from PostgreSQL.
 //

@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://REPLACE-WITH-YOUR-SITE-ADDRESS"],
+    "method": ["PUT", "GET", "HEAD"],
+    "responseHeader": ["content-type", "x-goog-content-length-range"],
+    "maxAgeSeconds": 3600
+  }
+]

@@ -16,8 +16,8 @@ const MANIFEST = "docs/FILE_MANIFEST.txt";
 const ROOTS = ["src", "supabase", "tests", "docs", "scripts"];
 const TOP = [
   ".env.example", ".gitignore", ".nvmrc", "README.md", "eslint.config.mjs", "next.config.ts",
-  "package.json", "package-lock.json", "postcss.config.mjs", "render.yaml", "tsconfig.json",
-  "vitest.config.ts", "vitest.db.config.ts",
+  "package.json", "package-lock.json", "postcss.config.mjs", "apphosting.yaml", "firebase.json", "firestore.rules", "firestore.indexes.json", "storage.rules", "tsconfig.json",
+  "vitest.config.ts", "vitest.emulator.config.ts",
 ];
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);

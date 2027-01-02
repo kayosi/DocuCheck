@@ -1,9 +1,6 @@
 import "server-only";
 
 import { requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // Both reads go through database functions that check who is asking.
 
@@ -15,22 +12,14 @@ async function firebaseParts() {
   return { topups, deps: orderDeps() };
 }
 
-export async function listMyTopups() {
-  if (backend() === "firebase") {
-    const [{ topups, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
-    return (await topups.buyerTopups(deps, buyer.id)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list top-ups", await supabase.rpc("buyer_topups"));
+export async function listMyTopups(): Promise<{ claimed_amount: number; created_at: string; credited_kes_cents: number; currency: import("@/lib/db-types").Database["public"]["Enums"]["currency_code"]; decided_at: string; decision_note: string; id: string; status: string; transaction_id: string; }[]> {
+  const [{ topups, deps }, buyer] = await Promise.all([firebaseParts(), requireRole("buyer")]);
+  return (await topups.buyerTopups(deps, buyer.id)) as never;
 }
 
 export type TopupFilter = "pending" | "credited" | "rejected" | "all";
 
-export async function listTopups(status: TopupFilter) {
-  if (backend() === "firebase") {
-    const [{ topups, deps }] = await Promise.all([firebaseParts(), requireRole("admin")]);
-    return (await topups.adminTopups(deps, status)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list top-up queue", await supabase.rpc("admin_topups", { p_status: status }));
+export async function listTopups(status: TopupFilter): Promise<{ buyer_email: string; buyer_id: string; buyer_name: string; claimed_amount: number; created_at: string; currency: import("@/lib/db-types").Database["public"]["Enums"]["currency_code"]; decided_at: string; decision_note: string; id: string; payer_note: string; record_amount: number; record_currency: string; record_id: string; record_paid_at: string; record_payer: string; record_receiver: string; record_used: boolean; status: string; transaction_id: string; }[]> {
+  const [{ topups, deps }] = await Promise.all([firebaseParts(), requireRole("admin")]);
+  return (await topups.adminTopups(deps, status)) as never;
 }

@@ -5,20 +5,17 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
 import { cleanFilename } from "@/features/documents/rules";
 import type { UploadTicket } from "@/features/documents/upload";
 import { dispatchOutboxSoon } from "@/features/outbox/dispatch";
 import type { UploadOutcome } from "@/features/uploads/process";
+import { runDataAction,runFormAction,type ActionResult } from "@/lib/action";
 import type { ActionState } from "@/lib/action-state";
-import { runDataAction, runFormAction, type ActionResult } from "@/lib/action";
-import { AppError, unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AppError } from "@/lib/errors";
 import { uuidSchema } from "@/lib/validation";
 
-import { isReportKind, reportProblem, reportTypeFor } from "./rules";
+import { isReportKind,reportProblem } from "./rules";
 import { submitReportsSchema } from "./schemas";
-import { completeReportUpload, startReportUpload } from "./uploads";
 
 import type { Route } from "next";
 
@@ -46,14 +43,11 @@ export async function startReportUploadAction(input: {
     const { orderId, kind, name, size } = parsed.data;
     const problem = reportProblem(kind, name, size);
     if (problem) throw new AppError("VALIDATION", problem);
-    if (backend() === "firebase") {
-      const [{ registerReportUpload }, { reportDeps }] = await Promise.all([
-        import("../orders-firebase/reports"),
-        import("../orders-firebase/runtime"),
-      ]);
-      return registerReportUpload(reportDeps(), { sellerId: viewer.id, orderId, kind, filename: name, sizeBytes: size });
-    }
-    return startReportUpload({ orderId, kind, name, size, type: reportTypeFor(kind, name)! });
+    const [{ registerReportUpload }, { reportDeps }] = await Promise.all([
+      import("../orders-firebase/reports"),
+      import("../orders-firebase/runtime"),
+    ]);
+    return registerReportUpload(reportDeps(), { sellerId: viewer.id, orderId, kind, filename: name, sizeBytes: size });
   });
 }
 
@@ -64,15 +58,12 @@ export async function finishReportUploadAction(
     const viewer = await requireRole("seller");
     const parsed = uuidSchema.safeParse(uploadId);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Upload not found.");
-    if (backend() === "firebase") {
-      const [{ completeReportUpload: complete }, { reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([
-        import("../orders-firebase/reports"),
-        import("../orders-firebase/runtime"),
-        import("../documents/scanner"),
-      ]);
-      return complete(reportDeps(), viewer.id, parsed.data, (file) => runScan(getMalwareScanner(), file));
-    }
-    return completeReportUpload(viewer.id, parsed.data);
+    const [{ completeReportUpload: complete }, { reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([
+      import("../orders-firebase/reports"),
+      import("../orders-firebase/runtime"),
+      import("../documents/scanner"),
+    ]);
+    return complete(reportDeps(), viewer.id, parsed.data, (file) => runScan(getMalwareScanner(), file));
   });
 }
 
@@ -92,20 +83,12 @@ export async function submitReportsAction(
     formData,
     handler: async ({ orderId, note }) => {
       const viewer = await requireRole("seller");
-      let outcome: string;
-      if (backend() === "firebase") {
-        const [{ submitReports }, { reportDeps }] = await Promise.all([
-          import("../orders-firebase/reports"),
-          import("../orders-firebase/runtime"),
-        ]);
-        outcome = await submitReports(reportDeps(), { sellerId: viewer.id, orderId, note });
-      } else {
-        const supabase = await createSupabaseServerClient();
-        outcome = unwrap(
-          "submit reports",
-          await supabase.rpc("submit_reports", { p_order_id: orderId, p_note: note ?? undefined }),
-        );
-      }
+      
+      const [{ submitReports }, { reportDeps }] = await Promise.all([
+        import("../orders-firebase/reports"),
+        import("../orders-firebase/runtime"),
+      ]);
+      const outcome = await submitReports(reportDeps(), { sellerId: viewer.id, orderId, note });
       if (outcome === "reused_file") {
         throw new AppError(
           "CONFLICT",

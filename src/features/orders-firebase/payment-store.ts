@@ -2,9 +2,9 @@
 // src/features/payments/verification.ts).
 
 import type { IncomingTransaction } from "@/features/payments/providers/types";
-import type { PaymentStore, VerifyOutcome } from "@/features/payments/verification";
-import { ms, type Deps } from "./engine";
-import { recordProviderTransaction, verifyPendingPayment } from "./payments";
+import type { PaymentStore,VerifyOutcome } from "@/features/payments/verification";
+import { ms,type Deps } from "./engine";
+import { recordProviderTransaction,verifyPendingPayment } from "./payments";
 
 const BATCH = 100;
 

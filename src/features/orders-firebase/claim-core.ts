@@ -3,7 +3,7 @@
 // Kept apart so that report delivery and the claims workflow can both use them.
 
 import { newId } from "@/lib/store/keys";
-import type { Found, Tx } from "@/lib/store/types";
+import type { Found,Tx } from "@/lib/store/types";
 
 export const OPEN_CLAIM = ["open", "seller_responded", "corrected", "escalated"];
 /** Problems with the delivered work. While one is open the order is not completed. */

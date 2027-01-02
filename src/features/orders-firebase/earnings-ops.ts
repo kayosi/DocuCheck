@@ -12,11 +12,11 @@
 import { AppError } from "@/lib/errors";
 import { writeAudit } from "@/lib/store/audit";
 import { newId } from "@/lib/store/keys";
+import type { Doc,Found,Store } from "@/lib/store/types";
 import { claimUnique } from "@/lib/store/unique";
-import type { Doc, Found, Store } from "@/lib/store/types";
 
 import { isOpenClaim } from "./claim-core";
-import { kes, ms, nairobiDay, notify, type Deps } from "./engine";
+import { kes,ms,nairobiDay,notify,type Deps } from "./engine";
 import { targetsFor } from "./outbox";
 
 const MINUTE = 60_000;

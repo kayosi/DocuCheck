@@ -3,19 +3,19 @@
 import { useActionState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
-import { SelectField, TextAreaField } from "@/components/ui/field";
+import { SelectField,TextAreaField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
 import {
-  closeClaimAction,
-  rejectCorrectionAction,
-  reportProblemAction,
-  requestHelpAction,
-  resolveClaimAction,
-  respondToClaimAction,
+closeClaimAction,
+rejectCorrectionAction,
+reportProblemAction,
+requestHelpAction,
+resolveClaimAction,
+respondToClaimAction,
 } from "../actions";
-import { CLAIM_CATEGORY, HELP_CLAIM_CATEGORIES, ORDER_CLAIM_CATEGORIES } from "../status";
+import { CLAIM_CATEGORY,HELP_CLAIM_CATEGORIES,ORDER_CLAIM_CATEGORIES } from "../status";
 
 const SERIOUS_HINT =
   "Reports of fake reports or leaked documents are serious: the administrator is told at once and the checker is suspended while it is investigated.";

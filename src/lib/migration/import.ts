@@ -12,10 +12,10 @@ import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import { writeAudit } from "@/lib/store/audit";
 import { prepareCreditEntry } from "@/lib/store/ledger";
-import type { Doc, Store, Tx } from "@/lib/store/types";
+import type { Doc,Store,Tx } from "@/lib/store/types";
 
-import { adminSavePlan, adminGrantSubscription, ensureAiServices } from "@/features/ai-firebase/core";
-import { setExchangeRate, rateText } from "@/features/orders-firebase/catalog-admin";
+import { adminGrantSubscription,adminSavePlan,ensureAiServices } from "@/features/ai-firebase/core";
+import { rateText,setExchangeRate } from "@/features/orders-firebase/catalog-admin";
 import type { Deps } from "@/features/orders-firebase/engine";
 
 const uuid = z.string().min(1).max(128);

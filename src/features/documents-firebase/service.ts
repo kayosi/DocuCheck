@@ -2,13 +2,13 @@
 // ObjectStore. The port of register_upload, record_upload_inspection,
 // record_document_scan and the three "may this person have this file" rules.
 
-import { cleanFilename, documentTypeFor, fileProblem, MAX_DOCUMENT_BYTES, downloadName } from "@/features/documents/rules";
+import { cleanFilename,documentTypeFor,downloadName,fileProblem,MAX_DOCUMENT_BYTES } from "@/features/documents/rules";
 import type { ScanStatus } from "@/features/documents/scanner";
 import { contentProblem } from "@/features/uploads/content";
-import { processUpload, type UploadOutcome } from "@/features/uploads/process";
+import { processUpload,type UploadOutcome } from "@/features/uploads/process";
 import { AppError } from "@/lib/errors";
-import { newId } from "@/lib/store/keys";
 import type { ObjectStore } from "@/lib/object-store";
+import { newId } from "@/lib/store/keys";
 import type { Store } from "@/lib/store/types";
 
 export type Deps = { store: Store; objects: ObjectStore; now: () => Date };

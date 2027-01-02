@@ -1,8 +1,8 @@
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 
-import type { getBuyerPayLater, getPayLaterRequestState } from "../queries";
-import { RequestPayLaterForm, UsePayLaterForm } from "./pay-later-forms";
+import type { getBuyerPayLater,getPayLaterRequestState } from "../queries";
+import { RequestPayLaterForm,UsePayLaterForm } from "./pay-later-forms";
 
 type Standing = NonNullable<Awaited<ReturnType<typeof getBuyerPayLater>>>;
 type RequestState = NonNullable<Awaited<ReturnType<typeof getPayLaterRequestState>>>;

@@ -6,19 +6,19 @@
 // Neither side sees the other's name. Contact details are blocked, and the
 // administrator may read a conversation to settle a dispute (recorded).
 
-import { chatFileProblem, chatTypeFor, MAX_CHAT_FILE_BYTES, MAX_CHAT_MESSAGE } from "@/features/chat/rules";
+import { chatFileProblem,chatTypeFor,MAX_CHAT_FILE_BYTES,MAX_CHAT_MESSAGE } from "@/features/chat/rules";
 import type { ScanStatus } from "@/features/documents/scanner";
 import { contentProblem } from "@/features/uploads/content";
-import { processUpload, type UploadOutcome } from "@/features/uploads/process";
-import { contactFlag, contactProblem } from "@/lib/contact-filter";
+import { processUpload,type UploadOutcome } from "@/features/uploads/process";
+import { contactFlag,contactProblem } from "@/lib/contact-filter";
 import { AppError } from "@/lib/errors";
 import type { ObjectStore } from "@/lib/object-store";
 import { writeAudit } from "@/lib/store/audit";
 import { newId } from "@/lib/store/keys";
-import type { Found, Store, Tx } from "@/lib/store/types";
+import type { Found,Store,Tx } from "@/lib/store/types";
 
 import { hasOpenReportClaim } from "./claim-core";
-import { ms, notificationPath, notify, notifyAdmins, ref, nairobiDay, type Deps } from "./engine";
+import { ms,nairobiDay,notificationPath,notify,notifyAdmins,ref,type Deps } from "./engine";
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;

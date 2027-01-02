@@ -1,27 +1,25 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition,useActionState,useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
 import { useHydrated } from "@/components/forms/use-hydrated";
 import { Button } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { SelectField,TextField } from "@/components/ui/field";
 import { idleState } from "@/lib/action-state";
 
 import { submitPaymentAction } from "../actions";
-import { EvidenceUploader, type Evidence } from "./evidence-uploader";
+import { EvidenceUploader,type Evidence } from "./evidence-uploader";
 
 export type PaymentChoice = { requestId: string; label: string };
 
 export function SubmitPaymentForm({
   orderId,
   choices,
-  apiKey,
 }: {
   orderId: string;
   /** The ways the buyer may have paid. */
   choices: PaymentChoice[];
-  apiKey: string;
 }) {
   const [state, action, pending] = useActionState(submitPaymentAction, idleState);
   const [evidence, setEvidence] = useState<Evidence | null>(null);
@@ -81,7 +79,6 @@ export function SubmitPaymentForm({
       <input type="hidden" name="evidenceUploadId" value={evidence?.uploadId ?? ""} />
       <EvidenceUploader
         orderId={orderId}
-        apiKey={apiKey}
         value={evidence}
         onChange={setEvidence}
         onBusyChange={setUploading}

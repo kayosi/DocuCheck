@@ -1,5 +1,5 @@
-// Generated from the SQL migrations. Do not edit by hand.
-// Regenerate with: npx supabase@3.4.0 gen types typescript --remote --schema public > src/lib/supabase/database.types.ts
+// Row and enum shapes the pages read. Originally generated from the Supabase schema (kept
+// under supabase/migrations as an archive); now the documented shape of the Firestore views.
 
 export type Json =
   | string

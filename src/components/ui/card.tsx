@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps,ReactNode } from "react";
 
 export function Card({ className, ...props }: ComponentProps<"section">) {
   return (

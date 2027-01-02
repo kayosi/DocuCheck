@@ -1,5 +1,5 @@
 import { DetailList } from "@/components/ui/detail-list";
-import { formatDateTime, formatMinutes } from "@/lib/dates";
+import { formatDateTime,formatMinutes } from "@/lib/dates";
 
 type Application = {
   created_at: string;

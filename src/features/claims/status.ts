@@ -1,5 +1,5 @@
 import type { StatusPresentation } from "@/components/ui/status-badge";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 type Enums = Database["public"]["Enums"];
 

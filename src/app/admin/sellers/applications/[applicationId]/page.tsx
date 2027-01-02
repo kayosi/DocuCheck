@@ -2,20 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
+import { DoneNotice } from "@/components/ui/done-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { textLinkStyles } from "@/features/auth/components/auth-card";
 import { requireRole } from "@/features/auth/session";
 import { ReviewApplicationForm } from "@/features/sellers/components/admin-forms";
 import { ApplicationDetails } from "@/features/sellers/components/application-details";
-import { DoneNotice } from "@/components/ui/done-notice";
 import { RatesTable } from "@/features/sellers/components/rates-table";
 import {
-  getAccountContact,
-  getApplication,
-  hasBuyerActivity,
-  listSellerRates,
+getAccountContact,
+getApplication,
+hasBuyerActivity,
+listSellerRates,
 } from "@/features/sellers/queries";
 import { APPLICATION_STATUS } from "@/features/sellers/status";
 import { formatDateTime } from "@/lib/dates";

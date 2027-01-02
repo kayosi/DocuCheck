@@ -1,8 +1,8 @@
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Viewer } from "@/features/auth/session";
 
-import { ChangePasswordForm, SignOutOtherDevicesForm } from "./password-forms";
+import { ChangePasswordForm,SignOutOtherDevicesForm } from "./password-forms";
 import { ProfileForm } from "./profile-form";
 
 export function AccountView({

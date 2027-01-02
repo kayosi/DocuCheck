@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 import type { OrderStatus } from "./status";
 

@@ -9,12 +9,11 @@ import { listCheckTypes } from "@/features/catalog/queries";
 import { NewOrderForm } from "@/features/orders/components/new-order-form";
 import { orderableChecks } from "@/features/orders/ordering";
 import {
-  getCurrentExchangeRate,
-  listCurrentPrices,
-  listPaymentMethods,
+getCurrentExchangeRate,
+listCurrentPrices,
+listPaymentMethods,
 } from "@/features/pricing/queries";
 import { formatRate } from "@/features/pricing/rules";
-import { uploadApiKey } from "@/features/documents/upload-key";
 
 import type { Metadata } from "next";
 
@@ -41,7 +40,6 @@ export default async function NewOrderPage() {
           checks={checks}
           exchangeRateId={rate.id}
           rateLabel={`At 1 USDT = KES ${formatRate(rate.kes_per_usdt)}`}
-          apiKey={uploadApiKey()}
         />
       ) : (
         <Card>

@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card,CardBody } from "@/components/ui/card";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";

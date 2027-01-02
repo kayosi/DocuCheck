@@ -11,14 +11,9 @@ import { idleState } from "@/lib/action-state";
 import { signInAction } from "../actions";
 import { textLinkStyles } from "./auth-card";
 import { IdentifierField } from "./identifier-field";
-import { PhoneCodeForm } from "./phone-code-form";
 
 export function SignInForm({ next, allowPhone }: { next: string | null; allowPhone: boolean }) {
   const [state, action] = useActionState(signInAction, idleState);
-
-  if (state.awaitingCode) {
-    return <PhoneCodeForm phone={state.awaitingCode} purpose="signup" message={state.message} />;
-  }
 
   return (
     <form action={action} className="space-y-4" noValidate>

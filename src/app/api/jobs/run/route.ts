@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 
 import { runAllJobs } from "@/features/jobs/run.server";
-import { jobReply, refuseUnlessScheduler } from "@/lib/cron";
+import { jobReply,refuseUnlessScheduler } from "@/lib/cron";
 import { logger } from "@/lib/logger";
 
 // The one route a scheduler needs to call, about once a minute: deadlines,

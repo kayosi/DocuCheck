@@ -42,11 +42,11 @@ The old administrator is not imported. Sign up again on the new site and promote
 
 ## Before the day
 
-1. Everything in `docs/HOSTING-FIREBASE.md` is done: project, App Hosting, Storage CORS,
+1. Everything in `docs/FIREBASE_STEP_BY_STEP.md` is done: project, App Hosting, Storage CORS,
    `FIREBASE_WEB_API_KEY`, Email/Password sign-in, `firebase deploy --only firestore:indexes`
    (wait for the indexes to finish building), `firebase deploy --only firestore:rules`.
 2. `npm run test:emulator` has passed on your computer.
-3. The site works on a `*.hosted.app` address with `BACKEND=firebase`: sign up, sign in, place
+3. The site works on a `*.hosted.app` address : sign up, sign in, place
    a test order, pay with test credit, deliver, pay out. Use a throw-away account.
 4. You have a database dump of Supabase and a download of its storage buckets, stored
    somewhere other than the Supabase project.
@@ -57,7 +57,7 @@ The old administrator is not imported. Sign up again on the new site and promote
    tell buyers. Let current orders finish. Settle everything in the list above.
 2. **Export.** In the Supabase SQL editor run `scripts/supabase-export.sql`. Copy the single
    value of the `export` column into `export.json`. Check the `preflight` block shows zeros.
-3. **Prepare the new site.** Set `BACKEND=firebase` and `MIGRATION_ENABLED=true` on App Hosting
+3. **Prepare the new site.** Set `MIGRATION_ENABLED=true` on App Hosting
    and roll out. Sign up with your own email, then
    `FIREBASE_PROJECT_ID=... node scripts/firebase-make-admin.mjs you@example.com`. Sign in again.
 4. **Check the file.** Open `/admin/migration`, choose `export.json`, press *Check the file*.

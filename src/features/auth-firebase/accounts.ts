@@ -3,7 +3,7 @@
 // rules are tested with fakes and the real services are wired in service.ts.
 
 import { AppError } from "@/lib/errors";
-import { IdentityError, type IdentityClient } from "@/lib/firebase/identity";
+import { IdentityError,type IdentityClient } from "@/lib/firebase/identity";
 import type { Role } from "@/lib/firebase/roles";
 import { writeAudit } from "@/lib/store/audit";
 import type { Store } from "@/lib/store/types";

@@ -3,19 +3,19 @@
 import { useActionState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
-import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
+import { SelectField,TextAreaField,TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CheckTypeSelect } from "@/features/sellers/components/rate-forms";
 import { idleState } from "@/lib/action-state";
 
 import {
-  retireBuyerPriceAction,
-  retirePaymentMethodAction,
-  setBuyerPriceAction,
-  setExchangeRateAction,
-  setPaymentMethodAction,
+retireBuyerPriceAction,
+retirePaymentMethodAction,
+setBuyerPriceAction,
+setExchangeRateAction,
+setPaymentMethodAction,
 } from "../actions";
-import { formatTurnaround, TURNAROUND_OPTIONS } from "../rules";
+import { formatTurnaround,TURNAROUND_OPTIONS } from "../rules";
 
 export function ExchangeRateForm() {
   const [state, action] = useActionState(setExchangeRateAction, idleState);

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
@@ -13,22 +13,21 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
-import { listJobDocuments, listOwnJobs } from "@/features/booking/queries";
-import { JOB_STATE, jobState } from "@/features/booking/rules";
+import { listJobDocuments,listOwnJobs } from "@/features/booking/queries";
+import { JOB_STATE,jobState } from "@/features/booking/rules";
 import { requiredReportLabels } from "@/features/catalog/reports";
 import { ChatView } from "@/features/chat/components/chat-view";
 import { SellerAnswer } from "@/features/claims/components/claim-forms";
 import { listSellerClaims } from "@/features/claims/queries";
-import { CLAIM_CATEGORY, CLAIM_STATUS } from "@/features/claims/status";
+import { CLAIM_CATEGORY,CLAIM_STATUS } from "@/features/claims/status";
+import { DOCUMENT_TYPES,formatBytes } from "@/features/documents/rules";
+import { SCAN_STATUS } from "@/features/documents/status";
+import { orderReference } from "@/features/orders/status";
 import { ReportSubmission } from "@/features/reports/components/report-submission";
 import { listReportFiles } from "@/features/reports/queries";
-import { isReportKind, REPORT_KIND_LABEL } from "@/features/reports/rules";
-import { SCAN_STATUS } from "@/features/documents/status";
-import { publicEnv } from "@/lib/env/public";
-import { DOCUMENT_TYPES, formatBytes } from "@/features/documents/rules";
-import { orderReference } from "@/features/orders/status";
+import { isReportKind,REPORT_KIND_LABEL } from "@/features/reports/rules";
 import { requireActiveChecker } from "@/features/sellers/gate";
-import { formatDateTime, isFuture } from "@/lib/dates";
+import { formatDateTime,isFuture } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation";
 
@@ -39,7 +38,7 @@ export const metadata: Metadata = { title: "Job" };
 export default async function SellerJobPage({
   params,
   searchParams,
-}: PageProps<"/seller/jobs/[orderId]">) {
+}: PageProps<"/seller/jobs/[orderId]">): Promise<import("react").JSX.Element> {
   const viewer = await requireRole("seller");
   const { orderId } = await params;
   if (!uuidSchema.safeParse(orderId).success) notFound();
@@ -137,7 +136,6 @@ export default async function SellerJobPage({
             <CardBody>
               <ReportSubmission
                 orderId={job.order_id}
-                apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
                 kinds={kinds}
                 correction={false}
               />
@@ -210,7 +208,6 @@ export default async function SellerJobPage({
                 </p>
                 <ReportSubmission
                   orderId={job.order_id}
-                  apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
                   kinds={kinds}
                   correction
                 />

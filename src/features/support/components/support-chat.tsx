@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 import { sendSupportMessageAction } from "../actions";
-import { MAX_SUPPORT_MESSAGE, type SupportMessage } from "../rules";
+import { MAX_SUPPORT_MESSAGE,type SupportMessage } from "../rules";
 
 const POLL_MS = 5000;
 const time = new Intl.DateTimeFormat("en-KE", {

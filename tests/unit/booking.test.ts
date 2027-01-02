@@ -1,5 +1,4 @@
-import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   attentionReasons,
@@ -15,14 +14,6 @@ import {
   type QueueRow,
 } from "@/features/booking/rules";
 import { requiredReportLabels } from "@/features/catalog/reports";
-
-const rpc = vi.fn();
-vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: () => ({ rpc }) }));
-
-const { runDeadlineSweep, runScheduledDeadlines } = await import(
-  "@/features/booking/deadlines.server"
-);
-const job = await import("@/app/api/jobs/deadlines/route");
 
 const NOW = Date.parse("2026-12-01T09:00:00Z");
 const inMinutes = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
@@ -148,95 +139,5 @@ describe("orders needing attention", () => {
     expect(isSchedulerStale(null, NOW)).toBe(true);
     expect(isSchedulerStale(inMinutes(-4), NOW)).toBe(false);
     expect(isSchedulerStale(inMinutes(-6), NOW)).toBe(true);
-  });
-});
-
-describe("the deadline check", () => {
-  beforeEach(() => {
-    rpc.mockReset();
-  });
-
-  const answer = (due: string[], outcomes: Record<string, string | Error> = {}) =>
-    rpc.mockImplementation(async (name: string, args: { p_order_id?: string }) => {
-      if (name === "due_deadlines") return { data: due, error: null };
-      if (name === "record_job_run") return { data: null, error: null };
-      const outcome = outcomes[args.p_order_id!] ?? "reopened";
-      return outcome instanceof Error
-        ? { data: null, error: { code: "40001", message: outcome.message } }
-        : { data: outcome, error: null };
-    });
-
-  it("carries on past an order that fails", async () => {
-    answer(["a", "b", "c"], { b: new Error("fixture failure"), c: "cancelled" });
-    await expect(runDeadlineSweep()).resolves.toEqual({
-      due: 3,
-      outcomes: { reopened: 1, cancelled: 1 },
-      errors: 1,
-    });
-    expect(rpc).not.toHaveBeenCalledWith("record_job_run", expect.anything());
-  });
-
-  it("records only scheduled runs, with their failures", async () => {
-    answer(["a"], { a: new Error("fixture failure") });
-    await runScheduledDeadlines();
-    expect(rpc).toHaveBeenCalledWith("record_job_run", {
-      p_job: "deadlines",
-      p_failures: 1,
-    });
-  });
-
-  it("reports that it did not run", async () => {
-    rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "fixture" } });
-    await expect(runScheduledDeadlines()).resolves.toBeNull();
-    // The failure is also reported to the administrator, without any detail.
-    expect(rpc).toHaveBeenCalledTimes(2);
-    expect(rpc).toHaveBeenLastCalledWith("record_system_fault", {
-      p_key: "job:deadlines",
-      p_summary: "The deadline check could not run.",
-    });
-  });
-
-  describe("scheduled endpoint", () => {
-    const secret = "fixture-cron-secret-0000000000000000";
-    const call = (authorization?: string) =>
-      job.POST(
-        new NextRequest("http://localhost/api/jobs/deadlines", {
-          method: "POST",
-          headers: authorization ? { authorization } : {},
-        }),
-      );
-
-    beforeEach(() => vi.stubEnv("CRON_SECRET", secret));
-
-    it("is off without a long enough secret", async () => {
-      vi.stubEnv("CRON_SECRET", "short");
-      expect((await call("Bearer short")).status).toBe(503);
-      expect(rpc).not.toHaveBeenCalled();
-    });
-
-    it.each([undefined, "Bearer wrong", secret, `Bearer ${secret}x`])(
-      "refuses %j",
-      async (authorization) => {
-        expect((await call(authorization)).status).toBe(401);
-        expect(rpc).not.toHaveBeenCalled();
-      },
-    );
-
-    it("returns counts only", async () => {
-      answer(["3f0e8c9a-order"]);
-      const response = await call(`Bearer ${secret}`);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      const body = await response.text();
-      expect(JSON.parse(body)).toEqual({ due: 1, outcomes: { reopened: 1 }, errors: 0 });
-      expect(body).not.toContain("3f0e8c9a");
-    });
-
-    it("fails visibly when an order or the whole run fails", async () => {
-      answer(["a"], { a: new Error("fixture failure") });
-      expect((await call(`Bearer ${secret}`)).status).toBe(502);
-      rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "fixture" } });
-      expect((await call(`Bearer ${secret}`)).status).toBe(500);
-    });
   });
 });

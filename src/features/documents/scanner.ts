@@ -2,7 +2,7 @@ import "server-only";
 
 import { logger } from "@/lib/logger";
 
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 export type ScanStatus = Database["public"]["Enums"]["scan_status"];
 

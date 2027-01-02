@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash,randomUUID } from "node:crypto";
 
 /** A Firestore-safe document id for any text: fixed length, no slashes. */
 export function keyId(value: string): string {

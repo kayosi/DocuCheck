@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -10,22 +10,22 @@ import { requireRole } from "@/features/auth/session";
 import { CheckProviderButton } from "@/features/finance/components/admin-buttons";
 import { PaymentQueue } from "@/features/finance/components/payment-queue";
 import {
-  getProviderSyncState,
-  listDuplicateAttempts,
-  listOpenMismatches,
-  listPendingPayments,
-  listUnclaimedRecords,
-  pagePayments,
-  QUEUE_LIMIT,
+getProviderSyncState,
+listDuplicateAttempts,
+listOpenMismatches,
+listPendingPayments,
+listUnclaimedRecords,
+pagePayments,
+QUEUE_LIMIT,
 } from "@/features/finance/queries";
 import { toPageNumber } from "@/features/orders/rules";
 import { formatAmount } from "@/features/payments/format";
-import { PAYMENT_STATUS, type PaymentStatus } from "@/features/payments/status";
+import { PAYMENT_STATUS,type PaymentStatus } from "@/features/payments/status";
 import { paymentConfig } from "@/features/payments/verification.server";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/dates";
 
-import type { Metadata, Route } from "next";
+import type { Metadata,Route } from "next";
 
 export const metadata: Metadata = { title: "Payments" };
 

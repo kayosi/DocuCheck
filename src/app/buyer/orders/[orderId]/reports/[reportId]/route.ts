@@ -1,9 +1,5 @@
-import { backend } from "@/lib/backend";
 import { requireRole } from "@/features/auth/session";
-import { fileNotFound, sendDocument } from "@/features/documents/download";
-import { orderReference } from "@/features/orders/status";
-import { listBuyerReports } from "@/features/reports/queries";
-import { REPORT_BUCKET, REPORT_KIND_LABEL } from "@/features/reports/rules";
+import { fileNotFound,sendDocument } from "@/features/documents/download";
 import { uuidSchema } from "@/lib/validation";
 
 /**
@@ -20,22 +16,9 @@ export async function GET(
   if (!uuidSchema.safeParse(orderId).success || !uuidSchema.safeParse(reportId).success) {
     return fileNotFound();
   }
-  if (backend() === "firebase") {
-    const [{ reportForDownload }, { reportDeps }] = await Promise.all([
-      import("@/features/orders-firebase/reports"),
-      import("@/features/orders-firebase/runtime"),
-    ]);
-    return sendDocument(() => reportForDownload(reportDeps(), { uid: viewer.id, role: "buyer" }, orderId, reportId));
-  }
-  return sendDocument(async () => {
-    const reports = await listBuyerReports(orderId);
-    const report = reports.find((item) => item.report_id === reportId);
-    if (!report) return null;
-    const extension = report.mime_type === "application/pdf" ? "pdf" : report.mime_type === "image/png" ? "png" : "jpg";
-    return {
-      storagePath: report.storage_path,
-      name: `${orderReference(report.order_number)}-${REPORT_KIND_LABEL[report.kind].toLowerCase().replace(/\s+/g, "-")}.${extension}`,
-      infected: false,
-    };
-  }, REPORT_BUCKET);
+  const [{ reportForDownload }, { reportDeps }] = await Promise.all([
+    import("@/features/orders-firebase/reports"),
+    import("@/features/orders-firebase/runtime"),
+  ]);
+  return sendDocument(() => reportForDownload(reportDeps(), { uid: viewer.id, role: "buyer" }, orderId, reportId));
 }

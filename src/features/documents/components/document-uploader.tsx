@@ -1,13 +1,13 @@
 "use client";
 
-import { FileCheck2, FileUp } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { FileCheck2,FileUp } from "lucide-react";
+import { useEffect,useId,useRef,useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-import { finishUploadAction, startUploadAction } from "../actions";
-import { DOCUMENT_ACCEPT, documentTypeFor, fileProblem, formatBytes } from "../rules";
+import { finishUploadAction,startUploadAction } from "../actions";
+import { DOCUMENT_ACCEPT,documentTypeFor,fileProblem,formatBytes } from "../rules";
 import { sendFile } from "../send-file";
 
 export type UploadedDocument = { uploadId: string; name: string; size: number; scanned: boolean };
@@ -23,13 +23,10 @@ type Progress =
  * inspect it. The file never passes through a form submission.
  */
 export function DocumentUploader({
-  apiKey,
   value,
   onChange,
   onBusyChange,
 }: {
-  /** The public (publishable) Supabase key. */
-  apiKey: string;
   value: UploadedDocument | null;
   onChange: (document: UploadedDocument | null) => void;
   onBusyChange: (busy: boolean) => void;
@@ -59,7 +56,6 @@ export function DocumentUploader({
         url: ticket.data.uploadUrl,
         file,
         type: documentTypeFor(file.name)!,
-        apiKey,
         headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => setProgress({ step: "sending", name: file.name, percent }),

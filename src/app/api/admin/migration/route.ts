@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { getViewer } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
+import { orderDeps } from "@/features/orders-firebase/runtime";
 import { publicMessageFor } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { firebaseAuthPort } from "@/lib/migration/auth-port";
 import { runImport } from "@/lib/migration/import";
-import { orderDeps } from "@/features/orders-firebase/runtime";
 
 export const maxDuration = 300;
 
@@ -17,7 +16,7 @@ export const maxDuration = 300;
  */
 export async function POST(request: Request) {
   const viewer = await getViewer();
-  if (process.env.MIGRATION_ENABLED !== "true" || backend() !== "firebase" || viewer?.role !== "admin") {
+  if (process.env.MIGRATION_ENABLED !== "true" || viewer?.role !== "admin") {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
   // A cross-site page must not be able to start this.

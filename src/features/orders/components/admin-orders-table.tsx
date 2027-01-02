@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
 import type { listAllOrders } from "../queries";
-import { ORDER_STATUS, orderReference } from "../status";
+import { ORDER_STATUS,orderReference } from "../status";
 
 type Row = Awaited<ReturnType<typeof listAllOrders>>[number];
 

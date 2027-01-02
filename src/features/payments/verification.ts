@@ -1,5 +1,5 @@
 import type { VerificationMode } from "./config";
-import type { IncomingTransaction, PaymentProvider } from "./providers/types";
+import type { IncomingTransaction,PaymentProvider } from "./providers/types";
 
 // Checking payments: fetch the provider's records, save them, and (in automatic
 // mode) ask the database to compare each pending payment with them. Nothing here

@@ -7,18 +7,15 @@ import { z } from "zod";
 import { requireRole } from "@/features/auth/session";
 import { cleanFilename } from "@/features/documents/rules";
 import type { UploadTicket } from "@/features/documents/upload";
+import { runDataAction,runFormAction,type ActionResult } from "@/lib/action";
 import type { ActionState } from "@/lib/action-state";
-import { runDataAction, runFormAction, type ActionResult } from "@/lib/action";
-import { backend } from "@/lib/backend";
-import { AppError, unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AppError } from "@/lib/errors";
 import { uuidSchema } from "@/lib/validation";
 
-import { completeEvidenceUpload, startEvidenceUpload, type EvidenceOutcome } from "./evidence";
-import { evidenceProblem, evidenceTypeFor } from "./rules";
-import { applyCreditSchema, paymentRefSchema, submitPaymentSchema } from "./schemas";
-import { runPaymentCheck } from "./verification.server";
 import type { Route } from "next";
+import { type EvidenceOutcome } from "./evidence";
+import { applyCreditSchema,paymentRefSchema,submitPaymentSchema } from "./schemas";
+import { runPaymentCheck } from "./verification.server";
 
 // Buyer payment actions. Each database function checks the buyer owns the order.
 
@@ -38,14 +35,9 @@ export async function startEvidenceUploadAction(input: {
     const parsed = startSchema.safeParse(input);
     if (!parsed.success) throw new AppError("VALIDATION", "Choose a PNG, JPEG or PDF file.");
     const { orderId, name, size } = parsed.data;
-    if (backend() === "firebase") {
-      const viewer = await requireRole("buyer");
-      const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
-      return evidence.registerEvidenceUpload(reportDeps(), { buyerId: viewer.id, orderId, filename: name, sizeBytes: size });
-    }
-    const problem = evidenceProblem(name, size);
-    if (problem) throw new AppError("VALIDATION", problem);
-    return startEvidenceUpload({ orderId, size, type: evidenceTypeFor(name)! });
+    const viewer = await requireRole("buyer");
+    const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
+    return evidence.registerEvidenceUpload(reportDeps(), { buyerId: viewer.id, orderId, filename: name, sizeBytes: size });
   });
 }
 
@@ -56,11 +48,8 @@ export async function finishEvidenceUploadAction(
     const viewer = await requireRole("buyer");
     const parsed = uuidSchema.safeParse(uploadId);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Upload not found.");
-    if (backend() === "firebase") {
-      const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
-      return evidence.completeEvidenceUpload(reportDeps(), viewer.id, parsed.data);
-    }
-    return completeEvidenceUpload(viewer.id, parsed.data);
+    const [evidence, { reportDeps }] = await Promise.all([import("../orders-firebase/evidence"), import("../orders-firebase/runtime")]);
+    return evidence.completeEvidenceUpload(reportDeps(), viewer.id, parsed.data);
   });
 }
 
@@ -91,32 +80,15 @@ export async function submitPaymentAction(
     formData,
     handler: async ({ orderId, requestId, transactionId, evidenceUploadId }) => {
       const viewer = await requireRole("buyer");
-      if (backend() === "firebase") {
-        const { payments, deps } = await firebaseParts();
-        let outcome: string;
-        try {
-          outcome = await payments.submitPayment(deps, { buyerId: viewer.id, requestId, transactionId, evidenceUploadId });
-        } catch (error) {
-          revalidatePath(`/buyer/orders/${orderId}`);
-          throw error;
-        }
-        if (outcome === "duplicate") return duplicateMessage;
-        await runPaymentCheck();
-        revalidatePath("/", "layout");
-        redirect(orderPage(orderId, "payment-submitted"));
+      const { payments, deps } = await firebaseParts();
+      let outcome: string;
+      try {
+        outcome = await payments.submitPayment(deps, { buyerId: viewer.id, requestId, transactionId, evidenceUploadId });
+      } catch (error) {
+        revalidatePath(`/buyer/orders/${orderId}`);
+        throw error;
       }
-      const supabase = await createSupabaseServerClient();
-      const result = await supabase.rpc("submit_payment", {
-        p_request_id: requestId,
-        p_transaction_id: transactionId,
-        p_evidence_upload_id: evidenceUploadId,
-      });
-      // A refusal often means the amount or account changed: show the current ones.
-      if (result.error) revalidatePath(`/buyer/orders/${orderId}`);
-      if (unwrap("submit payment", result) === "duplicate") {
-        return duplicateMessage;
-      }
-      // Confirms straight away when automatic checking is on.
+      if (outcome === "duplicate") return duplicateMessage;
       await runPaymentCheck();
       revalidatePath("/", "layout");
       redirect(orderPage(orderId, "payment-submitted"));
@@ -135,24 +107,11 @@ export async function recheckPaymentAction(
     formData,
     handler: async ({ orderId, paymentId }) => {
       const viewer = await requireRole("buyer");
-      const supabase = backend() === "firebase" ? null : await createSupabaseServerClient();
       const status = async (): Promise<string | undefined> => {
-        if (!supabase) {
-          const { deps } = await firebaseParts();
-          const payment = await deps.store.get(`payments/${paymentId}`);
-          const mine = payment && payment.orderId === orderId && payment.buyerId === viewer.id;
-          return mine ? (payment.status as string) : undefined;
-        }
-        return unwrap(
-          "load payment status",
-          await supabase
-            .from("payments")
-            .select("status")
-            .eq("id", paymentId)
-            .eq("order_id", orderId)
-            .eq("buyer_id", viewer.id)
-            .maybeSingle(),
-        )?.status;
+        const { deps } = await firebaseParts();
+        const payment = await deps.store.get(`payments/${paymentId}`);
+        const mine = payment && payment.orderId === orderId && payment.buyerId === viewer.id;
+        return mine ? (payment.status as string) : undefined;
       };
       if (!(await status())) throw new AppError("NOT_FOUND", "Payment not found.");
       await runPaymentCheck();
@@ -179,21 +138,13 @@ export async function withdrawPaymentAction(
     formData,
     handler: async ({ orderId, paymentId }) => {
       const viewer = await requireRole("buyer");
-      if (backend() === "firebase") {
-        const { payments, deps } = await firebaseParts();
-        try {
-          await payments.withdrawPayment(deps, viewer.id, paymentId);
-        } catch (error) {
-          revalidatePath(`/buyer/orders/${orderId}`);
-          throw error;
-        }
-        revalidatePath("/", "layout");
-        redirect(orderPage(orderId, "payment-withdrawn"));
+      const { payments, deps } = await firebaseParts();
+      try {
+        await payments.withdrawPayment(deps, viewer.id, paymentId);
+      } catch (error) {
+        revalidatePath(`/buyer/orders/${orderId}`);
+        throw error;
       }
-      const supabase = await createSupabaseServerClient();
-      const result = await supabase.rpc("withdraw_payment", { p_payment_id: paymentId });
-      if (result.error) revalidatePath(`/buyer/orders/${orderId}`);
-      unwrap("withdraw payment", result);
       revalidatePath("/", "layout");
       redirect(orderPage(orderId, "payment-withdrawn"));
     },
@@ -210,24 +161,13 @@ export async function applyCreditAction(
     formData,
     handler: async ({ orderId, amountCents }) => {
       const viewer = await requireRole("buyer");
-      if (backend() === "firebase") {
-        const { payments, deps } = await firebaseParts();
-        try {
-          await payments.applyCredit(deps, { buyerId: viewer.id, orderId, amountKesCents: amountCents });
-        } catch (error) {
-          revalidatePath(`/buyer/orders/${orderId}`);
-          throw error;
-        }
-        revalidatePath("/", "layout");
-        redirect(orderPage(orderId, "credit-applied"));
+      const { payments, deps } = await firebaseParts();
+      try {
+        await payments.applyCredit(deps, { buyerId: viewer.id, orderId, amountKesCents: amountCents });
+      } catch (error) {
+        revalidatePath(`/buyer/orders/${orderId}`);
+        throw error;
       }
-      const supabase = await createSupabaseServerClient();
-      const result = await supabase.rpc("apply_credit", {
-        p_order_id: orderId,
-        p_amount_kes_cents: amountCents,
-      });
-      if (result.error) revalidatePath(`/buyer/orders/${orderId}`);
-      unwrap("apply credit", result);
       revalidatePath("/", "layout");
       redirect(orderPage(orderId, "credit-applied"));
     },

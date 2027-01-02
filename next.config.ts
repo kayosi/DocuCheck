@@ -1,13 +1,6 @@
 import type { NextConfig } from "next";
 
 const production = process.env.NODE_ENV === "production";
-const supabaseOrigin = (() => {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
-  } catch {
-    return null;
-  }
-})();
 
 // Scripts and styles may come only from this site. Next.js writes small inline
 // scripts, so inline is allowed until nonces are added (see docs/DEPLOYMENT.md).
@@ -19,7 +12,7 @@ const policy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""}${production ? "" : " ws: wss:"}`,
+  `connect-src 'self' https://storage.googleapis.com${production ? "" : " ws: wss:"}`,
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",

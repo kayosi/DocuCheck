@@ -4,26 +4,23 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/session";
+import { chatTypeFor } from "@/features/chat/rules";
 import { cleanFilename } from "@/features/documents/rules";
 import type { UploadTicket } from "@/features/documents/upload";
 import { dispatchOutboxSoon } from "@/features/outbox/dispatch";
-import { chatTypeFor } from "@/features/chat/rules";
 import type { UploadOutcome } from "@/features/uploads/process";
-import { runDataAction, type ActionResult } from "@/lib/action";
-import { backend } from "@/lib/backend";
-import { AppError, unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { runDataAction,type ActionResult } from "@/lib/action";
+import { AppError } from "@/lib/errors";
 import { uuidSchema } from "@/lib/validation";
 
 import {
-  createHomeworkSchema,
-  MAX_HOMEWORK_FILE_BYTES,
-  messageSchema,
-  offerSchema,
-  parseAmountToCents,
-  paySchema,
+createHomeworkSchema,
+MAX_HOMEWORK_FILE_BYTES,
+messageSchema,
+offerSchema,
+parseAmountToCents,
+paySchema,
 } from "./rules";
-import { completeHomeworkUpload, startHomeworkUpload } from "./uploads";
 
 // The database functions decide who may do what from the verified session. The
 // role checks here are a first, cheaper line.
@@ -66,12 +63,9 @@ export async function startHomeworkUploadAction(input: {
     if (!type) throw new AppError("VALIDATION", "Attach a PDF, Word (.docx), PNG or JPEG file.");
     if (size === 0) throw new AppError("VALIDATION", "That file is empty.");
     if (size > MAX_HOMEWORK_FILE_BYTES) throw new AppError("VALIDATION", "The file must be 25 MB or smaller.");
-    if (backend() === "firebase") {
-      const viewer = await requireRole("buyer");
-      const { core, reportDeps } = await fb();
-      return core.registerHomeworkUpload(reportDeps, { userId: viewer.id, filename: name, sizeBytes: size });
-    }
-    return startHomeworkUpload({ name, size, type });
+    const viewer = await requireRole("buyer");
+    const { core, reportDeps } = await fb();
+    return core.registerHomeworkUpload(reportDeps, { userId: viewer.id, filename: name, sizeBytes: size });
   });
 }
 
@@ -82,11 +76,8 @@ export async function finishHomeworkUploadAction(
     const viewer = await requireRole("buyer");
     const id = uuidSchema.safeParse(uploadId);
     if (!id.success) throw new AppError("NOT_FOUND", "Upload not found.");
-    if (backend() === "firebase") {
-      const [{ core, reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([fb(), import("../documents/scanner")]);
-      return core.completeHomeworkUpload(reportDeps, viewer.id, id.data, (file) => runScan(getMalwareScanner(), file));
-    }
-    return completeHomeworkUpload(viewer.id, id.data);
+    const [{ core, reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([fb(), import("../documents/scanner")]);
+    return core.completeHomeworkUpload(reportDeps, viewer.id, id.data, (file) => runScan(getMalwareScanner(), file));
   });
 }
 
@@ -99,24 +90,8 @@ export async function createHomeworkAction(
     if (!parsed.success) throw firstIssue(parsed.error);
     const { requestId, uploadId, notes, dueAt, amount, currency } = parsed.data;
     const offer = amount.trim() === "" ? null : amountOrThrow(amount);
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      const id = await core.createHomework(deps, { buyerId: viewer.id, requestId, uploadId, notes, dueAt, offerCents: offer, currency });
-      refresh(id);
-      return { id };
-    }
-    const supabase = await createSupabaseServerClient();
-    const id = unwrap(
-      "create homework",
-      await supabase.rpc("buyer_create_homework", {
-        p_request_id: requestId,
-        p_upload_id: uploadId ?? (null as unknown as string),
-        p_notes: notes,
-        p_due_at: dueAt,
-        p_offer_cents: offer ?? (null as unknown as number),
-        p_currency: currency,
-      }),
-    );
+    const { core, deps } = await fb();
+    const id = await core.createHomework(deps, { buyerId: viewer.id, requestId, uploadId, notes, dueAt, offerCents: offer, currency });
     refresh(id);
     return { id };
   });
@@ -132,20 +107,8 @@ export async function sendHomeworkMessageAction(
     const viewer = await requireRole(side);
     const parsed = messageSchema.safeParse(input);
     if (!parsed.success) throw firstIssue(parsed.error);
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.sendMessage(deps, { id: parsed.data.id, actor: { id: viewer.id, side }, body: parsed.data.body });
-      refresh(parsed.data.id);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "send homework message",
-      await supabase.rpc(side === "admin" ? "admin_homework_send" : "buyer_homework_send", {
-        p_id: parsed.data.id,
-        p_body: parsed.data.body,
-      }),
-    );
+    const { core, deps } = await fb();
+    await core.sendMessage(deps, { id: parsed.data.id, actor: { id: viewer.id, side }, body: parsed.data.body });
     refresh(parsed.data.id);
     return true as const;
   });
@@ -159,20 +122,8 @@ export async function offerHomeworkPriceAction(
     const viewer = await requireRole(side);
     const parsed = offerSchema.safeParse(input);
     if (!parsed.success) throw firstIssue(parsed.error);
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.offerPrice(deps, { id: parsed.data.id, actor: { id: viewer.id, side }, amountCents: amountOrThrow(parsed.data.amount) });
-      refresh(parsed.data.id);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "offer homework price",
-      await supabase.rpc(side === "admin" ? "admin_homework_offer" : "buyer_homework_offer", {
-        p_id: parsed.data.id,
-        p_amount_cents: amountOrThrow(parsed.data.amount),
-      }),
-    );
+    const { core, deps } = await fb();
+    await core.offerPrice(deps, { id: parsed.data.id, actor: { id: viewer.id, side }, amountCents: amountOrThrow(parsed.data.amount) });
     refresh(parsed.data.id);
     return true as const;
   });
@@ -183,19 +134,8 @@ export async function acceptHomeworkPriceAction(side: Side, id: string): Promise
     const viewer = await requireRole(side);
     const parsed = uuidSchema.safeParse(id);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Request not found.");
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.acceptPrice(deps, { id: parsed.data, actor: { id: viewer.id, side } });
-      refresh(parsed.data);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "accept homework price",
-      await supabase.rpc(side === "admin" ? "admin_homework_accept" : "buyer_homework_accept", {
-        p_id: parsed.data,
-      }),
-    );
+    const { core, deps } = await fb();
+    await core.acceptPrice(deps, { id: parsed.data, actor: { id: viewer.id, side } });
     refresh(parsed.data);
     return true as const;
   });
@@ -206,19 +146,8 @@ export async function closeHomeworkAction(side: Side, id: string): Promise<Actio
     const viewer = await requireRole(side);
     const parsed = uuidSchema.safeParse(id);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Request not found.");
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.closeRequest(deps, { id: parsed.data, actor: { id: viewer.id, side } });
-      refresh(parsed.data);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "close homework",
-      side === "admin"
-        ? await supabase.rpc("admin_homework_close", { p_id: parsed.data })
-        : await supabase.rpc("buyer_homework_close", { p_id: parsed.data }),
-    );
+    const { core, deps } = await fb();
+    await core.closeRequest(deps, { id: parsed.data, actor: { id: viewer.id, side } });
     refresh(parsed.data);
     return true as const;
   });
@@ -234,22 +163,8 @@ export async function reportHomeworkPaymentAction(input: {
     const viewer = await requireRole("buyer");
     const parsed = paySchema.safeParse(input);
     if (!parsed.success) throw firstIssue(parsed.error);
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.reportPayment(deps, { id: parsed.data.id, buyerId: viewer.id, method: parsed.data.method, reference: parsed.data.reference, note: parsed.data.note });
-      refresh(parsed.data.id);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "report homework payment",
-      await supabase.rpc("buyer_homework_pay", {
-        p_id: parsed.data.id,
-        p_method: parsed.data.method,
-        p_reference: parsed.data.reference,
-        p_note: parsed.data.note ?? "",
-      }),
-    );
+    const { core, deps } = await fb();
+    await core.reportPayment(deps, { id: parsed.data.id, buyerId: viewer.id, method: parsed.data.method, reference: parsed.data.reference, note: parsed.data.note });
     refresh(parsed.data.id);
     return true as const;
   });
@@ -265,22 +180,8 @@ export async function confirmHomeworkPaymentAction(input: {
     const viewer = await requireRole("admin");
     const parsed = paySchema.safeParse(input);
     if (!parsed.success) throw firstIssue(parsed.error);
-    if (backend() === "firebase") {
-      const { core, deps } = await fb();
-      await core.confirmPayment(deps, { id: parsed.data.id, adminId: viewer.id, method: parsed.data.method, reference: parsed.data.reference, note: parsed.data.note });
-      refresh(parsed.data.id);
-      return true as const;
-    }
-    const supabase = await createSupabaseServerClient();
-    unwrap(
-      "confirm homework payment",
-      await supabase.rpc("admin_homework_confirm_payment", {
-        p_id: parsed.data.id,
-        p_method: parsed.data.method,
-        p_reference: parsed.data.reference,
-        p_note: parsed.data.note ?? undefined,
-      }),
-    );
+    const { core, deps } = await fb();
+    await core.confirmPayment(deps, { id: parsed.data.id, adminId: viewer.id, method: parsed.data.method, reference: parsed.data.reference, note: parsed.data.note });
     refresh(parsed.data.id);
     return true as const;
   });

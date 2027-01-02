@@ -1,8 +1,8 @@
 import "server-only";
 
-import { adminAuth, store } from "@/lib/firebase/admin";
-import { createIdentityClient } from "@/lib/firebase/identity";
 import { AppError } from "@/lib/errors";
+import { adminAuth,store } from "@/lib/firebase/admin";
+import { createIdentityClient } from "@/lib/firebase/identity";
 
 import type { AccountDeps } from "./accounts";
 

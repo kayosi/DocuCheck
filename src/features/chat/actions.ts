@@ -5,16 +5,13 @@ import { z } from "zod";
 import { getViewer } from "@/features/auth/session";
 import { cleanFilename } from "@/features/documents/rules";
 import type { UploadTicket } from "@/features/documents/upload";
-import { backend } from "@/lib/backend";
 import { dispatchOutboxSoon } from "@/features/outbox/dispatch";
 import type { UploadOutcome } from "@/features/uploads/process";
-import { runDataAction, type ActionResult } from "@/lib/action";
-import { AppError, unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { runDataAction,type ActionResult } from "@/lib/action";
+import { AppError } from "@/lib/errors";
 import { uuidSchema } from "@/lib/validation";
 
-import { chatFileProblem, chatTypeFor, MAX_CHAT_MESSAGE } from "./rules";
-import { completeChatUpload, startChatUpload } from "./uploads";
+import { chatFileProblem,MAX_CHAT_MESSAGE } from "./rules";
 
 // Only the buyer and the checker of an order may talk in it. The database
 // function decides who that is from the verified session.
@@ -45,11 +42,8 @@ export async function startChatUploadAction(input: {
     const { orderId, name, size } = parsed.data;
     const problem = chatFileProblem(name, size);
     if (problem) throw new AppError("VALIDATION", problem);
-    if (backend() === "firebase") {
-      const [{ registerChatUpload }, { reportDeps }] = await Promise.all([import("../orders-firebase/chat"), import("../orders-firebase/runtime")]);
-      return registerChatUpload(reportDeps(), { userId: viewer.id, orderId, filename: name, sizeBytes: size });
-    }
-    return startChatUpload({ orderId, name, size, type: chatTypeFor(name)! });
+    const [{ registerChatUpload }, { reportDeps }] = await Promise.all([import("../orders-firebase/chat"), import("../orders-firebase/runtime")]);
+    return registerChatUpload(reportDeps(), { userId: viewer.id, orderId, filename: name, sizeBytes: size });
   });
 }
 
@@ -60,13 +54,10 @@ export async function finishChatUploadAction(
     const viewer = await participant();
     const parsed = uuidSchema.safeParse(uploadId);
     if (!parsed.success) throw new AppError("NOT_FOUND", "Upload not found.");
-    if (backend() === "firebase") {
-      const [{ completeChatUpload: complete }, { reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([
-        import("../orders-firebase/chat"), import("../orders-firebase/runtime"), import("../documents/scanner"),
-      ]);
-      return complete(reportDeps(), viewer.id, parsed.data, (file) => runScan(getMalwareScanner(), file));
-    }
-    return completeChatUpload(viewer.id, parsed.data);
+    const [{ completeChatUpload: complete }, { reportDeps }, { getMalwareScanner, runScan }] = await Promise.all([
+      import("../orders-firebase/chat"), import("../orders-firebase/runtime"), import("../documents/scanner"),
+    ]);
+    return complete(reportDeps(), viewer.id, parsed.data, (file) => runScan(getMalwareScanner(), file));
   });
 }
 
@@ -89,26 +80,9 @@ export async function sendChatMessageAction(input: {
     if (!parsed.success) {
       throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Check your message.");
     }
-    if (backend() === "firebase") {
-      const [{ sendChatMessage }, { orderDeps }] = await Promise.all([import("../orders-firebase/chat"), import("../orders-firebase/runtime")]);
-      const result = await sendChatMessage(orderDeps(), { userId: viewer.id, orderId: parsed.data.orderId, body: parsed.data.body, uploadId: parsed.data.uploadId });
-      if (result.outcome === "blocked") return { sent: false as const, reason: result.reason };
-      dispatchOutboxSoon();
-      return { sent: true as const };
-    }
-    const supabase = await createSupabaseServerClient();
-    const rows = unwrap(
-      "send chat message",
-      await supabase.rpc("send_chat_message", {
-        p_order_id: parsed.data.orderId,
-        p_body: parsed.data.body,
-        p_upload_id: parsed.data.uploadId ?? undefined,
-      }),
-    );
-    const result = rows[0];
-    if (result?.outcome === "blocked") {
-      return { sent: false as const, reason: result.reason ?? "This message was not sent." };
-    }
+    const [{ sendChatMessage }, { orderDeps }] = await Promise.all([import("../orders-firebase/chat"), import("../orders-firebase/runtime")]);
+    const result = await sendChatMessage(orderDeps(), { userId: viewer.id, orderId: parsed.data.orderId, body: parsed.data.body, uploadId: parsed.data.uploadId });
+    if (result.outcome === "blocked") return { sent: false as const, reason: result.reason };
     dispatchOutboxSoon();
     return { sent: true as const };
   });

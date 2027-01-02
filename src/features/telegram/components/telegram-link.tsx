@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState,useTransition } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 
-import { createTelegramCodeAction, unlinkTelegramAction } from "../actions";
+import { createTelegramCodeAction,unlinkTelegramAction } from "../actions";
 
 export function TelegramLink({ linked, botName }: { linked: boolean; botName: string | null }) {
   const [code, setCode] = useState<string | null>(null);

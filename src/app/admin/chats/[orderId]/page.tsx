@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
 import { listAdminChat } from "@/features/chat/queries";
 import { formatBytes } from "@/features/documents/rules";
 import { SCAN_STATUS } from "@/features/documents/status";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/dates";
 import { uuidSchema } from "@/lib/validation";
 

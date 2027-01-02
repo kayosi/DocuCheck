@@ -1,4 +1,4 @@
-import { Badge, type Tone } from "@/components/ui/badge";
+import { Badge,type Tone } from "@/components/ui/badge";
 
 import { STATUS_LABEL } from "../rules";
 

@@ -3,20 +3,20 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card,CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { requireRole } from "@/features/auth/session";
 import { ActiveJobList } from "@/features/booking/components/job-list";
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
-import { getBookingStatus, listOwnJobs } from "@/features/booking/queries";
+import { getBookingStatus,listOwnJobs } from "@/features/booking/queries";
 import { MISSED_DEADLINE_LIMIT } from "@/features/booking/rules";
 import { MAX_ACTIVE_JOBS_PER_SELLER } from "@/features/orders/status";
 import { sellerPermissions } from "@/features/sellers/permissions";
-import { getSellerProfile, listSellerRates } from "@/features/sellers/queries";
+import { getSellerProfile,listSellerRates } from "@/features/sellers/queries";
 import { SELLER_STATUS } from "@/features/sellers/status";
-import { formatDateTime, formatMinutes } from "@/lib/dates";
+import { formatDateTime,formatMinutes } from "@/lib/dates";
 
 import type { Metadata } from "next";
 

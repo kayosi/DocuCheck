@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 
 import { runPaymentCheck } from "@/features/payments/verification.server";
-import { jobReply as reply, refuseUnlessScheduler } from "@/lib/cron";
+import { refuseUnlessScheduler,jobReply as reply } from "@/lib/cron";
 
 // Called by a scheduler about once a minute so that payments are confirmed
 // without anyone watching. Send "Authorization: Bearer <CRON_SECRET>".

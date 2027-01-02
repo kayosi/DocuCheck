@@ -2,14 +2,13 @@ import { Paperclip } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatBytes } from "@/features/documents/rules";
-import { formatDateTime } from "@/lib/dates";
-import { publicEnv } from "@/lib/env/public";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/dates";
 
-import { getChatState, listChatMessages } from "../queries";
+import { getChatState,listChatMessages } from "../queries";
 import { CHAT_NOTICE } from "../rules";
 
 import { ChatComposer } from "./chat-composer";
@@ -67,7 +66,6 @@ export async function ChatView({ orderId }: { orderId: string }) {
         {state.can_write ? (
           <ChatComposer
             orderId={orderId}
-            apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
           />
         ) : (
           <Alert tone="info">This conversation is read-only now that the order is closed.</Alert>

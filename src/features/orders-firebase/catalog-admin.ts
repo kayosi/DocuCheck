@@ -8,8 +8,8 @@ import { AppError } from "@/lib/errors";
 import { writeAudit } from "@/lib/store/audit";
 import { prepareNext } from "@/lib/store/counter";
 import { newId } from "@/lib/store/keys";
-import { claimUnique } from "@/lib/store/unique";
 import type { Tx } from "@/lib/store/types";
+import { claimUnique } from "@/lib/store/unique";
 
 import { type Deps } from "./engine";
 import { prepareOpenRequests } from "./payment-requests";

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,19 +12,19 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
 import { CreditRecordForm } from "@/features/finance/components/credit-forms";
 import {
-  ConfirmRecordForm,
-  DismissMismatchForm,
-  ManualConfirmForm,
-  RejectPaymentForm,
+ConfirmRecordForm,
+DismissMismatchForm,
+ManualConfirmForm,
+RejectPaymentForm,
 } from "@/features/finance/components/payment-review-forms";
 import { recordDifferences } from "@/features/finance/matching";
 import {
-  getAdminPayment,
-  getEvidenceDetails,
-  getRecordByTransactionId,
-  quoteRecordCredit,
+getAdminPayment,
+getEvidenceDetails,
+getRecordByTransactionId,
+quoteRecordCredit,
 } from "@/features/finance/queries";
-import { ORDER_STATUS, orderReference } from "@/features/orders/status";
+import { ORDER_STATUS,orderReference } from "@/features/orders/status";
 import { formatAmount } from "@/features/payments/format";
 import { PAYMENT_STATUS } from "@/features/payments/status";
 import { formatDateTime } from "@/lib/dates";

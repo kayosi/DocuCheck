@@ -1,6 +1,6 @@
 import type { StatusPresentation } from "@/components/ui/status-badge";
 import type { OrderStatus } from "@/features/orders/status";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 // The database functions enforce these rules; this file mirrors them for display.
 // A database test keeps the numbers in step.

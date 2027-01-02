@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { emailSchema, fullNameSchema, normalisePhone, phoneSchema } from "@/lib/validation";
+import { emailSchema,fullNameSchema,normalisePhone } from "@/lib/validation";
 
 export const PASSWORD_MIN_LENGTH = 10;
 
-/** Keep in step with the auth settings in supabase/config.jsonc. */
+/** Password rules. Keep in step with the password policy in the Firebase console. */
 export const newPasswordSchema = z
   .string({ error: "Choose a password" })
   .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
@@ -60,14 +60,7 @@ export function passwordResetRequestSchema(allowPhone: boolean) {
   return z.object({ identifier: identifierSchema(allowPhone) });
 }
 
-export const phoneCodeSchema = z.object({
-  phone: phoneSchema,
-  code: z
-    .string({ error: "Enter the code" })
-    .transform((value) => value.replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{6,10}$/, "Enter the numbers in the text message")),
-  purpose: z.enum(["signup", "recovery"]),
-});
+
 
 const passwordsMatch = {
   path: ["confirmPassword"],

@@ -2,15 +2,15 @@ import Link from "next/link";
 
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { formatDateTime } from "@/lib/dates";
 
-import { formatAmount, RETENTION_DAYS } from "../rules";
+import { formatAmount,RETENTION_DAYS } from "../rules";
 
 import { HomeworkActions } from "./actions-panel";
 import { HomeworkStatusBadge } from "./status-badge";
-import { HomeworkThread, type ThreadMessage } from "./thread";
+import { HomeworkThread,type ThreadMessage } from "./thread";
 
 import type { ReactNode } from "react";
 

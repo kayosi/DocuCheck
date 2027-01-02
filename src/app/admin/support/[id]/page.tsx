@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 
 import { AutoRefresh } from "@/components/ui/auto-refresh";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { requireRole } from "@/features/auth/session";
 import { ReplyForm } from "@/features/support/components/reply-form";
 import { adminThread } from "@/features/support/queries";
-import { formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/dates";
 import { uuidSchema } from "@/lib/validation";
 
 import type { Metadata } from "next";

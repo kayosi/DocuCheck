@@ -2,22 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  DeleteChatForm,
-  MessageComposer,
-  NewChatForm,
+DeleteChatForm,
+MessageComposer,
+NewChatForm,
 } from "@/features/ai/components/buyer-forms";
-import { listConversations, listMessages, listServices } from "@/features/ai/queries";
-import { ACCURACY_NOTICE, CHAT_RETENTION_NOTICE } from "@/features/ai/rules";
+import { listConversations,listMessages,listServices } from "@/features/ai/queries";
+import { ACCURACY_NOTICE,CHAT_RETENTION_NOTICE } from "@/features/ai/rules";
 import { requireRole } from "@/features/auth/session";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/dates";
 
-import type { Metadata } from "next";
-import type { Route } from "next";
+import type { Metadata,Route } from "next";
 
 export const metadata: Metadata = { title: "AI chat" };
 

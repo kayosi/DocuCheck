@@ -1,9 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse,type NextRequest } from "next/server";
 
 import { isProtectedPath } from "@/features/auth/roles";
-import { backend } from "@/lib/backend";
 import { logger } from "@/lib/logger";
-import { refreshSession } from "@/lib/supabase/proxy";
 
 /**
  * First line of defence only: refreshes sessions and turns signed-out visitors
@@ -12,12 +10,9 @@ import { refreshSession } from "@/lib/supabase/proxy";
 export async function proxy(request: NextRequest) {
   let session: { isSignedIn: boolean; response: NextResponse };
   try {
-    // Firebase: only look for the session cookie here. Pages and actions verify
-    // it with the Admin SDK, which cannot run in this lightweight layer.
-    session =
-      backend() === "firebase"
-        ? { isSignedIn: request.cookies.has("__session"), response: NextResponse.next() }
-        : await refreshSession(request);
+    // Only look for the session cookie here. Pages and actions verify it with the
+    // Admin SDK, which cannot run in this lightweight layer.
+    session = { isSignedIn: request.cookies.has("__session"), response: NextResponse.next() };
   } catch (error) {
     logger.error("Session check failed", { error });
     // Fail closed: nothing protected is served when the check cannot run.

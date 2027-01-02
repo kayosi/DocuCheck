@@ -3,22 +3,22 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card,CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/features/auth/session";
 import { BookingSwitch } from "@/features/booking/components/admin-forms";
 import { OrderQueue } from "@/features/booking/components/order-queue";
 import { runDeadlineSweep } from "@/features/booking/deadlines.server";
-import { getBookingControls, listOrderQueue } from "@/features/booking/queries";
+import { getBookingControls,listOrderQueue } from "@/features/booking/queries";
 import {
-  inView,
-  isSchedulerStale,
-  QUEUE_VIEWS,
-  toQueueView,
-  type QueueView,
+inView,
+isSchedulerStale,
+QUEUE_VIEWS,
+toQueueView,
+type QueueView,
 } from "@/features/booking/rules";
 import { AdminOrdersTable } from "@/features/orders/components/admin-orders-table";
-import { LIST_LIMIT, listAllOrders } from "@/features/orders/queries";
+import { LIST_LIMIT,listAllOrders } from "@/features/orders/queries";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/dates";
 
@@ -39,7 +39,7 @@ const EMPTY: Record<Exclude<QueueView, "all">, { title: string; description: str
   unpaid: { title: "No unpaid orders", description: "Orders awaiting payment are listed here." },
 };
 
-export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
+export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">): Promise<import("react").JSX.Element> {
   await requireRole("admin");
   const view = toQueueView((await searchParams).view);
   await runDeadlineSweep();

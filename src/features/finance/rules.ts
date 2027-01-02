@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 export type LedgerAccount = Database["public"]["Enums"]["ledger_account"];
 export type LedgerEvent = Database["public"]["Enums"]["ledger_event"];

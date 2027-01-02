@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { getMalwareScanner, runScan, type ScanStatus } from "@/features/documents/scanner";
+import { getMalwareScanner,runScan,type ScanStatus } from "@/features/documents/scanner";
 import { AppError } from "@/lib/errors";
 
 import type { ObjectStore } from "@/lib/object-store";

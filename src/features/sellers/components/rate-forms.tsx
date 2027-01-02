@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
-import { SelectField, TextField } from "@/components/ui/field";
+import { SelectField,TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
-import { proposeRateAction, setDeliveryTimeAction } from "../actions";
+import { proposeRateAction,setDeliveryTimeAction } from "../actions";
 import { DeliverySelect } from "./delivery-select";
 
 export function CheckTypeSelect({

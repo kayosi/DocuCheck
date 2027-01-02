@@ -3,16 +3,16 @@
 import { useActionState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
-import { TextAreaField, TextField } from "@/components/ui/field";
+import { TextAreaField,TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
 import {
-  decideRateAction,
-  reinstateSellerAction,
-  reviewApplicationAction,
-  setRateAction,
-  suspendSellerAction,
+decideRateAction,
+reinstateSellerAction,
+reviewApplicationAction,
+setRateAction,
+suspendSellerAction,
 } from "../admin-actions";
 import { CheckTypeSelect } from "./rate-forms";
 

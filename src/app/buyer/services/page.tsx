@@ -4,21 +4,21 @@ import { randomUUID } from "node:crypto";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SummaryStrip } from "@/components/ui/summary-strip";
 import { DataTable } from "@/components/ui/table";
 import { BuyPlanForm } from "@/features/ai/components/buyer-forms";
-import { listMySubscriptions, listPlans, listServices } from "@/features/ai/queries";
+import { listMySubscriptions,listPlans,listServices } from "@/features/ai/queries";
 import {
-  ACCURACY_NOTICE,
-  CHAT_RETENTION_NOTICE,
-  describePlanServices,
-  PRIVACY_NOTICE,
-  SUBSCRIPTION_STATUS,
-  type SubscriptionStatus,
+ACCURACY_NOTICE,
+CHAT_RETENTION_NOTICE,
+describePlanServices,
+PRIVACY_NOTICE,
+SUBSCRIPTION_STATUS,
+type SubscriptionStatus,
 } from "@/features/ai/rules";
 import { requireRole } from "@/features/auth/session";
 import { getBuyerCreditBalance } from "@/features/payments/queries";

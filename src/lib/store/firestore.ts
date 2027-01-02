@@ -1,10 +1,10 @@
 import "server-only";
 
-import { AggregateField, type Firestore, type Query } from "firebase-admin/firestore";
+import { AggregateField,type Firestore,type Query } from "firebase-admin/firestore";
 
 import { AppError } from "@/lib/errors";
 
-import type { Doc, Found, QuerySpec, Store, Tx } from "./types";
+import type { Doc,Found,QuerySpec,Store,Tx } from "./types";
 
 function build(db: Firestore, spec: QuerySpec): Query {
   let query: Query = db.collection(spec.collection);

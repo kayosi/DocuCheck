@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/db-types";
 
 export type Role = Database["public"]["Enums"]["user_role"];
 export type AccountStatus = Database["public"]["Enums"]["account_status"];

@@ -2,7 +2,7 @@ import "server-only";
 
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { DOWNLOAD_LINK_SECONDS, UPLOAD_LINK_SECONDS, type ObjectStore } from "@/lib/object-store";
+import { DOWNLOAD_LINK_SECONDS,UPLOAD_LINK_SECONDS,type ObjectStore } from "@/lib/object-store";
 
 import { documentBucket } from "./admin";
 

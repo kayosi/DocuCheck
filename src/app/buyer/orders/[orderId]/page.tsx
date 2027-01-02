@@ -3,52 +3,52 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
-import { REPORT_KIND_LABELS, REPORT_KINDS } from "@/features/catalog/reports";
+import { REPORT_KIND_LABELS,REPORT_KINDS } from "@/features/catalog/reports";
 import { ChatView } from "@/features/chat/components/chat-view";
 import {
-  AcceptCorrection,
-  RejectCorrection,
-  ReportProblemForm,
-  WithdrawReport,
+AcceptCorrection,
+RejectCorrection,
+ReportProblemForm,
+WithdrawReport,
 } from "@/features/claims/components/claim-forms";
 import { listBuyerClaims } from "@/features/claims/queries";
-import { CLAIM_CATEGORY, CLAIM_STATUS } from "@/features/claims/status";
-import { listBuyerReports } from "@/features/reports/queries";
-import { REPORT_KIND_LABEL } from "@/features/reports/rules";
-import { AutoRefresh } from "@/components/ui/auto-refresh";
+import { CLAIM_CATEGORY,CLAIM_STATUS } from "@/features/claims/status";
 import { listBuyerDocuments } from "@/features/documents/queries";
 import { formatBytes } from "@/features/documents/rules";
 import { SCAN_STATUS } from "@/features/documents/status";
 import { CancelOrder } from "@/features/orders/components/cancel-order";
-import { getBuyerOrder, getOrderTimeline } from "@/features/orders/queries";
-import { canBuyerCancel, isPastDeadline, owedCents } from "@/features/orders/rules";
+import { getBuyerOrder,getOrderTimeline } from "@/features/orders/queries";
+import { canBuyerCancel,isPastDeadline,owedCents } from "@/features/orders/rules";
 import {
-  DEADLINE_RUNNING,
-  ORDER_STATUS,
-  orderReference,
-  timelineLabel,
+DEADLINE_RUNNING,
+ORDER_STATUS,
+orderReference,
+timelineLabel,
 } from "@/features/orders/status";
 import { PayLaterCard } from "@/features/pay-later/components/pay-later-card";
-import { getBuyerPayLater, getPayLaterRequestState } from "@/features/pay-later/queries";
+import { getBuyerPayLater,getPayLaterRequestState } from "@/features/pay-later/queries";
 import { PaymentHistory } from "@/features/payments/components/payment-history";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import {
-  getBuyerCreditBalance,
-  listBuyerPayments,
-  listPaymentRequests,
+getBuyerCreditBalance,
+listBuyerPayments,
+listPaymentRequests,
 } from "@/features/payments/queries";
 import { paymentConfig } from "@/features/payments/verification.server";
-import { formatRate, formatTurnaround } from "@/features/pricing/rules";
-import { formatDateTime, isFuture } from "@/lib/dates";
-import { formatKes, formatUsdt } from "@/lib/money";
+import { formatRate,formatTurnaround } from "@/features/pricing/rules";
+import { listBuyerReports } from "@/features/reports/queries";
+import { REPORT_KIND_LABEL } from "@/features/reports/rules";
+import { formatDateTime,isFuture } from "@/lib/dates";
+import { formatKes,formatUsdt } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation";
 
 import type { Metadata } from "next";

@@ -11,7 +11,7 @@ import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
 import type { Job } from "../queries";
-import { JOB_STATE, jobState } from "../rules";
+import { JOB_STATE,jobState } from "../rules";
 
 /** Jobs the checker is working on now, with the time each has left. */
 export function ActiveJobList({ jobs }: { jobs: Job[] }) {

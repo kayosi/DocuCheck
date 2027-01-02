@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
 import { listFlaggedChats } from "@/features/chat/queries";
 import { listClaims } from "@/features/claims/queries";
-import { CLAIM_CATEGORY, CLAIM_SEVERITY, CLAIM_STATUS } from "@/features/claims/status";
+import { CLAIM_CATEGORY,CLAIM_SEVERITY,CLAIM_STATUS } from "@/features/claims/status";
 import { orderReference } from "@/features/orders/status";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/dates";

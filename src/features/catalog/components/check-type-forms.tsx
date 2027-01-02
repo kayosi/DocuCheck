@@ -3,12 +3,12 @@
 import { useActionState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
-import { TextAreaField, TextField } from "@/components/ui/field";
+import { TextAreaField,TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
-import { createCheckTypeAction, setCheckTypeActiveAction } from "../actions";
-import { REPORT_KIND_LABELS, REPORT_KINDS } from "../reports";
+import { createCheckTypeAction,setCheckTypeActiveAction } from "../actions";
+import { REPORT_KIND_LABELS,REPORT_KINDS } from "../reports";
 
 export function CreateCheckTypeForm() {
   const [state, action] = useActionState(createCheckTypeAction, idleState);

@@ -1,4 +1,4 @@
-import { ContactLine, LegalPage, operator } from "@/features/legal/legal-page";
+import { ContactLine,LegalPage,operator } from "@/features/legal/legal-page";
 
 import type { Metadata } from "next";
 
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Service providers</strong> process data for us: our database and file storage host
-          (Supabase), email delivery, Telegram (checker notices and administrator alerts) and the
+          (Google Firebase: Firestore, Cloud Storage and Authentication), email delivery, Telegram (checker notices and administrator alerts) and the
           payment provider used to verify payments.
         </li>
         <li>We disclose information if the law requires it.</li>

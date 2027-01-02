@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { FormMessage } from "@/components/forms/form-message";
 import { TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { changePasswordAction, signOutOtherDevicesAction } from "@/features/auth/actions";
+import { changePasswordAction,signOutOtherDevicesAction } from "@/features/auth/actions";
 import { PASSWORD_MIN_LENGTH } from "@/features/auth/schemas";
 import { idleState } from "@/lib/action-state";
 

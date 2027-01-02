@@ -1,4 +1,4 @@
-import { formatKes, formatUsdt } from "@/lib/money";
+import { formatKes,formatUsdt } from "@/lib/money";
 
 /** An amount in a payment's own currency. */
 export function formatAmount(currency: string, amount: number | string): string {

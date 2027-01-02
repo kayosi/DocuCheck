@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 
 import { z } from "zod";
 
-import type { IncomingResult, IncomingTransaction, PaymentProvider } from "./types";
+import type { IncomingResult,IncomingTransaction,PaymentProvider } from "./types";
 
 // Binance Pay trade history: GET /sapi/v1/pay/transactions (signed, USER_DATA).
 // Written from Binance's documentation and official connector:

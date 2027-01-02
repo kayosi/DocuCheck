@@ -1,18 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { describe, expect, it } from "vitest";
 
-const refreshSession = vi.fn();
-vi.mock("@/lib/supabase/proxy", () => ({ refreshSession }));
+import { proxy } from "@/proxy";
 
-const { proxy } = await import("@/proxy");
-
-const request = (path: string) => new NextRequest(`http://localhost:3000${path}`);
+const request = (path: string, cookie?: string) =>
+  new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : undefined);
 
 describe("proxy", () => {
-  beforeEach(() => {
-    refreshSession.mockResolvedValue({ response: NextResponse.next(), isSignedIn: false });
-  });
-
   it("redirects signed-out visitors and remembers where they were going", async () => {
     const response = await proxy(request("/admin/audit?x=1"));
     const location = new URL(response.headers.get("location")!);
@@ -25,10 +19,8 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("fails closed when the session cannot be checked", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    refreshSession.mockRejectedValue(new Error("not configured"));
-    const response = await proxy(request("/buyer"));
-    expect(response.status).toBe(503);
+  it("lets a request with a session cookie reach the page, which verifies it", async () => {
+    const response = await proxy(request("/buyer", "__session=abc"));
+    expect(response.headers.get("location")).toBeNull();
   });
 });

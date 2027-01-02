@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { textLinkStyles } from "@/features/auth/components/auth-card";
 
-import { BOOKING_BLOCKERS, type BookingBlocker } from "../rules";
+import { BOOKING_BLOCKERS,type BookingBlocker } from "../rules";
 
 const NEXT_STEP: Partial<Record<BookingBlocker, { href: "/seller/rates" | "/seller/jobs"; label: string }>> = {
   no_delivery_time: { href: "/seller/rates", label: "Set your delivery time" },

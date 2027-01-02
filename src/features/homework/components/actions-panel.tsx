@@ -1,21 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState,type ReactNode } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { TextAreaField, TextField } from "@/components/ui/field";
+import { TextAreaField,TextField } from "@/components/ui/field";
 
 import {
-  acceptHomeworkPriceAction,
-  closeHomeworkAction,
-  confirmHomeworkPaymentAction,
-  offerHomeworkPriceAction,
-  reportHomeworkPaymentAction,
-  sendHomeworkMessageAction,
+acceptHomeworkPriceAction,
+closeHomeworkAction,
+confirmHomeworkPaymentAction,
+offerHomeworkPriceAction,
+reportHomeworkPaymentAction,
+sendHomeworkMessageAction,
 } from "../actions";
-import { formatAmount, MAX_MESSAGE } from "../rules";
+import { formatAmount,MAX_MESSAGE } from "../rules";
 
 type Props = {
   side: "buyer" | "admin";

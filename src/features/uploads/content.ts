@@ -1,5 +1,5 @@
 import { inspectDocument } from "@/features/documents/inspect";
-import { DOCUMENT_TYPES, type DocumentMimeType } from "@/features/documents/rules";
+import { DOCUMENT_TYPES,type DocumentMimeType } from "@/features/documents/rules";
 import { evidenceContentProblem } from "@/features/payments/evidence-inspect";
 import type { EvidenceMimeType } from "@/features/payments/rules";
 

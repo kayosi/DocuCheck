@@ -1,10 +1,10 @@
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
-import { listSellerEarnings, listSellerPayouts } from "@/features/earnings/queries";
+import { listSellerEarnings,listSellerPayouts } from "@/features/earnings/queries";
 import { EARNING_STATUS } from "@/features/earnings/status";
 import { orderReference } from "@/features/orders/status";
 import { formatDateTime } from "@/lib/dates";

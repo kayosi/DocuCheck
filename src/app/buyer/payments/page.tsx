@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SummaryStrip } from "@/components/ui/summary-strip";
@@ -9,12 +9,12 @@ import { requireRole } from "@/features/auth/session";
 import { orderReference } from "@/features/orders/status";
 import { PaymentHistory } from "@/features/payments/components/payment-history";
 import {
-  getBuyerCreditBalance,
-  HISTORY_LIMIT,
-  listBuyerPayments,
-  listCreditEntries,
+getBuyerCreditBalance,
+HISTORY_LIMIT,
+listBuyerPayments,
+listCreditEntries,
 } from "@/features/payments/queries";
-import { REFUND_METHODS, type RefundMethod } from "@/features/payments/rules";
+import { REFUND_METHODS,type RefundMethod } from "@/features/payments/rules";
 import { CREDIT_ENTRY_LABELS } from "@/features/payments/status";
 import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";

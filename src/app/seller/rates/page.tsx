@@ -1,10 +1,10 @@
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/features/auth/session";
 import { listCheckTypes } from "@/features/catalog/queries";
-import { DeliveryTimeForm, ProposeRateForm } from "@/features/sellers/components/rate-forms";
+import { DeliveryTimeForm,ProposeRateForm } from "@/features/sellers/components/rate-forms";
 import { RatesTable } from "@/features/sellers/components/rates-table";
 import { requireActiveChecker } from "@/features/sellers/gate";
 import { listSellerRates } from "@/features/sellers/queries";

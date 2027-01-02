@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDateTime } from "@/lib/dates";
 
-import { listNotifications, NOTIFICATION_LIMIT } from "../queries";
+import { listNotifications,NOTIFICATION_LIMIT } from "../queries";
 import { MarkRead } from "./mark-read";
 
 /** One person's messages. The page that renders this checks their role. */

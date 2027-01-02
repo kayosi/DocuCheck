@@ -7,19 +7,19 @@
 // reports after a buyer's claim belongs with the claims workflow and is not
 // accepted here yet.
 
-import { isReportKind, MAX_REPORT_BYTES, MAX_SCREENSHOT_BYTES, REPORT_KIND_LABEL, reportTypeFor, type ReportKind } from "@/features/reports/rules";
 import type { ScanStatus } from "@/features/documents/scanner";
+import { isReportKind,MAX_REPORT_BYTES,MAX_SCREENSHOT_BYTES,REPORT_KIND_LABEL,reportTypeFor,type ReportKind } from "@/features/reports/rules";
 import { contentProblem } from "@/features/uploads/content";
-import { processUpload, type UploadOutcome } from "@/features/uploads/process";
+import { processUpload,type UploadOutcome } from "@/features/uploads/process";
 import { contactProblem } from "@/lib/contact-filter";
 import { AppError } from "@/lib/errors";
+import type { ObjectStore } from "@/lib/object-store";
 import { writeAudit } from "@/lib/store/audit";
 import { newId } from "@/lib/store/keys";
-import type { ObjectStore } from "@/lib/object-store";
-import type { Doc, Found, Store, Tx } from "@/lib/store/types";
+import type { Doc,Found,Store,Tx } from "@/lib/store/types";
 
-import { claimEvent, STANDARD_CLAIM } from "./claim-core";
-import { iso, kes, ms, nairobiTime, notify, notifyAdmins, ref, transition, type Deps } from "./engine";
+import { claimEvent,STANDARD_CLAIM } from "./claim-core";
+import { iso,kes,ms,nairobiTime,notify,notifyAdmins,ref,transition,type Deps } from "./engine";
 import { prepareStartPaymentClock } from "./pay-later";
 
 export const PROBLEM_MINUTES = 30;

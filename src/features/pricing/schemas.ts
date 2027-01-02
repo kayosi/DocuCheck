@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseKesToCents } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation";
 
-import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, TURNAROUND_OPTIONS } from "./rules";
+import { MAX_PRICE_CENTS,MIN_PRICE_CENTS,TURNAROUND_OPTIONS } from "./rules";
 
 const AMOUNT_MESSAGE = "Enter an amount from KES 1 to KES 100,000, for example 300 or 99.50";
 const RATE_MESSAGE = "Enter KES per USDT from 1 to 100,000, with up to 4 decimals";

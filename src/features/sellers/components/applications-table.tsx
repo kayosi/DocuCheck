@@ -5,9 +5,9 @@ import { DataTable } from "@/components/ui/table";
 import { textLinkStyles } from "@/features/auth/components/auth-card";
 import { formatDateTime } from "@/lib/dates";
 
+import type { ReactNode } from "react";
 import type { listApplications } from "../queries";
 import { APPLICATION_STATUS } from "../status";
-import type { ReactNode } from "react";
 
 type Row = Awaited<ReturnType<typeof listApplications>>[number];
 

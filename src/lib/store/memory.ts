@@ -1,6 +1,6 @@
 import { AppError } from "@/lib/errors";
 
-import type { Doc, Found, QuerySpec, Store, Tx } from "./types";
+import type { Doc,Found,QuerySpec,Store,Tx } from "./types";
 
 type Write =
   | { kind: "create" | "set"; path: string; data: Doc }

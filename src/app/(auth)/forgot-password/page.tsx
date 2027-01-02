@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 
-import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
+import { AuthCard,textLinkStyles } from "@/features/auth/components/auth-card";
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
 import { phoneAuthEnabled } from "@/features/auth/config";
 

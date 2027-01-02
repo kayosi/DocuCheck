@@ -2,19 +2,19 @@
 
 import { Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef,useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/features/documents/rules";
 import { sendFile } from "@/features/documents/send-file";
 
-import { finishChatUploadAction, sendChatMessageAction, startChatUploadAction } from "../actions";
-import { CHAT_ACCEPT, chatFileProblem, chatTypeFor, MAX_CHAT_MESSAGE } from "../rules";
+import { finishChatUploadAction,sendChatMessageAction,startChatUploadAction } from "../actions";
+import { CHAT_ACCEPT,chatFileProblem,chatTypeFor,MAX_CHAT_MESSAGE } from "../rules";
 
 type Attachment = { uploadId: string; name: string; size: number };
 
-export function ChatComposer({ orderId, apiKey }: { orderId: string; apiKey: string }) {
+export function ChatComposer({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [body, setBody] = useState("");
   const [attachment, setAttachment] = useState<Attachment | null>(null);
@@ -34,7 +34,6 @@ export function ChatComposer({ orderId, apiKey }: { orderId: string; apiKey: str
         url: ticket.data.uploadUrl,
         file,
         type: chatTypeFor(file.name)!,
-        apiKey,
         headers: ticket.data.headers,
         signal: new AbortController().signal,
         onProgress: () => {},

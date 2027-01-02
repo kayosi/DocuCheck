@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState,useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { SelectField, TextAreaField } from "@/components/ui/field";
+import { SelectField,TextAreaField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idleState } from "@/lib/action-state";
 
-import { recordScanAction, releaseOrderAction, setBookingAction } from "../actions";
+import { recordScanAction,releaseOrderAction,setBookingAction } from "../actions";
 
 export function BookingSwitch({ open }: { open: boolean }) {
   const [state, action] = useActionState(setBookingAction, idleState);

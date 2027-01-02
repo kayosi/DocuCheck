@@ -1,9 +1,6 @@
 import "server-only";
 
 import { requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { PlanService } from "./rules";
 
@@ -16,122 +13,64 @@ async function fb() {
   return { core, deps, store: deps.store, now: deps.now() };
 }
 
-const asServices = (value: unknown) => (Array.isArray(value) ? (value as PlanService[]) : []);
-
-export async function listPlans() {
-  if (backend() === "firebase") {
-    await requireRole("buyer");
-    const { core, store } = await fb();
-    return (await core.buyerPlans(store)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("list plans", await supabase.rpc("buyer_plans"));
-  return rows.map((row) => ({ ...row, services: asServices(row.services) }));
+export async function listPlans(): Promise<{ services: PlanService[]; code: string; description: string; duration_days: number; name: string; plan_id: string; price_kes_cents: number; }[]> {
+  await requireRole("buyer");
+  const { core, store } = await fb();
+  return (await core.buyerPlans(store)) as never;
 }
 
-export async function listServices() {
-  if (backend() === "firebase") {
-    const user = await requireRole("buyer");
-    const { core, store, now } = await fb();
-    return (await core.buyerAiServices(store, user.id, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list services", await supabase.rpc("buyer_ai_services"));
+export async function listServices(): Promise<{ code: string; description: string; ends_at: string; kind: string; name: string; remaining: number; }[]> {
+  const user = await requireRole("buyer");
+  const { core, store, now } = await fb();
+  return (await core.buyerAiServices(store, user.id, now)) as never;
 }
 
 export type SubscriptionService = { code: string; name: string; quota: number; used: number };
 
-export async function listMySubscriptions() {
-  if (backend() === "firebase") {
-    const user = await requireRole("buyer");
-    const { core, store, now } = await fb();
-    return (await core.buyerSubscriptions(store, user.id, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("list subscriptions", await supabase.rpc("buyer_subscriptions"));
-  return rows.map((row) => ({
-    ...row,
-    services: (Array.isArray(row.services) ? row.services : []) as SubscriptionService[],
-  }));
+export async function listMySubscriptions(): Promise<{ services: SubscriptionService[]; ends_at: string; id: string; plan_name: string; source: string; starts_at: string; status: string; }[]> {
+  const user = await requireRole("buyer");
+  const { core, store, now } = await fb();
+  return (await core.buyerSubscriptions(store, user.id, now)) as never;
 }
 
-export async function listConversations(service: string) {
-  if (backend() === "firebase") {
-    const user = await requireRole("buyer");
-    const { core, store, now } = await fb();
-    return (await core.buyerConversations(store, user.id, service, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list conversations",
-    await supabase.rpc("buyer_ai_conversations", { p_service: service }),
-  );
+export async function listConversations(service: string): Promise<{ expires_at: string; id: string; last_message_at: string; title: string; }[]> {
+  const user = await requireRole("buyer");
+  const { core, store, now } = await fb();
+  return (await core.buyerConversations(store, user.id, service, now)) as never;
 }
 
-export async function listMessages(conversationId: string) {
-  if (backend() === "firebase") {
-    const user = await requireRole("buyer");
-    const { core, store, now } = await fb();
-    return (await core.buyerMessages(store, user.id, conversationId, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list messages",
-    await supabase.rpc("buyer_ai_messages", { p_conversation_id: conversationId }),
-  );
+export async function listMessages(conversationId: string): Promise<{ content: string; created_at: string; expires_at: string; id: number; role: string; }[]> {
+  const user = await requireRole("buyer");
+  const { core, store, now } = await fb();
+  return (await core.buyerMessages(store, user.id, conversationId, now)) as never;
 }
 
-export async function listAdminServices() {
-  if (backend() === "firebase") {
-    await requireRole("admin");
-    const { core, deps } = await fb();
-    return (await core.adminAiServices(deps)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list admin services", await supabase.rpc("admin_ai_services"));
+export async function listAdminServices(): Promise<{ code: string; description: string; enabled: boolean; kind: string; model: string; name: string; provider: string; sort_order: number; system_prompt: string; }[]> {
+  await requireRole("admin");
+  const { core, deps } = await fb();
+  return (await core.adminAiServices(deps)) as never;
 }
 
-export async function listAdminPlans() {
-  if (backend() === "firebase") {
-    await requireRole("admin");
-    const { core, store, now } = await fb();
-    return (await core.adminPlans(store, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("list admin plans", await supabase.rpc("admin_plans"));
-  return rows.map((row) => ({
-    ...row,
-    services: (Array.isArray(row.services) ? row.services : []) as { code: string; quota: number }[],
-  }));
+export async function listAdminPlans(): Promise<{ services: { code: string; quota: number; }[]; active: boolean; code: string; description: string; duration_days: number; name: string; plan_id: string; price_kes_cents: number; subscribers: number; }[]> {
+  await requireRole("admin");
+  const { core, store, now } = await fb();
+  return (await core.adminPlans(store, now)) as never;
 }
 
-export async function listAdminSubscriptions() {
-  if (backend() === "firebase") {
-    await requireRole("admin");
-    const { core, store, now } = await fb();
-    return (await core.adminSubscriptions(store, now, 200)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list subscriptions", await supabase.rpc("admin_subscriptions", { p_limit: 200 }));
+export async function listAdminSubscriptions(): Promise<{ buyer_id: string; buyer_name: string; cancelled_reason: string; ends_at: string; id: string; messages_used: number; note: string; plan_name: string; price_kes_cents: number; source: string; starts_at: string; status: string; }[]> {
+  await requireRole("admin");
+  const { core, store, now } = await fb();
+  return (await core.adminSubscriptions(store, now, 200)) as never;
 }
 
-export async function getSubscriptionSummary() {
-  if (backend() === "firebase") {
-    await requireRole("admin");
-    const { core, store, now } = await fb();
-    return (await core.adminSubscriptionSummary(store, now)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("subscription summary", await supabase.rpc("admin_subscription_summary"));
-  return rows[0] ?? null;
+export async function getSubscriptionSummary(): Promise<{ active_subscriptions: number; failed_30d: number; messages_30d: number; revenue_30d_kes_cents: number; sold_30d: number; } | null> {
+  await requireRole("admin");
+  const { core, store, now } = await fb();
+  return (await core.adminSubscriptionSummary(store, now)) as never;
 }
 
-export async function getAiCostReport(days = 30) {
-  if (backend() === "firebase") {
-    await requireRole("admin");
-    const { core, store, now } = await fb();
-    return (await core.adminAiCostReport(store, now, days)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("ai cost report", await supabase.rpc("admin_ai_cost_report", { p_days: days }));
+export async function getAiCostReport(days = 30): Promise<{ estimated_cost_usd: number; input_cost_usd_per_mtok: number; input_tokens: number; messages: number; messages_with_tokens: number; output_cost_usd_per_mtok: number; output_tokens: number; service_code: string; service_name: string; }[]> {
+  await requireRole("admin");
+  const { core, store, now } = await fb();
+  return (await core.adminAiCostReport(store, now, days)) as never;
 }

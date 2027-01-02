@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
+import { AuthCard,textLinkStyles } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 import { phoneAuthEnabled } from "@/features/auth/config";
 

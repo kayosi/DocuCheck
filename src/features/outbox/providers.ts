@@ -1,4 +1,4 @@
-import type { EmailConfig, TelegramConfig } from "./config";
+import type { EmailConfig,TelegramConfig } from "./config";
 
 // Written from the providers' public documentation. NOT TESTED against the live
 // services: see docs/DELIVERY.md. Failures are described by status only, so a

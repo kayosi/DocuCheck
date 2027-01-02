@@ -1,60 +1,64 @@
 # Backups and recovery
 
-What must survive a disaster: the database (orders, ledger, earnings, payouts,
-audit log, accounts) and private file storage (documents, reports, chat files,
-payment evidence). The database is the record of money; protect it first.
+What must survive a disaster: the database (orders, ledger, earnings, payouts, audit log,
+accounts) in Firestore, the accounts in Firebase Authentication, and private files in Cloud
+Storage (documents, reports, chat files, payment evidence). The ledger is the record of money;
+protect it first.
+
+> The commands below use the Google Cloud CLI. They have **not** been run against your project
+> from here. Run `gcloud firestore --help` if a flag has changed, and do the restore drill
+> below before you take real money.
 
 ## Backups
 
-1. **Supabase automatic backups.** Use a plan with daily backups at minimum.
-   For money, enable **point-in-time recovery** so you can restore to the minute
-   before a mistake.
-2. **Your own off-site copy, weekly at least.** From a trusted machine:
-
-   ```
-   pg_dump "$DIRECT_DATABASE_URL" --format=custom --no-owner --file=hub-$(date +%F).dump
-   ```
-
-   Use the direct connection string from the Supabase dashboard, keep it out of the
-   repository, and store the dump encrypted in a different account or provider.
-3. **Files.** Supabase backups do not include Storage objects. Copy the `documents`,
-   `reports`, `chat` and payment-evidence buckets off-site (for example with the
-   S3-compatible endpoint and `rclone`) on a schedule that matches your retention
-   setting. Files older than `DOCUMENT_RETENTION_DAYS` are deleted on purpose.
-4. **Secrets.** Keep a sealed record of environment values (password manager). A restored
-   database is useless without `SUPABASE_SECRET_KEY`, `CRON_SECRET` and provider keys.
+1. **Point-in-time recovery (PITR) for Firestore.** Lets you read or restore the database as it
+   was at any minute in the last seven days.
+   `gcloud firestore databases update --database='(default)' --enable-pitr --project PROJECT_ID`
+2. **Scheduled backups.** A daily backup kept for 14 weeks:
+   `gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14w --project PROJECT_ID`
+3. **Your own off-site export, weekly at least.** Export to a bucket in a different project or
+   account, then keep it encrypted:
+   `gcloud firestore export gs://YOUR_BACKUP_BUCKET/$(date +%F) --project PROJECT_ID`
+4. **Accounts.** Firebase Authentication users are not in the Firestore export. Export them with
+   `firebase auth:export users-$(date +%F).json --format=json --project PROJECT_ID` and store that file
+   encrypted: it contains password hashes.
+5. **Files.** Cloud Storage objects are not in the Firestore backup. Turn on **object versioning**
+   and a **soft-delete** window on the bucket, and copy the bucket to a second bucket or
+   account on a schedule that matches your retention setting
+   (`gcloud storage rsync -r gs://BUCKET gs://BACKUP_BUCKET`). Files older than
+   `DOCUMENT_RETENTION_DAYS` are deleted on purpose.
+6. **Secrets.** Keep a sealed record of your settings (password manager): a restored project is
+   useless without `CRON_SECRET` and the provider keys.
 
 ## Check that backups work
 
-Every month restore the latest dump into a scratch project and run:
-
-```
-select * from public.admin_ledger_check();   -- every row must pass
-select count(*) from public.orders;
-```
-
-A backup that has never been restored is not a backup.
+Every month restore the latest backup into a **new, empty database** in a test project
+(`gcloud firestore databases restore --source-backup=BACKUP_NAME --destination-database=restore-test`),
+point a local copy of the app at it and compare: the number of orders, the buyer credit totals
+and the checker earnings on **Finance** against production. A backup that has never been restored
+is not a backup.
 
 ## Recovery
 
-1. **Stop the scheduler** (disable the cron) and put the site in maintenance so no
-   job or user writes during recovery.
-2. Restore: point-in-time recovery from the Supabase dashboard to the chosen minute, or
-   create a new project and `pg_restore --no-owner --dbname "$NEW_URL" hub.dump`.
-3. Apply any migrations newer than the backup (`supabase db push`).
-4. Run `admin_ledger_check()`. Investigate any failure before reopening. The ledger is
-   append-only, so a failing check means the restore is incomplete or wrong.
-5. Restore Storage objects from the off-site copy. Reports or documents missing from
-   storage show as download failures; the order records remain.
-6. Update the environment (new Supabase URL and keys), redeploy, re-register the Telegram
-   webhook, then re-enable the scheduler. Jobs are idempotent, so they catch up safely:
-   missed deadlines are handled, reminders and notices are not repeated.
-7. Compare against the payment provider for the outage window. Payments received during
-   the gap are matched by transaction ID when the payment check runs again.
+1. **Stop the scheduler** (pause the Cloud Scheduler job) and put the site in maintenance so no job or
+   user writes during recovery.
+2. Restore Firestore: from PITR to the chosen minute, or from a scheduled backup, or from your
+   own export with `gcloud firestore import`. Restore into a new database, check it, then point
+   the site at it (or restore over the original once you are sure).
+3. Re-import accounts if Authentication was lost: `firebase auth:import users.json --hash-algo=...`
+   (the hash settings are in the export).
+4. Restore Storage objects from the second copy. Files missing from storage show as download
+   failures; the order records remain.
+5. Redeploy if settings changed, re-register the Telegram webhook, then resume the scheduler.
+   Jobs are idempotent and catch up safely: missed deadlines are handled, reminders and
+   notices are not repeated.
+6. Compare against the payment provider for the outage window. Payments received during the
+   gap are matched by transaction ID when the payment check runs again.
+7. Open **Finance** and **System health** and look for anything odd before reopening booking.
 8. Tell affected buyers and checkers what happened. Record the incident.
 
 ## What a restore can lose
 
-Anything written after the restore point: orders, payments submitted, chat, payouts
-recorded. Reconcile payments and payouts for that window by hand against the provider
-and your own payout records.
+Anything written after the restore point: orders, payments submitted, chat, payouts recorded.
+Reconcile payments and payouts for that window by hand against the provider and your own payout
+records.

@@ -9,7 +9,7 @@ import { writeAudit } from "@/lib/store/audit";
 import { newId } from "@/lib/store/keys";
 import type { Store } from "@/lib/store/types";
 
-import { ms, type Deps } from "./engine";
+import { ms,type Deps } from "./engine";
 
 const CODE_MINUTES = 15;
 

@@ -1,8 +1,7 @@
-import { Card, CardBody } from "@/components/ui/card";
+import { Card,CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/features/auth/session";
 import { NewRequestForm } from "@/features/homework/components/new-request-form";
-import { publicEnv } from "@/lib/env/public";
 
 import type { Metadata } from "next";
 
@@ -18,7 +17,7 @@ export default async function NewHomeworkPage() {
       />
       <Card>
         <CardBody>
-          <NewRequestForm apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY} />
+          <NewRequestForm />
         </CardBody>
       </Card>
     </>

@@ -4,8 +4,8 @@ import { cookies } from "next/headers";
 
 import { AppError } from "@/lib/errors";
 
-import { adminAuth, store } from "./admin";
-import { roleFromClaims, type Role } from "./roles";
+import { adminAuth,store } from "./admin";
+import { roleFromClaims,type Role } from "./roles";
 
 // Sign-in happens in the browser with the Firebase client SDK (email and password,
 // or a phone code). The browser then sends the short-lived ID token to the server,

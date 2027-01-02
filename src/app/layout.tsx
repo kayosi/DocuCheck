@@ -1,7 +1,7 @@
 import "@fontsource-variable/public-sans";
 import "./globals.css";
 
-import type { Metadata, Viewport } from "next";
+import type { Metadata,Viewport } from "next";
 
 export const metadata: Metadata = {
   title: { default: "Academic Tools Hub", template: "%s | Academic Tools Hub" },

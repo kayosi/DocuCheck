@@ -1,96 +1,53 @@
 import "server-only";
 
-import { getViewer, requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getViewer,requireRole } from "@/features/auth/session";
 
 /** Null unless the caller is the buyer or the checker of this order. */
-export async function getChatState(orderId: string) {
-  if (backend() === "firebase") {
-    const { chat, deps } = await fb();
-    const id = await participantId();
-    return (id ? await chat.chatState(deps.store, id, orderId) : null) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap("load chat state", await supabase.rpc("chat_state", { p_order_id: orderId }));
-  return rows[0] ?? null;
+export async function getChatState(orderId: string): Promise<{ can_write: boolean; order_number: number; seat: string; } | null> {
+  const { chat, deps } = await fb();
+  const id = await participantId();
+  return (id ? await chat.chatState(deps.store, id, orderId) : null) as never;
 }
 
-export async function listChatMessages(orderId: string) {
-  if (backend() === "firebase") {
-    const { chat, deps } = await fb();
-    const id = await participantId();
-    return (id ? await chat.chatMessagesFor(deps.store, id, orderId) : []) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list chat messages",
-    await supabase.rpc("chat_messages_for", { p_order_id: orderId }),
-  );
+export async function listChatMessages(orderId: string): Promise<{ attachment_id: string; attachment_mime: string; attachment_ready: boolean; attachment_size: number; body: string; created_at: string; message_id: string; sender: string; }[]> {
+  const { chat, deps } = await fb();
+  const id = await participantId();
+  return (id ? await chat.chatMessagesFor(deps.store, id, orderId) : []) as never;
 }
 
-export async function findChatAttachment(uploadId: string) {
-  if (backend() === "firebase") {
-    const { chat, deps } = await fb();
-    const id = await participantId();
-    return (id ? await chat.chatAttachment(deps.store, id, uploadId) : null) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap(
-    "find chat attachment",
-    await supabase.rpc("chat_attachment", { p_upload_id: uploadId }),
-  );
-  return rows[0] ?? null;
+export async function findChatAttachment(uploadId: string): Promise<{ mime_type: string; original_filename: string; storage_path: string; } | null> {
+  const { chat, deps } = await fb();
+  const id = await participantId();
+  return (id ? await chat.chatAttachment(deps.store, id, uploadId) : null) as never;
 }
 
 /** The administrator's view of a whole conversation. Recorded in the audit log. */
-export async function listAdminChat(orderId: string) {
-  if (backend() === "firebase") {
-    const { chat, deps } = await fb();
-    const admin = await requireRole("admin");
-    return (await chat.adminChat(deps, admin.id, orderId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("inspect chat", await supabase.rpc("admin_chat", { p_order_id: orderId }));
+export async function listAdminChat(orderId: string): Promise<{ attachment_id: string; attachment_mime: string; attachment_name: string; attachment_scan: import("@/lib/db-types").Database["public"]["Enums"]["scan_status"]; attachment_size: number; blocked_reason: string; body: string; created_at: string; flag_reason: string; message_id: string; sender_role: string; }[]> {
+  const { chat, deps } = await fb();
+  const admin = await requireRole("admin");
+  return (await chat.adminChat(deps, admin.id, orderId)) as never;
 }
 
-export async function listFlaggedChats() {
-  if (backend() === "firebase") {
-    const { chat, deps } = await fb();
-    await requireRole("admin");
-    return (await chat.adminFlaggedChats(deps.store, new Date())) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list flagged chats", await supabase.rpc("admin_flagged_chats"));
+export async function listFlaggedChats(): Promise<{ blocked_count: number; flagged_count: number; last_at: string; order_id: string; order_number: number; }[]> {
+  const { chat, deps } = await fb();
+  await requireRole("admin");
+  return (await chat.adminFlaggedChats(deps.store, new Date())) as never;
 }
 
-export async function listPendingScans() {
-  if (backend() === "firebase") {
-    const [{ adminPendingScans }, { orderDeps }, { requireRole }] = await Promise.all([
-      import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
-    ]);
-    await requireRole("admin");
-    return (await adminPendingScans(orderDeps().store)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap("list pending scans", await supabase.rpc("admin_pending_scans"));
+export async function listPendingScans(): Promise<{ item_id: string; kind: string; order_id: string; order_number: number; original_filename: string; size_bytes: number; waiting_since: string; }[]> {
+  const [{ adminPendingScans }, { orderDeps }, { requireRole }] = await Promise.all([
+    import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
+  ]);
+  await requireRole("admin");
+  return (await adminPendingScans(orderDeps().store)) as never;
 }
 
-export async function findScanFile(kind: string, itemId: string) {
-  if (backend() === "firebase") {
-    const [{ adminScanFile }, { reportDeps }, { requireRole }] = await Promise.all([
-      import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
-    ]);
-    const admin = await requireRole("admin");
-    return (await adminScanFile(reportDeps(), admin.id, kind, itemId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const rows = unwrap(
-    "find file to scan",
-    await supabase.rpc("admin_scan_file", { p_kind: kind, p_item_id: itemId }),
-  );
-  return rows[0] ?? null;
+export async function findScanFile(kind: string, itemId: string): Promise<{ mime_type: string; original_filename: string; storage_path: string; } | null> {
+  const [{ adminScanFile }, { reportDeps }, { requireRole }] = await Promise.all([
+    import("../orders-firebase/reports"), import("../orders-firebase/runtime"), import("../auth/session"),
+  ]);
+  const admin = await requireRole("admin");
+  return (await adminScanFile(reportDeps(), admin.id, kind, itemId)) as never;
 }
 
 async function fb() {

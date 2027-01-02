@@ -1,10 +1,10 @@
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
-import { CheckTypeToggle, CreateCheckTypeForm } from "@/features/catalog/components/check-type-forms";
+import { CheckTypeToggle,CreateCheckTypeForm } from "@/features/catalog/components/check-type-forms";
 import { listCheckTypes } from "@/features/catalog/queries";
 import { REPORT_KIND_LABELS } from "@/features/catalog/reports";
 

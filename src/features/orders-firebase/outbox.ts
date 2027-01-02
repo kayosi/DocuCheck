@@ -9,12 +9,12 @@
 //
 // NOT TESTED against the live providers: see docs/DELIVERY.md.
 
-import type { EmailConfig, TelegramConfig } from "@/features/outbox/config";
+import type { EmailConfig,TelegramConfig } from "@/features/outbox/config";
 import type { SendResult } from "@/features/outbox/providers";
 import type { Store } from "@/lib/store/types";
 
 import { recordSystemFault } from "./claims";
-import { ms, type Deps } from "./engine";
+import { ms,type Deps } from "./engine";
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;

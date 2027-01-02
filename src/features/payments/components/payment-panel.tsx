@@ -1,14 +1,13 @@
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
-import { publicEnv } from "@/lib/env/public";
 import { formatDateTime } from "@/lib/dates";
 import { formatKes } from "@/lib/money";
 
 import { formatAmount } from "../format";
 import { splitInstructions } from "../instructions";
-import type { listBuyerPayments, listPaymentRequests } from "../queries";
-import { ApplyCreditForm, RecheckButton, WithdrawPayment } from "./payment-buttons";
+import type { listBuyerPayments,listPaymentRequests } from "../queries";
+import { ApplyCreditForm,RecheckButton,WithdrawPayment } from "./payment-buttons";
 import { SubmitPaymentForm } from "./submit-payment-form";
 
 type Payment = Awaited<ReturnType<typeof listBuyerPayments>>[number];
@@ -187,7 +186,6 @@ export function PaymentPanel({
             <SubmitPaymentForm
               orderId={orderId}
               choices={choices}
-              apiKey={publicEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
             />
           </CardBody>
         </Card>

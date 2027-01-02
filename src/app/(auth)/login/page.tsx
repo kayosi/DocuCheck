@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Alert } from "@/components/ui/alert";
-import { AuthCard, textLinkStyles } from "@/features/auth/components/auth-card";
+import { AuthCard,textLinkStyles } from "@/features/auth/components/auth-card";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 import { phoneAuthEnabled } from "@/features/auth/config";
 import { safeRedirectPath } from "@/lib/safe-redirect";

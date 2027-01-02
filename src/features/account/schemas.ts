@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { fullNameSchema, optionalPhoneSchema } from "@/lib/validation";
+import { fullNameSchema,optionalPhoneSchema } from "@/lib/validation";
 
 export const profileSchema = z.object({
   fullName: fullNameSchema,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { AccountView } from "@/features/account/components/account-view";
 import { requireRole } from "@/features/auth/session";
 

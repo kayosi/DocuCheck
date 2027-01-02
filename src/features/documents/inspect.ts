@@ -1,4 +1,4 @@
-import { DOCUMENT_TYPES, type DocumentMimeType } from "./rules";
+import { DOCUMENT_TYPES,type DocumentMimeType } from "./rules";
 
 // Checks that a file really is what its name claims. This is validation, not
 // malware scanning: see scanner.ts.

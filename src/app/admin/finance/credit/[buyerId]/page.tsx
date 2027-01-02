@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,27 +13,27 @@ import { SummaryStrip } from "@/components/ui/summary-strip";
 import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
 import {
-  AdjustCreditForm,
-  CashRefundForm,
-  CreditRecordForm,
-  ReceiptForm,
+AdjustCreditForm,
+CashRefundForm,
+CreditRecordForm,
+ReceiptForm,
 } from "@/features/finance/components/credit-forms";
 import {
-  getBuyerName,
-  getCreditNotes,
-  getRecordByTransactionId,
-  quoteRecordCredit,
+getBuyerName,
+getCreditNotes,
+getRecordByTransactionId,
+quoteRecordCredit,
 } from "@/features/finance/queries";
 import { orderReference } from "@/features/orders/status";
 import { PaymentHistory } from "@/features/payments/components/payment-history";
 import { formatAmount } from "@/features/payments/format";
 import {
-  getBuyerCreditBalance,
-  HISTORY_LIMIT,
-  listBuyerPayments,
-  listCreditEntries,
+getBuyerCreditBalance,
+HISTORY_LIMIT,
+listBuyerPayments,
+listCreditEntries,
 } from "@/features/payments/queries";
-import { REFUND_METHODS, type RefundMethod } from "@/features/payments/rules";
+import { REFUND_METHODS,type RefundMethod } from "@/features/payments/rules";
 import { transactionIdSchema } from "@/features/payments/schemas";
 import { CREDIT_ENTRY_LABELS } from "@/features/payments/status";
 import { formatDateTime } from "@/lib/dates";

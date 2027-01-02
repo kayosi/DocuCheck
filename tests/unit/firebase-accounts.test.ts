@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { changePassword, confirmEmail, endOtherSessions, requestPasswordReset, resetPassword, signIn, signUp, type AccountDeps } from "@/features/auth-firebase/accounts";
-import { backend } from "@/lib/backend";
 import { AppError } from "@/lib/errors";
 import {
   classifyIdentityError,
@@ -198,16 +197,6 @@ describe("identity client", () => {
     expect(classifyIdentityError("INVALID_LOGIN_CREDENTIALS")).toBe("INVALID_CREDENTIALS");
     expect(classifyIdentityError("TOO_MANY_ATTEMPTS_TRY_LATER : blocked")).toBe("TOO_MANY_ATTEMPTS");
     expect(classifyIdentityError("SOMETHING_NEW")).toBe("UNKNOWN");
-  });
-});
-
-describe("backend switch", () => {
-  it("defaults to supabase and accepts firebase", () => {
-    expect(backend({})).toBe("supabase");
-    expect(backend({ BACKEND: " Firebase " })).toBe("firebase");
-  });
-  it("refuses a typo instead of guessing", () => {
-    expect(() => backend({ BACKEND: "firestore" })).toThrow(/must be/);
   });
 });
 

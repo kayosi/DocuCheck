@@ -1,129 +1,50 @@
 import "server-only";
 
 import { requireRole } from "@/features/auth/session";
-import { backend } from "@/lib/backend";
-import { unwrap, unwrapCount } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { OPEN_CLAIM_STATUSES } from "./status";
 
 /** The buyer's own claims, optionally for one order. */
-export async function listBuyerClaims(orderId?: string) {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    const viewer = await requireRole("buyer");
-    return (await claims.buyerClaims(store, viewer.id, orderId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list buyer claims",
-    await supabase.rpc("buyer_claims", { p_order_id: orderId }),
-  );
+export async function listBuyerClaims(orderId?: string): Promise<{ category: import("@/lib/db-types").Database["public"]["Enums"]["claim_category"]; claim_id: string; description: string; opened_at: string; order_id: string; order_number: number; resolution_note: string; resolved_at: string; review_ends_at: string; seller_action: string; seller_response_due_at: string; status: import("@/lib/db-types").Database["public"]["Enums"]["claim_status"]; }[]> {
+  const { claims, store } = await fb();
+  const viewer = await requireRole("buyer");
+  return (await claims.buyerClaims(store, viewer.id, orderId)) as never;
 }
 
 /** A checker's claims. Never the buyer's identity, never payment matters. */
-export async function listSellerClaims(orderId?: string) {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    const viewer = await requireRole("seller");
-    return (await claims.sellerClaims(store, viewer.id, orderId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list seller claims",
-    await supabase.rpc("seller_claims", { p_order_id: orderId }),
-  );
+export async function listSellerClaims(orderId?: string): Promise<{ category: import("@/lib/db-types").Database["public"]["Enums"]["claim_category"]; claim_id: string; description: string; opened_at: string; order_id: string; order_number: number; resolution_note: string; resolved_at: string; seller_action: string; seller_response: string; seller_response_due_at: string; status: import("@/lib/db-types").Database["public"]["Enums"]["claim_status"]; }[]> {
+  const { claims, store } = await fb();
+  const viewer = await requireRole("seller");
+  return (await claims.sellerClaims(store, viewer.id, orderId)) as never;
 }
 
-const ADMIN_COLUMNS = `id, category, severity, status, source, description, seller_response,
-  seller_action, seller_response_due_at, seller_responded_at, resolution_note, resolved_at,
-  opened_at, order_id, buyer_id, seller_id, reference_key,
-  orders ( order_number, status )`;
-
-export async function listClaims(scope: "needs_decision" | "waiting" | "closed") {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    await requireRole("admin");
-    return (await claims.adminListClaims(store, scope)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  const query = supabase.from("claims").select(ADMIN_COLUMNS);
-  const filtered =
-    scope === "closed"
-      ? query.not("status", "in", `(${OPEN_CLAIM_STATUSES.join(",")})`)
-      : scope === "waiting"
-        ? query.in("status", ["open", "corrected"])
-        : query.in("status", ["escalated", "seller_responded"]);
-  return unwrap(
-    "list claims",
-    await filtered.order("opened_at", { ascending: scope === "needs_decision" }).limit(100),
-  );
+export async function listClaims(scope: "needs_decision" | "waiting" | "closed"): Promise<{ id: string; category: "missing_report" | "incorrect_report" | "quality" | "suspected_fake_report" | "privacy_leak" | "other" | "payment_problem" | "cash_refund_demand" | "system_fault"; severity: "standard" | "serious"; status: "rejected" | "open" | "seller_responded" | "upheld" | "withdrawn" | "corrected" | "escalated" | "resolved"; source: string; description: string; seller_response: string | null; seller_action: string | null; seller_response_due_at: string | null; seller_responded_at: string | null; resolution_note: string | null; resolved_at: string | null; opened_at: string; order_id: string | null; buyer_id: string | null; seller_id: string | null; reference_key: string | null; orders: { order_number: number; status: "cancelled" | "awaiting_payment" | "available" | "assigned" | "delivered" | "completed"; } | null; }[]> {
+  const { claims, store } = await fb();
+  await requireRole("admin");
+  return (await claims.adminListClaims(store, scope)) as never;
 }
 
-export async function getClaim(claimId: string) {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    await requireRole("admin");
-    return (await claims.adminGetClaim(store, claimId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "load claim",
-    await supabase
-      .from("claims")
-      .select(ADMIN_COLUMNS)
-      .eq("id", claimId)
-      .maybeSingle(),
-  );
+export async function getClaim(claimId: string): Promise<{ id: string; category: "missing_report" | "incorrect_report" | "quality" | "suspected_fake_report" | "privacy_leak" | "other" | "payment_problem" | "cash_refund_demand" | "system_fault"; severity: "standard" | "serious"; status: "rejected" | "open" | "seller_responded" | "upheld" | "withdrawn" | "corrected" | "escalated" | "resolved"; source: string; description: string; seller_response: string | null; seller_action: string | null; seller_response_due_at: string | null; seller_responded_at: string | null; resolution_note: string | null; resolved_at: string | null; opened_at: string; order_id: string | null; buyer_id: string | null; seller_id: string | null; reference_key: string | null; orders: { order_number: number; status: "cancelled" | "awaiting_payment" | "available" | "assigned" | "delivered" | "completed"; } | null; } | null> {
+  const { claims, store } = await fb();
+  await requireRole("admin");
+  return (await claims.adminGetClaim(store, claimId)) as never;
 }
 
-export async function listClaimEvents(claimId: string) {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    await requireRole("admin");
-    return (await claims.adminClaimEvents(store, claimId)) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list claim events",
-    await supabase
-      .from("claim_events")
-      .select("id, actor_role, event, note, created_at")
-      .eq("claim_id", claimId)
-      .order("id"),
-  );
+export async function listClaimEvents(claimId: string): Promise<{ id: number; actor_role: string; event: string; note: string | null; created_at: string; }[]> {
+  const { claims, store } = await fb();
+  await requireRole("admin");
+  return (await claims.adminClaimEvents(store, claimId)) as never;
 }
 
-export async function countClaimsNeedingDecision() {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    await requireRole("admin");
-    return (await claims.countClaims(store, "needs_decision")) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrapCount(
-    "count claims needing a decision",
-    await supabase
-      .from("claims")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["escalated", "seller_responded"]),
-  );
+export async function countClaimsNeedingDecision(): Promise<number> {
+  const { claims, store } = await fb();
+  await requireRole("admin");
+  return (await claims.countClaims(store, "needs_decision")) as never;
 }
 
-export async function countUnresolvedClaims() {
-  if (backend() === "firebase") {
-    const { claims, store } = await fb();
-    await requireRole("admin");
-    return (await claims.countClaims(store, "unresolved")) as never;
-  }
-  const supabase = await createSupabaseServerClient();
-  return unwrapCount(
-    "count unresolved claims",
-    await supabase
-      .from("claims")
-      .select("id", { count: "exact", head: true })
-      .in("status", [...OPEN_CLAIM_STATUSES]),
-  );
+export async function countUnresolvedClaims(): Promise<number> {
+  const { claims, store } = await fb();
+  await requireRole("admin");
+  return (await claims.countClaims(store, "unresolved")) as never;
 }
 
 async function fb() {

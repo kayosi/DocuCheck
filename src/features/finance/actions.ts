@@ -6,24 +6,21 @@ import { z } from "zod";
 
 import { requireRole } from "@/features/auth/session";
 import { runPaymentCheck } from "@/features/payments/verification.server";
-import type { ActionState } from "@/lib/action-state";
 import { runFormAction } from "@/lib/action";
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ActionState } from "@/lib/action-state";
 
-import {
-  adjustCreditSchema,
-  adminCancelOrderSchema,
-  cashRefundSchema,
-  confirmFromRecordSchema,
-  confirmPaymentSchema,
-  creditRecordSchema,
-  dismissMismatchSchema,
-  receiptSchema,
-  rejectPaymentSchema,
-} from "./schemas";
 import type { Route } from "next";
+import {
+adjustCreditSchema,
+adminCancelOrderSchema,
+cashRefundSchema,
+confirmFromRecordSchema,
+confirmPaymentSchema,
+creditRecordSchema,
+dismissMismatchSchema,
+receiptSchema,
+rejectPaymentSchema,
+} from "./schemas";
 
 // Administrator money actions. Each database function checks the administrator,
 // makes the change, posts it to the ledger and writes the audit entry together.
@@ -81,35 +78,25 @@ async function confirm(
     p_record_mismatch: boolean;
   },
 ): Promise<never> {
-  if (backend() === "firebase") {
-    const { payments, deps } = await firebaseParts();
-    const adminId = (await requireRole("admin")).id;
-    const details =
-      args.p_amount === undefined
-        ? undefined
-        : {
-            currency: args.p_currency as string,
-            amount: args.p_amount as unknown as string,
-            receiver: args.p_receiver as string,
-            paidAt: args.p_paid_at as string,
-          };
-    const outcome = await firebaseStep(paymentId, () =>
-      payments.adminConfirmPayment(deps, {
-        adminId,
-        paymentId,
-        details,
-        recordMismatch: args.p_record_mismatch,
-      }),
-    );
-    finish(paymentPath(paymentId), CONFIRM_RESULTS[outcome] ?? "payment-released");
-  }
-  const supabase = await createSupabaseServerClient();
-  const result = await supabase.rpc("admin_confirm_payment", {
-    p_payment_id: paymentId,
-    ...args,
-  });
-  if (result.error) revalidatePath(paymentPath(paymentId));
-  const outcome = unwrap("confirm payment", result);
+  const { payments, deps } = await firebaseParts();
+  const adminId = (await requireRole("admin")).id;
+  const details =
+    args.p_amount === undefined
+      ? undefined
+      : {
+          currency: args.p_currency as string,
+          amount: args.p_amount as unknown as string,
+          receiver: args.p_receiver as string,
+          paidAt: args.p_paid_at as string,
+        };
+  const outcome = await firebaseStep(paymentId, () =>
+    payments.adminConfirmPayment(deps, {
+      adminId,
+      paymentId,
+      details,
+      recordMismatch: args.p_record_mismatch,
+    }),
+  );
   finish(paymentPath(paymentId), CONFIRM_RESULTS[outcome] ?? "payment-released");
 }
 
@@ -163,20 +150,9 @@ export async function rejectPaymentAction(
     formData,
     handler: async ({ paymentId, reason }) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { payments, deps } = await firebaseParts();
-        await firebaseStep(paymentId, () =>
-          payments.adminRejectPayment(deps, { adminId: admin.id, paymentId, reason }),
-        );
-        finish(paymentPath(paymentId), "payment-rejected");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "reject payment",
-        await supabase.rpc("admin_reject_payment", {
-          p_payment_id: paymentId,
-          p_reason: reason,
-        }),
+      const { payments, deps } = await firebaseParts();
+      await firebaseStep(paymentId, () =>
+        payments.adminRejectPayment(deps, { adminId: admin.id, paymentId, reason }),
       );
       finish(paymentPath(paymentId), "payment-rejected");
     },
@@ -193,20 +169,9 @@ export async function dismissMismatchAction(
     formData,
     handler: async ({ paymentId, note }) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { payments, deps } = await firebaseParts();
-        await firebaseStep(paymentId, () =>
-          payments.adminDismissMismatch(deps, { adminId: admin.id, paymentId, note }),
-        );
-        finish(paymentPath(paymentId), "mismatch-closed");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "close mismatch",
-        await supabase.rpc("admin_dismiss_mismatch", {
-          p_payment_id: paymentId,
-          p_note: note,
-        }),
+      const { payments, deps } = await firebaseParts();
+      await firebaseStep(paymentId, () =>
+        payments.adminDismissMismatch(deps, { adminId: admin.id, paymentId, note }),
       );
       finish(paymentPath(paymentId), "mismatch-closed");
     },
@@ -223,20 +188,8 @@ export async function creditRecordAction(
     formData,
     handler: async ({ recordId, buyerId, note }) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { credit, deps } = await creditParts();
-        await credit.adminCreditRecord(deps, { adminId: admin.id, recordId, buyerId, note });
-        finish(buyerPath(buyerId), "record-credited");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "credit record",
-        await supabase.rpc("admin_credit_record", {
-          p_record_id: recordId,
-          p_buyer_id: buyerId,
-          p_note: note,
-        }),
-      );
+      const { credit, deps } = await creditParts();
+      await credit.adminCreditRecord(deps, { adminId: admin.id, recordId, buyerId, note });
       finish(buyerPath(buyerId), "record-credited");
     },
   });
@@ -252,35 +205,19 @@ export async function recordReceiptAction(
     formData,
     handler: async (input) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { credit, deps } = await creditParts();
-        await credit.adminRecordReceipt(deps, {
-          adminId: admin.id,
-          buyerId: input.buyerId,
-          receipt: {
-            transactionId: input.transactionId,
-            currency: input.currency,
-            amount: input.amount,
-            receiver: input.receiver,
-            paidAt: input.paidAt,
-          },
-          note: input.note,
-        });
-        finish(buyerPath(input.buyerId), "record-credited");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "record receipt",
-        await supabase.rpc("admin_record_receipt", {
-          p_buyer_id: input.buyerId,
-          p_transaction_id: input.transactionId,
-          p_currency: input.currency,
-          p_amount: input.amount as unknown as number,
-          p_receiver: input.receiver,
-          p_paid_at: input.paidAt,
-          p_note: input.note,
-        }),
-      );
+      const { credit, deps } = await creditParts();
+      await credit.adminRecordReceipt(deps, {
+        adminId: admin.id,
+        buyerId: input.buyerId,
+        receipt: {
+          transactionId: input.transactionId,
+          currency: input.currency,
+          amount: input.amount,
+          receiver: input.receiver,
+          paidAt: input.paidAt,
+        },
+        note: input.note,
+      });
       finish(buyerPath(input.buyerId), "record-credited");
     },
   });
@@ -296,27 +233,14 @@ export async function adjustCreditAction(
     formData,
     handler: async ({ buyerId, requestId, direction, amount, note }) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { credit, deps } = await creditParts();
-        await credit.adminAdjustCredit(deps, {
-          adminId: admin.id,
-          buyerId,
-          amountKesCents: direction === "add" ? amount : -amount,
-          note,
-          requestId,
-        });
-        finish(buyerPath(buyerId), "credit-adjusted");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "adjust credit",
-        await supabase.rpc("admin_adjust_credit", {
-          p_buyer_id: buyerId,
-          p_amount_kes_cents: direction === "add" ? amount : -amount,
-          p_note: note,
-          p_request_id: requestId,
-        }),
-      );
+      const { credit, deps } = await creditParts();
+      await credit.adminAdjustCredit(deps, {
+        adminId: admin.id,
+        buyerId,
+        amountKesCents: direction === "add" ? amount : -amount,
+        note,
+        requestId,
+      });
       finish(buyerPath(buyerId), "credit-adjusted");
     },
   });
@@ -332,31 +256,16 @@ export async function recordCashRefundAction(
     formData,
     handler: async (input) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { credit, deps } = await creditParts();
-        await credit.adminRecordCashRefund(deps, {
-          adminId: admin.id,
-          buyerId: input.buyerId,
-          amountKesCents: input.amount,
-          method: input.method,
-          reference: input.reference,
-          note: input.note,
-          requestId: input.requestId,
-        });
-        finish(buyerPath(input.buyerId), "refund-recorded");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "record cash refund",
-        await supabase.rpc("admin_record_cash_refund", {
-          p_buyer_id: input.buyerId,
-          p_amount_kes_cents: input.amount,
-          p_method: input.method,
-          p_external_reference: input.reference,
-          p_note: input.note,
-          p_request_id: input.requestId,
-        }),
-      );
+      const { credit, deps } = await creditParts();
+      await credit.adminRecordCashRefund(deps, {
+        adminId: admin.id,
+        buyerId: input.buyerId,
+        amountKesCents: input.amount,
+        method: input.method,
+        reference: input.reference,
+        note: input.note,
+        requestId: input.requestId,
+      });
       finish(buyerPath(input.buyerId), "refund-recorded");
     },
   });
@@ -372,16 +281,8 @@ export async function adminCancelOrderAction(
     formData,
     handler: async ({ orderId, reason }) => {
       const admin = await requireRole("admin");
-      if (backend() === "firebase") {
-        const { credit, deps } = await creditParts();
-        await credit.adminCancelOrder(deps, { adminId: admin.id, orderId, reason });
-        finish(`/admin/orders/${orderId}`, "order-cancelled");
-      }
-      const supabase = await createSupabaseServerClient();
-      unwrap(
-        "cancel order",
-        await supabase.rpc("admin_cancel_order", { p_order_id: orderId, p_reason: reason }),
-      );
+      const { credit, deps } = await creditParts();
+      await credit.adminCancelOrder(deps, { adminId: admin.id, orderId, reason });
       finish(`/admin/orders/${orderId}`, "order-cancelled");
     },
   });

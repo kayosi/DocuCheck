@@ -1,5 +1,5 @@
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,20 +8,20 @@ import { DataTable } from "@/components/ui/table";
 import { requireRole } from "@/features/auth/session";
 import { listCheckTypes } from "@/features/catalog/queries";
 import {
-  BuyerPriceForm,
-  ExchangeRateForm,
-  PaymentMethodForm,
-  RemoveMethodButton,
-  WithdrawPriceButton,
+BuyerPriceForm,
+ExchangeRateForm,
+PaymentMethodForm,
+RemoveMethodButton,
+WithdrawPriceButton,
 } from "@/features/pricing/components/pricing-forms";
 import {
-  getCurrentExchangeRate,
-  listCurrentPrices,
-  listPaymentMethods,
+getCurrentExchangeRate,
+listCurrentPrices,
+listPaymentMethods,
 } from "@/features/pricing/queries";
-import { formatRate, formatTurnaround, rateString } from "@/features/pricing/rules";
+import { formatRate,formatTurnaround,rateString } from "@/features/pricing/rules";
 import { formatDateTime } from "@/lib/dates";
-import { formatKes, formatUsdt, kesCentsToUsdt } from "@/lib/money";
+import { formatKes,formatUsdt,kesCentsToUsdt } from "@/lib/money";
 
 import type { Metadata } from "next";
 

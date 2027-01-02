@@ -1,7 +1,7 @@
 "use client";
 
-import { FileCheck2, FileUp } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { FileCheck2,FileUp } from "lucide-react";
+import { useActionState,useEffect,useRef,useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
 import { Alert } from "@/components/ui/alert";
@@ -12,13 +12,13 @@ import { formatBytes } from "@/features/documents/rules";
 import { sendFile } from "@/features/documents/send-file";
 import { idleState } from "@/lib/action-state";
 
-import { finishReportUploadAction, startReportUploadAction, submitReportsAction } from "../actions";
+import { finishReportUploadAction,startReportUploadAction,submitReportsAction } from "../actions";
 import {
-  REPORT_ACCEPT,
-  REPORT_KIND_LABEL,
-  reportProblem,
-  reportTypeFor,
-  type ReportKind,
+REPORT_ACCEPT,
+REPORT_KIND_LABEL,
+reportProblem,
+reportTypeFor,
+type ReportKind,
 } from "../rules";
 
 type Slot =
@@ -35,13 +35,10 @@ type Slot =
  */
 export function ReportSubmission({
   orderId,
-  apiKey,
   kinds,
   correction,
 }: {
   orderId: string;
-  /** The public (publishable) Supabase key. */
-  apiKey: string;
   kinds: ReportKind[];
   /** Replacing files after a complaint: at least one is needed, not all. */
   correction: boolean;
@@ -79,7 +76,6 @@ export function ReportSubmission({
         url: ticket.data.uploadUrl,
         file,
         type: reportTypeFor(kind, file.name)!,
-        apiKey,
         headers: ticket.data.headers,
         signal: controller.signal,
         onProgress: (percent) => set(kind, { step: "sending", name: file.name, percent }),

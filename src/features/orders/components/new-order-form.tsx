@@ -1,16 +1,16 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition,useActionState,useState,type FormEvent } from "react";
 
 import { FormMessage } from "@/components/forms/form-message";
 import { useHydrated } from "@/components/forms/use-hydrated";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { TextAreaField } from "@/components/ui/field";
-import { REPORT_KIND_LABELS, type ReportKind } from "@/features/catalog/reports";
+import { REPORT_KIND_LABELS,type ReportKind } from "@/features/catalog/reports";
 import {
-  DocumentUploader,
-  type UploadedDocument,
+DocumentUploader,
+type UploadedDocument,
 } from "@/features/documents/components/document-uploader";
 import { formatTurnaround } from "@/features/pricing/rules";
 import { idleState } from "@/lib/action-state";
@@ -37,12 +37,10 @@ export function NewOrderForm({
   checks,
   exchangeRateId,
   rateLabel,
-  apiKey,
 }: {
   checks: OrderableCheck[];
   exchangeRateId: number;
   rateLabel: string;
-  apiKey: string;
 }) {
   const [state, action, pending] = useActionState(placeOrderAction, idleState);
   const [document, setDocument] = useState<UploadedDocument | null>(null);
@@ -86,7 +84,6 @@ export function NewOrderForm({
           <CardHeader title="Your document" />
           <CardBody>
             <DocumentUploader
-              apiKey={apiKey}
               value={document}
               onChange={setDocument}
               onBusyChange={setUploading}

@@ -1,4 +1,4 @@
-import { Badge, type Tone } from "./badge";
+import { Badge,type Tone } from "./badge";
 
 export type StatusPresentation = { label: string; tone: Tone };
 

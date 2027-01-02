@@ -1,3 +1,5 @@
+> **Archive.** This describes the old Supabase/PostgreSQL version. The app now runs only on Firebase; see `FIREBASE_DATA_MODEL.md`.
+
 # Database
 
 Migrations are in `supabase/migrations`. Never edit one after it has been applied

@@ -2,27 +2,27 @@
 
 import { Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef,useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
-import { chatFileProblem, chatTypeFor } from "@/features/chat/rules";
+import { SelectField,TextAreaField,TextField } from "@/components/ui/field";
+import { chatFileProblem,chatTypeFor } from "@/features/chat/rules";
 import { formatBytes } from "@/features/documents/rules";
 import { sendFile } from "@/features/documents/send-file";
 
 import {
-  createHomeworkAction,
-  finishHomeworkUploadAction,
-  startHomeworkUploadAction,
+createHomeworkAction,
+finishHomeworkUploadAction,
+startHomeworkUploadAction,
 } from "../actions";
-import { MAX_HOMEWORK_FILE_BYTES, MAX_NOTES } from "../rules";
+import { MAX_HOMEWORK_FILE_BYTES,MAX_NOTES } from "../rules";
 
 import type { Route } from "next";
 
 type Attachment = { uploadId: string; name: string; size: number };
 
-export function NewRequestForm({ apiKey }: { apiKey: string }) {
+export function NewRequestForm() {
   const router = useRouter();
   const requestId = useRef<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -47,7 +47,6 @@ export function NewRequestForm({ apiKey }: { apiKey: string }) {
         url: ticket.data.uploadUrl,
         file,
         type: chatTypeFor(file.name)!,
-        apiKey,
         headers: ticket.data.headers,
         signal: new AbortController().signal,
         onProgress: () => {},

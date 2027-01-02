@@ -1,11 +1,5 @@
 import "server-only";
 
-import { backend } from "@/lib/backend";
-import { unwrap } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-const COLUMNS = `id, action, entity_type, entity_id, metadata, created_at,
-  actor:profiles!audit_logs_actor_id_fkey ( full_name )` as const;
 
 async function firebaseRows(where: [string, string][]) {
   const runtime = await import("../orders-firebase/runtime");
@@ -22,33 +16,14 @@ async function firebaseRows(where: [string, string][]) {
   }));
 }
 
-export async function listAuditLogs() {
-  if (backend() === "firebase") return (await firebaseRows([])) as never;
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list audit logs",
-    await supabase
-      .from("audit_logs")
-      .select(COLUMNS)
-      .order("id", { ascending: false })
-      .limit(100),
-  );
+export async function listAuditLogs(): Promise<{ id: number; action: string; entity_type: string; entity_id: string; metadata: NonNullable<import("@/lib/db-types").Json>; created_at: string; actor: { full_name: string; } | null; }[]> {
+ return (await firebaseRows([])) as never;
 }
 
 /**
  * Administrative decisions about one checker. Automatic row-change entries are
  * left to the full audit log.
  */
-export async function listSellerDecisions(sellerId: string) {
-  if (backend() === "firebase") return (await firebaseRows([["subjectId", sellerId]])) as never;
-  const supabase = await createSupabaseServerClient();
-  return unwrap(
-    "list seller decisions",
-    await supabase
-      .from("audit_logs")
-      .select(COLUMNS)
-      .eq("metadata->>seller_id", sellerId)
-      .order("id", { ascending: false })
-      .limit(100),
-  );
+export async function listSellerDecisions(sellerId: string): Promise<{ id: number; action: string; entity_type: string; entity_id: string; metadata: NonNullable<import("@/lib/db-types").Json>; created_at: string; actor: { full_name: string; } | null; }[]> {
+ return (await firebaseRows([["subjectId", sellerId]])) as never;
 }

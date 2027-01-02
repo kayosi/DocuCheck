@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/features/auth/session";
 import { HomeworkRequestView } from "@/features/homework/components/request-view";
-import { homeworkRequest, homeworkThread } from "@/features/homework/queries";
+import { homeworkRequest,homeworkThread } from "@/features/homework/queries";
 import { listPaymentMethods } from "@/features/pricing/queries";
 import { uuidSchema } from "@/lib/validation";
 

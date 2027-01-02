@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/features/auth/session";
 import { BuyerOrdersTable } from "@/features/orders/components/buyer-orders-table";
 import { pageBuyerOrders } from "@/features/orders/queries";
-import { ORDER_VIEWS, toOrderView, toPageNumber, type OrderView } from "@/features/orders/rules";
+import { ORDER_VIEWS,toOrderView,toPageNumber,type OrderView } from "@/features/orders/rules";
 import { cn } from "@/lib/cn";
 
 import type { Metadata } from "next";

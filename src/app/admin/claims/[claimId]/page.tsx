@@ -2,27 +2,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card,CardBody,CardHeader } from "@/components/ui/card";
 import { DetailList } from "@/components/ui/detail-list";
 import { DoneNotice } from "@/components/ui/done-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireRole } from "@/features/auth/session";
-import { ResolveClaimForm, type DecisionOption } from "@/features/claims/components/claim-forms";
-import { getClaim, listClaimEvents } from "@/features/claims/queries";
+import { ResolveClaimForm,type DecisionOption } from "@/features/claims/components/claim-forms";
+import { getClaim,listClaimEvents } from "@/features/claims/queries";
 import {
-  CLAIM_CATEGORY,
-  CLAIM_SEVERITY,
-  CLAIM_STATUS,
-  isStandardCategory,
-  OPEN_CLAIM_STATUSES,
+CLAIM_CATEGORY,
+CLAIM_SEVERITY,
+CLAIM_STATUS,
+isStandardCategory,
+OPEN_CLAIM_STATUSES,
 } from "@/features/claims/status";
 import { orderReference } from "@/features/orders/status";
 import { formatDateTime } from "@/lib/dates";
 import { uuidSchema } from "@/lib/validation";
 
-import type { Metadata } from "next";
-import type { Route } from "next";
+import type { Metadata,Route } from "next";
 
 export const metadata: Metadata = { title: "Claim" };
 
